@@ -19,8 +19,9 @@ export default function PacaModel() {
     >
       <Navbar />
       <div className="flex justify-between flex-row md:gap-4 lg:gap-4 gap-2 mt-10 w-full">
-        <div className="flex flex-row gap-2">
+        <div className="flex flex-row gap-2 ">
           <PrimaryButton name="Market Cap" />
+
           <SecondaryButton name="24hr Chg" />
           <SecondaryButton name="TVL" />
           <SecondaryButton name="Downloads" />

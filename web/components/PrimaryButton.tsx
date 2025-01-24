@@ -1,8 +1,10 @@
 function PrimaryButton({ name }: { name: string }) {
   return (
-    <div className="bg-custom-gradient rounded-[8px] p-[2.5px] ">
-      <div className="rounded-[8px] backdrop-blur-[42%] bg-cover pt-[2.5px]  p-[2px] bg-[#151515]">
-        <button className=" w-auto px-[30px]  h-10">{name}</button>
+    <div className="rounded-[8px] bg-custom-gradient p-[2px]">
+      <div className="rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] bg-[#151515]">
+        <div className="flex flex-col items-center justify-center  bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px]">
+          <button className=" w-auto px-[30px] py-[10px]">{name}</button>
+        </div>
       </div>
     </div>
   );
