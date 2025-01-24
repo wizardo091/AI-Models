@@ -7,9 +7,11 @@ import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
 
 import { DataTable } from "./data-table";
-import SearchPopup from "./SearchPopup";
+
+import HowWorksPopup from "./HowWorksPopup";
 
 export default function PacaModel() {
+  const [isOpen, setIsOpen] = useState(false);
   return (
     <div
       style={{ zoom: 0.9 }}
@@ -25,10 +27,13 @@ export default function PacaModel() {
           <SecondaryButton name="Models" />
         </div>
         <div className="flex flex-row gap-2">
-          <SecondaryButton name="Learn How It Works" />
+          <SecondaryButton
+            name="Learn How It Works"
+            onClick={() => setIsOpen(true)}
+          />
         </div>
       </div>
-
+      <HowWorksPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
       <main
         className=" flex lg:flex-row flex-col md:w-screen h-full  items-start   lg:w-full  mx-auto gap-5  lg:mt-32 lg:row-start-2 row-start-4   "
         style={{ zIndex: 1 }}
