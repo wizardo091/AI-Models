@@ -8,7 +8,7 @@ function Footer() {
           <img src="/alpaca-faded-icon.svg" alt="Alpaca Icon" />
         </div>
         <div className="flex font-Ubuntu text-[16px] text-center text-[#FFFFFF33]">
-          © 2024 Alpaca Network. All rights reserved.
+          © 2025 Alpaca Network. All rights reserved.
         </div>
       </div>
     </footer>

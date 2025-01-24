@@ -1,12 +1,13 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Navbar from "./ui/Navbar";
 import Footer from "./ui/Footer";
 import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
 
 import { DataTable } from "./data-table";
+import SearchPopup from "./SearchPopup";
 
 export default function PacaModel() {
   return (

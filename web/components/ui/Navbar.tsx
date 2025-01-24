@@ -13,6 +13,7 @@ import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
 import { Input } from "./input";
 import { Button } from "./button";
+import SearchPopup from "../SearchPopup";
 export default function Navbar() {
   const [input, setInput] = useState("");
 
@@ -39,11 +40,12 @@ export default function Navbar() {
     );
   });
   ListItem.displayName = "ListItem";
+  const [isOpen, setIsOpen] = useState(false);
   return (
     <nav className={"fixed inset-x-0 top-0 z-50     shadow-sm  text-white "}>
       <div className="w-full  px-4  py-2 ">
         <div
-          className="flex bg-[#FFFFFF20]  justify-between h-16 items-center  rounded-tl-[8px] rounded-tr-[8px] px-4 backdrop-blur-[12px] bg-[#FFFFFF20]  border-opacity-20	border border-[#FFF]"
+          className="flex    justify-between h-16 items-center  rounded-tl-[8px] rounded-tr-[8px] px-4 backdrop-blur-[12px] bg-[#FFFFFF20]  border-opacity-20	border border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
           <div className="md:w-1/4 lg:w-1/4 w-1/4">
@@ -54,7 +56,10 @@ export default function Navbar() {
               </div>
             </div>
           </div>
-          <div className="md:w-1/2 px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]">
+          <div
+            className="md:w-1/2 px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+            onClick={() => setIsOpen(true)}
+          >
             <div className="    bg-transparent">
               <img src="/search.svg" />
             </div>
@@ -79,6 +84,7 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+      <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />;
     </nav>
   );
 }
