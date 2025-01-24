@@ -14,6 +14,7 @@ import SecondaryButton from "../SecondaryButton";
 import { Input } from "./input";
 import { Button } from "./button";
 import SearchPopup from "../SearchPopup";
+import NewModel from "../NewModel";
 export default function Navbar() {
   const [input, setInput] = useState("");
 
@@ -41,6 +42,7 @@ export default function Navbar() {
   });
   ListItem.displayName = "ListItem";
   const [isOpen, setIsOpen] = useState(false);
+  const [isOpenNewModel, setIsOpenNewModel] = useState(false);
   return (
     <nav className={"fixed inset-x-0 top-0 z-50     shadow-sm  text-white "}>
       <div className="w-full  px-4  py-2 ">
@@ -78,13 +80,21 @@ export default function Navbar() {
 
           <div className="w-1/4  flex flex-row justify-end items-center ">
             <div className="flex items-end md:gap-4 lg:gap-4 gap-2">
-              <PrimaryButton name="Create New Model" />
+              <PrimaryButton
+                name="Create New Model"
+                onClick={() => setIsOpenNewModel(true)}
+              />
               <SecondaryButton name="0xd9c1...3b334A" />
             </div>
           </div>
         </div>
       </div>
       <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />;
+      <NewModel
+        isOpen={isOpenNewModel}
+        onClose={() => setIsOpenNewModel(false)}
+      />
+      ;
     </nav>
   );
 }
