@@ -1,6 +1,8 @@
-import express from 'express';
+import express from "express";
+import mongoose from "mongoose";
 import cors from "cors";
-import router from './routes';
+import dotenv from "dotenv";
+import router from "./routes";
 // import Moralis from "moralis";
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
@@ -15,19 +17,23 @@ import router from './routes';
 
 // import { ARBITRUM, FANTOM, POLYGON } from './constants/chains';
 // import { TheseusTokenData, hercleusTokenData } from './constants/contract';
-import { configDotenv } from 'dotenv';
-configDotenv();
 
+dotenv.config();
 
 const app = express();
-
 app.use(cors());
+app.use(express.json()); // Enable JSON parsing
+
+mongoose
+  .connect(process.env.MONGO_URI as string)
+  .then(() => console.log("MongoDB connected"))
+  .catch((err) => console.log(err));
+
 app.use("/api", router);
 
 app.listen(process.env.PORT || 5000, () => {
-  console.log('Server is Running On port 5000');
+  console.log("Server is Running On port 5000");
 });
-
 
 // archimedesService.archimedes();
 // archimedesService.sendRequests();
@@ -48,7 +54,6 @@ app.listen(process.env.PORT || 5000, () => {
 // hercluesVaultService.claimReward(ARBITRUM);
 // hercluesVaultService.swapReward(ARBITRUM, 1);
 // hercluesVaultService.unstakeAsset(ARBITRUM, hercleusTokenData[ARBITRUM]["USDC.e"].address, BigInt(10000));
-
 
 ///////////////////////////////////////// Theseus  Functions /////////////////////////////////////////
 
