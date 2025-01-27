@@ -1,4 +1,5 @@
 import PacaModel from "@/components/PacaModel";
+
 import Spline from "@splinetool/react-spline";
 
 export default function Home() {

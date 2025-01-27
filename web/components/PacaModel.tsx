@@ -7,8 +7,7 @@ import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
 
 import { DataTable } from "./data-table";
-
-import HowWorksPopup from "./HowWorksPopup";
+import HowWorksPopup from "./Popup/HowWorksPopup";
 
 export default function PacaModel() {
   const [isOpen, setIsOpen] = useState(false);

@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
-import PrimaryButton from "./PrimaryButton";
-import SecondaryButton from "./SecondaryButton";
+import PrimaryButton from "../PrimaryButton";
+import SecondaryButton from "../SecondaryButton";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -17,6 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import BuyTokenPopup from "./BuyTokenPopup";
 
 const formSchema = z.object({
   profilePhoto: z.string(),
@@ -32,8 +33,12 @@ interface HowWorksPopupProps {
   onClose: () => void;
 }
 
-const NewModel: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
+const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
+  isOpen,
+  onClose,
+}) => {
   const [searchTerm, setSearchTerm] = useState("");
+  const [isBuyTokenOpen, setIsBuyTokenOpen] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -292,11 +297,18 @@ const NewModel: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           <div className="gap-3 min-h-[40vh] w-full p-2 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
             <ModelForm />
           </div>
-          <PrimaryButton name="Create AI Model Token" />
+          <PrimaryButton
+            name="Create AI Model Token"
+            onClick={() => setIsBuyTokenOpen(true)}
+          />
+          <BuyTokenPopup
+            isOpen={isBuyTokenOpen}
+            onClose={() => setIsBuyTokenOpen(false)}
+          />
         </div>
       </div>
     </div>
   );
 };
 
-export default NewModel;
+export default CreateNewModelPopup;

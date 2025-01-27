@@ -13,8 +13,8 @@ import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
 import { Input } from "./input";
 import { Button } from "./button";
-import SearchPopup from "../SearchPopup";
-import NewModel from "../NewModel";
+import SearchPopup from "../Popup/SearchPopup";
+import NewModel from "../Popup/CreateNewModelPopup";
 export default function Navbar() {
   const [input, setInput] = useState("");
 
@@ -89,12 +89,11 @@ export default function Navbar() {
           </div>
         </div>
       </div>
-      <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />;
+      <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
       <NewModel
         isOpen={isOpenNewModel}
         onClose={() => setIsOpenNewModel(false)}
       />
-      ;
     </nav>
   );
 }
