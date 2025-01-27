@@ -13,6 +13,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import Link from "next/link";
 
 const data: Data[] = [
   {
@@ -121,7 +123,7 @@ export const columns: ColumnDef<Data>[] = [
     accessorKey: "AiModelOrganisation",
     header: "AI Model Organisation",
     cell: ({ row }) => (
-      <div className="flex items-center gap-2">
+      <Link href={`/model`} className="flex items-center gap-2">
         <img
           src={row.getValue("imgurl")}
           alt={row.getValue("imgurl")}
@@ -135,7 +137,7 @@ export const columns: ColumnDef<Data>[] = [
             {row.getValue("contractAddress")}
           </p>
         </div>
-      </div>
+      </Link>
     ),
   },
   {
@@ -233,6 +235,7 @@ export const columns: ColumnDef<Data>[] = [
 ];
 
 export function DataTable() {
+  const router = useRouter();
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []

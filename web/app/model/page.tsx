@@ -7,6 +7,7 @@ import Footer from "@/components/ui/Footer";
 import { DataTable } from "@/components/data-table";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
+import Link from "next/link";
 
 export default function Home() {
   // State
@@ -314,7 +315,10 @@ export default function Home() {
                 Developer
               </span>
               <div className="flex flex-col border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
-                <div className="flex flex-row  items-center justify-start gap-2">
+                <Link
+                  href={`/user`}
+                  className="flex flex-row  items-center justify-start gap-2"
+                >
                   <img
                     src="./Deepseek.png"
                     alt="Deepseek"
@@ -328,7 +332,7 @@ export default function Home() {
                       0x140591903f35375AA78B01272882C2De3AeFE21c
                     </span>
                   </div>
-                </div>
+                </Link>
 
                 <div className="flex flex-row w-full items-center justify-start gap-2 mt-4">
                   <span className="text-[#FFFFFF50] text-[12px] border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
