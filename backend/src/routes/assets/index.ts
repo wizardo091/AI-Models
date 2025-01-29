@@ -1,10 +1,15 @@
-import express, { Request, Response } from "express";
+import express, { Request, Response, NextFunction } from "express";
 import Token from "../../models/Token";
+import { param, query } from 'express-validator';
+import { ApiError } from '../../types/error';
 
 const router = express.Router();
 
 // Get all assets with pagination
-router.get("/", async (req: Request, res: Response) => {
+router.get("/", [
+  query('page').optional().isInt({ min: 1 }),
+  query('limit').optional().isInt({ min: 1, max: 100 }),
+], async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { page = 1, limit = 10 } = req.query;
 
@@ -14,35 +19,53 @@ router.get("/", async (req: Request, res: Response) => {
 
     res.json({ assets });
   } catch (error) {
-    res.status(500).json({ error: "Server error" });
+    next(new ApiError(500, "Failed to fetch assets"));
   }
 });
 
 // Get details of a specific asset
-router.get("/:id", async (req: Request, res: Response) => {
+router.get("/:id", [
+  param('id').isInt().notEmpty(),
+], async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const asset = await Token.findOne({ id: Number(req.params.id) });
-    if (!asset) return res.status(404).json({ error: "Asset not found" });
+    const id = Number(req.params.id);
+    
+    // Handle invalid number format
+    if (isNaN(id)) {
+      throw new ApiError(400, "Invalid ID format");
+    }
 
-    res.json(asset);
+    const asset = await Token.findOne({ id });
+    
+    // Explicitly handle not found case
+    if (!asset) {
+      throw new ApiError(404, "Asset not found");
+    }
+
+    return res.json(asset);
   } catch (error) {
-    res.status(500).json({ error: "Server error" });
+    // Don't wrap ApiErrors in another error
+    if (error instanceof ApiError) {
+      return next(error);
+    }
+    // Only wrap unknown errors as 500
+    next(new ApiError(500, "Server error"));
   }
 });
 
 // Upload a new asset
-router.post("/", async (req: Request, res: Response) => {
+router.post("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const newToken = new Token(req.body);
     await newToken.save();
     res.status(201).json(newToken);
   } catch (error) {
-    res.status(400).json({ error: "Invalid asset data" });
+    next(new ApiError(400, "Invalid asset data"));
   }
 });
 
 // Update an asset's metadata
-router.put("/:id", async (req: Request, res: Response) => {
+router.put("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const updatedAsset = await Token.findOneAndUpdate(
       { id: Number(req.params.id) },
@@ -50,28 +73,30 @@ router.put("/:id", async (req: Request, res: Response) => {
       { new: true }
     );
 
-    if (!updatedAsset)
-      return res.status(404).json({ error: "Asset not found" });
+    if (!updatedAsset) {
+      throw new ApiError(404, "Asset not found");
+    }
 
     res.json(updatedAsset);
   } catch (error) {
-    res.status(400).json({ error: "Invalid update data" });
+    next(error instanceof ApiError ? error : new ApiError(400, "Invalid update data"));
   }
 });
 
 // Delete an asset (if needed)
-router.delete("/:id", async (req: Request, res: Response) => {
+router.delete("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const deletedAsset = await Token.findOneAndDelete({
       id: Number(req.params.id),
     });
 
-    if (!deletedAsset)
-      return res.status(404).json({ error: "Asset not found" });
+    if (!deletedAsset) {
+      throw new ApiError(404, "Asset not found");
+    }
 
     res.json({ message: "Asset deleted successfully" });
   } catch (error) {
-    res.status(500).json({ error: "Server error" });
+    next(new ApiError(500, "Failed to delete asset"));
   }
 });
 

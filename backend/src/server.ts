@@ -1,8 +1,9 @@
 import express from "express";
-import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
 import router from "./routes";
+import { errorHandler } from './middleware/errorHandler';
+import mongoose from 'mongoose';
 // import Moralis from "moralis";
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
@@ -24,16 +25,25 @@ const app = express();
 app.use(cors());
 app.use(express.json()); // Enable JSON parsing
 
-mongoose
-  .connect(process.env.MONGO_URI as string)
-  .then(() => console.log("MongoDB connected"))
-  .catch((err) => console.log(err));
-
+// Routes
 app.use("/api", router);
+app.use(errorHandler);
 
-app.listen(process.env.PORT || 5000, () => {
-  console.log("Server is Running On port 5000");
-});
+// Only connect to DB and start server if we're not testing
+if (process.env.NODE_ENV !== 'test') {
+  // Ensure we're not using test database
+  const uri = process.env.MONGO_URI as string;
+  mongoose.connect(uri).then(() => {
+    console.log('MongoDB Connected (Production)');
+  }).catch(err => {
+    console.error('MongoDB connection error:', err);
+  });
+
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`Server is Running On port ${PORT}`);
+  });
+}
 
 // archimedesService.archimedes();
 // archimedesService.sendRequests();
