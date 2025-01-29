@@ -3,6 +3,8 @@ import jwt from "jsonwebtoken";
 import { ethers } from "ethers";
 import User from "../../models/User";
 import { ApiError } from '../../types/error';
+import { validateWalletAddress } from '../../middleware/validators/wallet.validator';
+import { validate } from '../../middleware/validators/validate';
 
 const router = express.Router();
 
@@ -14,12 +16,10 @@ interface AuthRequestBody {
 // Generate nonce for signing
 router.post(
   "/signup",
+  validateWalletAddress(),
+  validate,
   async (req: Request<{}, {}, AuthRequestBody>, res: Response, next: NextFunction) => {
     const { walletAddress } = req.body;
-
-    if (!walletAddress) {
-      return next(new ApiError(400, "Wallet address required"));
-    }
 
     try {
       let user = await User.findOne({ walletAddress });
@@ -39,12 +39,13 @@ router.post(
 // Verify signature and log in
 router.post(
   "/login",
+  [validateWalletAddress(), validate],
   async (req: Request<{}, {}, AuthRequestBody>, res: Response, next: NextFunction) => {
     try {
       const { walletAddress, signature } = req.body;
 
-      if (!walletAddress || !signature) {
-        throw new ApiError(400, "Wallet address and signature required");
+      if (!signature) {
+        throw new ApiError(400, "Signature required");
       }
 
       const user = await User.findOne({ walletAddress });
@@ -58,7 +59,6 @@ router.post(
       try {
         recoveredAddress = ethers.utils.verifyMessage(message, signature);
       } catch {
-        // Explicitly catch signature verification errors
         throw new ApiError(400, "Invalid signature format");
       }
 
@@ -77,11 +77,9 @@ router.post(
 
       return res.json({ token });
     } catch (error) {
-      // Don't wrap ApiErrors in another error
       if (error instanceof ApiError) {
         return next(error);
       }
-      // Only wrap unknown errors as 500
       next(new ApiError(500, "Login failed"));
     }
   }
