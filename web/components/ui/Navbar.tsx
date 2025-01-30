@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
+
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -15,6 +17,7 @@ import { Input } from "./input";
 import { Button } from "./button";
 import SearchPopup from "../Popup/SearchPopup";
 import NewModel from "../Popup/CreateNewModelPopup";
+
 export default function Navbar() {
   const [input, setInput] = useState("");
 
@@ -84,7 +87,8 @@ export default function Navbar() {
                 name="Create New Model"
                 onClick={() => setIsOpenNewModel(true)}
               />
-              <SecondaryButton name="0xd9c1...3b334A" />
+              {/* <SecondaryButton name="0xd9c1...3b334A" /> */}
+              <ConnectButton showBalance={false} />
             </div>
           </div>
         </div>
