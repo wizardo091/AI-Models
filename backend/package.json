@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node ./dist/src/server.js",
     "heroku-postbuild": "tsc",
-    "test": "cross-env NODE_ENV=test mocha -r ts-node/register --timeout 60000 'test/**/*.test.ts'"
+    "test": "cross-env NODE_ENV=test mocha -r ts-node/register --timeout 60000 'test/**/*.test.ts' --recursive --exit"
   },
   "author": "JR",
   "license": "ISC",

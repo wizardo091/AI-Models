@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import router from "./routes";
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
+import { security } from './middleware/security';
 import mongoose from 'mongoose';
 import logger from './config/logger';
 // import Moralis from "moralis";
@@ -26,6 +27,7 @@ dotenv.config();
 const app = express();
 
 // Middleware
+app.use(security);
 app.use(cors());
 app.use(express.json()); // Enable JSON parsing
 app.use(requestLogger); // Add request logging

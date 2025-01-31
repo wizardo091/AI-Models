@@ -59,6 +59,26 @@ backend/
 
 Currently implemented:
 
+- **Helmet Security Headers**
+
+  - Content Security Policy (CSP)
+    - Default source restrictions (`'self'`)
+    - Inline scripts and styles allowed
+    - Images from HTTPS and data URIs
+    - Connection to Hugging Face API allowed
+  - Cross-Origin Protection
+    - Embedder Policy enabled
+    - Opener Policy enabled
+    - Resource Policy configured for cross-origin
+  - HTTP Security Headers
+    - HSTS with preload and subdomains
+    - DNS prefetch control
+    - Frame protection (deny)
+    - XSS protection
+    - Content type sniffing prevention
+    - Referrer policy (strict-origin-when-cross-origin)
+    - Hidden powered-by header
+
 - Basic CORS protection (all origins allowed)
 - Basic error handling middleware
 - Ethereum wallet address validation
@@ -73,9 +93,25 @@ Currently implemented:
 
 Packages installed but requiring setup:
 
-- Helmet security headers (`helmet`)
 - Rate limiting (`express-rate-limit`)
 - CORS configuration for specific origins
+
+### Security Testing
+
+The application includes comprehensive security tests that verify:
+
+- Content Security Policy headers
+- Cross-Origin protection headers
+- HSTS configuration
+- XSS protection headers
+- Frame protection
+- Other security headers
+
+Run security tests with other tests:
+
+```bash
+npm test
+```
 
 ## 🧪 Testing
 
