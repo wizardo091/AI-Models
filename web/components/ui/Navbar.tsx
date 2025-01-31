@@ -81,14 +81,15 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="w-1/4  flex flex-row justify-end items-center ">
-            <div className="flex items-end md:gap-4 lg:gap-4 gap-2">
+          <div className="w-1/4 flex flex-row justify-end items-center">
+            <div className="flex items-center md:gap-4 lg:gap-4 gap-2">
               <PrimaryButton
                 name="Create New Model"
                 onClick={() => setIsOpenNewModel(true)}
               />
-              {/* <SecondaryButton name="0xd9c1...3b334A" /> */}
-              <ConnectButton showBalance={false} />
+              <div className="flex items-center">
+                <ConnectButton showBalance={false} />
+              </div>
             </div>
           </div>
         </div>

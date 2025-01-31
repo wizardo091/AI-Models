@@ -23,7 +23,7 @@ export default function Home() {
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider>
-          <main className="flex min-h-screen  flex-col items-center justify-center ">
+          <main className="flex min-h-screen flex-col items-center justify-center">
             <div
               className="absolute inset-0 z-0"
               style={{ pointerEvents: "none" }}
