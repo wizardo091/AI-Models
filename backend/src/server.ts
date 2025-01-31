@@ -1,8 +1,12 @@
 import express from "express";
-import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
 import router from "./routes";
+import { errorHandler } from './middleware/errorHandler';
+import { requestLogger } from './middleware/requestLogger';
+import { security } from './middleware/security';
+import mongoose from 'mongoose';
+import logger from './config/logger';
 // import Moralis from "moralis";
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
@@ -21,19 +25,60 @@ import router from "./routes";
 dotenv.config();
 
 const app = express();
+
+// Middleware
+app.use(security);
 app.use(cors());
 app.use(express.json()); // Enable JSON parsing
+app.use(requestLogger); // Add request logging
 
-mongoose
-  .connect(process.env.MONGO_URI as string)
-  .then(() => console.log("MongoDB connected"))
-  .catch((err) => console.log(err));
-
+// Routes
 app.use("/api", router);
+app.use(errorHandler);
 
-app.listen(process.env.PORT || 5000, () => {
-  console.log("Server is Running On port 5000");
-});
+// MongoDB connection handling
+const connectDB = async () => {
+  try {
+    // Use test database if in test environment
+    const uri = process.env.NODE_ENV === 'test' 
+      ? (process.env.MONGO_URI_TEST || 'mongodb://localhost:27017/test')
+      : process.env.MONGO_URI;
+
+    if (!uri) {
+      logger.warn('MongoDB URI not provided, skipping database connection');
+      return;
+    }
+
+    await mongoose.connect(uri);
+    logger.info('MongoDB Connected', {
+      environment: process.env.NODE_ENV,
+      uri: uri.replace(/\/\/[^:]+:[^@]+@/, '//[REDACTED]@') // Redact credentials from URI
+    });
+  } catch (err: any) {
+    logger.error('MongoDB connection error:', {
+      error: {
+        message: err.message,
+        stack: err.stack
+      }
+    });
+    if (process.env.NODE_ENV !== 'test') {
+      process.exit(1); // Only exit on DB connection failure in non-test environment
+    }
+  }
+};
+
+// Only connect to DB and start server if we're not in a test environment
+if (process.env.NODE_ENV !== 'test') {
+  connectDB();
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    logger.info(`Server started`, {
+      port: PORT,
+      environment: process.env.NODE_ENV,
+      nodeVersion: process.version
+    });
+  });
+}
 
 // archimedesService.archimedes();
 // archimedesService.sendRequests();
@@ -65,4 +110,5 @@ app.listen(process.env.PORT || 5000, () => {
 // lifiService.theseusLifiSwap(TheseusTokenData[ARBITRUM].SOL.address, TheseusTokenData[ARBITRUM].USDC.address, BigInt(100000));
 // theseusVaultService.swapAsset(TheseusTokenData[ARBITRUM].SOL.address, TheseusTokenData[ARBITRUM].USDC.address, BigInt(100000));
 
-export default app;
+// Export for testing
+export { app, connectDB };

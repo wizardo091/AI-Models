@@ -1,5 +1,6 @@
-import { Request, Response } from "express";
+import { Request, Response, NextFunction } from "express";
 import axios, { AxiosResponse } from 'axios';
+import { ApiError } from '../../types/error';
 
 
 // Define the expected type of the response data
@@ -20,7 +21,7 @@ interface HuggingFaceModel {
 }
 
 
-const fetchModelData = async (req: Request, res: Response) => {
+const fetchModelData = async (req: Request, res: Response, next: NextFunction) => {
     const url = 'https://huggingface.co/models-json?sort=trending&search=+&withCount=true';
 
     try {
@@ -38,13 +39,7 @@ const fetchModelData = async (req: Request, res: Response) => {
         });
     } catch (error) {
         console.error('Error in fetchModelData:', error);
-        return res.status(500).json({ 
-            status: "failure",
-            error: {
-                message: error.message,
-            }
-        });
-        
+        next(new ApiError(500, 'Failed to fetch model data'));
     }
 }
 
