@@ -1,12 +1,10 @@
 .tf-staking-widget-wrapper {
     background: none !important;
     backdrop-filter: blur(5px);
-
 }
 
 .tf-widget-container {
     background: transparent;
-
 }
 
 .mantine-SegmentedControl-label {
@@ -15,7 +13,6 @@
 }
 
 .mantine-SegmentedControl-label[data-active="true"] {
-
     color: #fff;
     background: #000;
     border-radius: 6px !important;
@@ -43,17 +40,7 @@
     border-radius: 8px !important;
 }
 
-button[data-testid="rk-connect-button"] {
-    background: transparent !important;
-    border: 1px solid !important;
-    border-image: linear-gradient(to bottom right, #F69C29, #F55376, #7B61FF, #6FCFB2) 1 !important;
-    border-radius: 8px !important;
-}
-
-
 .mantine-UnstyledButton-root {
-
-
     background-color: #000 !important;
     color: #fff !important;
 }
