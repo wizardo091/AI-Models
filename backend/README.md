@@ -130,20 +130,195 @@ Required environment variables for production:
 
 ## 🔍 Error Handling
 
-The application uses a centralized error handling mechanism:
+The application uses a sophisticated error handling mechanism integrated with Winston logging:
 
-- Custom error classes for different types of errors
-- Standardized error responses
-- Detailed logging for debugging
+### Error Types
+
+- **ApiError** - Custom error class for HTTP-specific errors
+
+  ```typescript
+  throw new ApiError(404, "Resource not found");
+  ```
+
+- **ValidationError** - For request validation failures
+- **AuthenticationError** - For authentication/authorization issues
+- **DatabaseError** - For database operation failures
+
+### Error Response Format
+
+All errors return a consistent JSON structure:
+
+```json
+{
+  "status": "error",
+  "message": "Error description",
+  "stack": "[only in development]"
+}
+```
+
+### Error Handling Features
+
+- **Centralized Error Handling**
+
+  - Global error middleware catches all errors
+  - Consistent error response format
+  - Environment-aware stack trace exposure
+
+- **Automatic Error Logging**
+
+  - Detailed error context logging
+  - Request information included
+  - Stack traces in development
+  - Sensitive data redaction
+
+- **Request Context**
+
+  ```typescript
+  {
+    error: {
+      message: string,
+      stack: string,
+      name: string,
+      statusCode: number
+    },
+    request: {
+      method: string,
+      url: string,
+      body: object,
+      params: object,
+      query: object,
+      headers: object // Sensitive headers redacted
+    }
+  }
+  ```
+
+- **Security Features**
+  - Sanitized error messages in production
+  - Hidden stack traces in production
+  - Redacted sensitive information
+  - Safe error handling for unknown errors
+
+### Usage Example
+
+```typescript
+import { ApiError } from "../types/error";
+
+async function getUserById(id: string) {
+  try {
+    const user = await User.findById(id);
+    if (!user) {
+      throw new ApiError(404, "User not found");
+    }
+    return user;
+  } catch (error) {
+    // Error middleware will handle this
+    throw error;
+  }
+}
+```
+
+### Error Monitoring
+
+Errors are automatically:
+
+- Logged to daily rotating files
+- Tagged with severity levels
+- Enriched with request context
+- Stored with full stack traces (in development)
 
 ## 📊 Logging
 
-Status: Not configured
+The application uses a comprehensive logging system built with Winston:
 
-While Winston is installed, a proper logging system needs to be set up. Currently, the application uses console.log/error. Required setup:
+### Features
 
-- Configure Winston logger
-- Define log levels and formats
-- Set up log rotation
-- Add structured logging
-- Configure production vs development logging
+- **Structured JSON Logging**
+
+  - Consistent log format across the application
+  - Timestamp, level, and contextual information
+  - JSON format for easy parsing and analysis
+
+- **Environment-based Configuration**
+
+  - Development: Console (colored) + File logging
+  - Production: File-only logging with minimal verbosity
+  - Test: Configurable logging with MongoDB connection handling
+
+- **Log Rotation**
+
+  - Daily rotating log files
+  - Automatic compression of old logs
+  - 14-day retention policy
+  - 20MB size limit per file
+
+- **Log Levels**
+  ```typescript
+  {
+    error: 0,  // Error conditions
+    warn: 1,   // Warning conditions
+    info: 2,   // Informational messages
+    http: 3,   // HTTP request logging
+    debug: 4   // Debug messages
+  }
+  ```
+
+### Usage
+
+#### Basic Logging
+
+```typescript
+import logger from "../config/logger";
+
+logger.info("Operation successful");
+logger.error("Error occurred", { error });
+```
+
+#### Service Logging
+
+```typescript
+import { createServiceLogger } from "../utils/logUtils";
+
+const logger = createServiceLogger("UserService");
+logger.info("Creating user", {
+  method: "createUser",
+  params: { ...userData, password: "[REDACTED]" },
+});
+```
+
+#### HTTP Request Logging
+
+- Automatic logging of all HTTP requests via Morgan
+- Includes method, URL, status, response time
+- Skips health check endpoints to reduce noise
+
+#### Error Logging
+
+- Detailed error logging with stack traces
+- Request context included with errors
+- Sensitive data redaction (auth tokens, credentials)
+- Separate files for uncaught exceptions and rejections
+
+### Log Files
+
+Logs are stored in the `logs` directory:
+
+- `logs/application-YYYY-MM-DD.log` - Daily application logs
+- `logs/exceptions.log` - Uncaught exceptions
+- `logs/rejections.log` - Unhandled promise rejections
+
+### Testing
+
+The logging system includes comprehensive tests:
+
+```bash
+npm test
+```
+
+This will run tests verifying:
+
+- Basic logging functionality
+- JSON formatting
+- Service logger context
+- HTTP request logging
+- Error logging
+- Log file rotation
