@@ -17,6 +17,7 @@ import { Input } from "./input";
 import { Button } from "./button";
 import SearchPopup from "../Popup/SearchPopup";
 import NewModel from "../Popup/CreateNewModelPopup";
+import { CustomButton } from "../CustomButton";
 
 export default function Navbar() {
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
@@ -105,7 +106,7 @@ export default function Navbar() {
                         />
                       </NavigationMenuLink>
                       <NavigationMenuLink asChild>
-                        <ConnectButton showBalance={false} />
+                        <CustomButton />
                       </NavigationMenuLink>
                     </li>
                   </ul>
@@ -114,15 +115,13 @@ export default function Navbar() {
             </NavigationMenuList>
           </NavigationMenu>
           <div className="w-1/4 md:w-1/3 hidden md:flex lg:flex flex-row justify-end items-center">
-            <div className="flex items-center md:gap-4 lg:gap-4 gap-2">
+            <div className="flex items-center md:gap-1 lg:gap-4 gap-2">
               <PrimaryButton
                 className=""
                 name="Create New Model"
                 onClick={() => setIsOpenNewModel(true)}
               />
-              <div className="flex items-center">
-                <ConnectButton showBalance={false} />
-              </div>
+              <CustomButton />
             </div>
           </div>
         </div>

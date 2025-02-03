@@ -15,7 +15,7 @@ function PrimaryButton({
         <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px] w-auto">
           <button
             onClick={onClick}
-            className="w-auto px-[5px] py-[8px]  sm:px-6 md:px-8  text-white whitespace-nowrap text-[14px] md:text-[18px]"
+            className="w-auto px-[5px] py-[8px]  sm:px-6 md:px-[10px]  text-white whitespace-nowrap text-[14px] md:text-[18px]"
           >
             {name}
           </button>
