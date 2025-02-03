@@ -255,9 +255,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
       <div
         ref={popupRef}
-        className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[1050px] pt-1 backdrop-blur-lg relative"
+        className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[1050px] pt-1 backdrop-blur-lg relative mx-4 md:mx-6"
       >
-        <div className="flex items-center justify-between gap-2 border-opacity-20 p-2 border-b border-[#FFF] text-[21px] font-bold font-Ubuntu">
+        <div className="flex items-center justify-between gap-2 border-opacity-20 p-2 md:p-4 border-b border-[#FFF] text-[21px] font-bold font-Ubuntu">
           Create New AI Model Token
           <button
             onClick={onClose}
@@ -281,9 +281,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-col p-3">
-          <div className="p-3 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
-            <div className="p-3 flex justify-between w-full items-center flex-row overflow-y-auto">
+        <div className="flex flex-col p-3 md:p-6">
+          <div className="p-3 md:p-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
+            <div className="p-3 md:p-4 flex justify-between w-full items-center flex-row overflow-y-auto">
               <div className="flex flex-row gap-2">
                 <PrimaryButton name="Model Details" />
               </div>
@@ -294,7 +294,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
             </div>
           </div>
 
-          <div className="gap-3 min-h-[40vh] w-full p-2 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
+          <div className="gap-3 min-h-[40vh] w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
             <ModelForm />
           </div>
           <PrimaryButton

@@ -40,23 +40,23 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
     value = "$170.10m",
     change = "+30%",
   }) => (
-    <div className="flex justify-between h-[104px] w-[495px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+    <div className="flex justify-between h-[94px] md:w-[367px] lg:w-[367px] w-full items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
       <div className="flex items-center gap-2">
         <img
           src="./Deepseek.png"
           alt={project}
-          className="w-[64px] h-[64px] rounded-full"
+          className="w-[48px] h-[48px] rounded-full"
         />
         <div className="flex flex-col">
-          <p className="text-[21px] font-bold font-Ubuntu">{project}</p>
-          <div className="text-[21px] text-[#fff] font-bold font-Ubuntu">
+          <p className="text-[18px] font-bold font-Ubuntu">{project}</p>
+          <div className="text-[18px] text-[#fff] font-bold font-Ubuntu">
             {value}
           </div>
         </div>
       </div>
       <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
+        <p className="text-[18px] font-bold font-Ubuntu">{project}</p>
+        <div className="text-[18px] text-[#6FCFB2] font-bold font-Ubuntu">
           {change}
         </div>
       </div>
@@ -74,15 +74,17 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   );
 
   const BoostedProject = ({ project = "Deepseek", change = "+30%" }) => (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 max-w-full">
       <img
         src="./Deepseek.png"
         alt={project}
-        className="w-[36px] h-[36px] rounded-full"
+        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover"
       />
       <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
+        <p className="text-sm sm:text-base font-bold font-Ubuntu truncate">
+          {project}
+        </p>
+        <div className="text-sm sm:text-base text-[#6FCFB2] font-bold font-Ubuntu">
           {change}
         </div>
       </div>
@@ -90,10 +92,10 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   );
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 p-3 z-50 ">
       <div
         ref={popupRef}
-        className="bg-[#FFFFFF20] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[1050px] pt-1 backdrop-blur-lg relative"
+        className="bg-[#FFFFFF20] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[1050px] pt-1 backdrop-blur-lg relative md:mx-4 mx-4"
       >
         <div className="flex items-center gap-2 border-opacity-20 px-2 border-b border-[#FFF]">
           <img src="/search.svg" alt="search" className="w-5 h-5" />
@@ -128,7 +130,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
         </div>
 
         <div className="flex flex-col">
-          <div className="p-3 flex justify-between items-center flex-row bg-[#151515] overflow-y-auto">
+          <div className="p-3 flex justify-between items-center flex-row bg-[#151515] overflow-y-auto md:px-6">
             <div className="flex flex-row gap-2">
               <PrimaryButton name="Incubated" />
               {["Incubation", "Trending", "Oldest", "Newest"].map((name) => (
@@ -160,12 +162,12 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 min-h-[40vh] p-2 justify-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[40vh] p-2 md:p-6 justify-center">
             {[...Array(8)].map((_, i) => (
               <ProjectCard key={i} />
             ))}
           </div>
-          <div className=" flex items-center justify-center m-10">
+          <div className="flex items-center justify-center m-10">
             <PrimaryButton name="Load More" />
           </div>
         </div>

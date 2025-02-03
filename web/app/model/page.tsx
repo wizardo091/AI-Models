@@ -28,93 +28,101 @@ export default function Home() {
       {/* Main Content Container */}
       <div
         style={{ zoom: 0.9 }}
-        className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-8 px-4 mx-auto w-full"
+        className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 mx-auto w-full"
       >
         <Navbar />
 
         {/* Content Grid */}
-        <div className="flex justify-between flex-row gap-2 mt-20 w-full">
+        <div className="flex flex-col lg:flex-row gap-4 mt-20 w-full">
           {/* Left Column */}
-          <div className="flex flex-col gap-2 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-9/12">
+          <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12">
             {/* Header Section */}
-            <div className="flex flex-row items-center justify-between">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               {/* Logo */}
-              <div className="flex flex-row w-[10%]">
+              <div className="flex justify-center md:justify-start w-full md:w-auto">
                 <img
                   src="./Deepseek.png"
                   alt="Deepseek"
-                  className="w-[128px] h-[128px] rounded-full"
+                  className="w-16 h-16 md:w-32 md:h-32 rounded-full"
                 />
               </div>
 
               {/* Title and Links */}
-              <div className="flex flex-col w-[60%]">
-                <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-[32px]">
+              <div className="flex flex-col items-center md:items-start w-full md:w-auto">
+                <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
                   DeepSeek
-                  <span className="text-[#FFFFFF50] text-[21px]">$DEEP</span>
+                  <span className="text-[#FFFFFF50] text-lg md:text-xl">
+                    $DEEP
+                  </span>
                 </div>
-                <div className="flex flex-row w-full gap-2 font-Ubuntu text-[16px]">
+                <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
                   0x1C4C...F463a3
                   <div className="flex flex-row gap-2">
-                    <img src="./web.svg" alt="Copy" className="w-5 h-5" />
+                    <img
+                      src="./web.svg"
+                      alt="Copy"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
                     <img
                       src="./x-icon-white.svg"
                       alt="Copy"
-                      className="w-5 h-5"
+                      className="w-4 h-4 md:w-5 md:h-5"
                     />
                     <img
                       src="./huggingface.svg"
                       alt="Copy"
-                      className="w-5 h-5"
+                      className="w-4 h-4 md:w-5 md:h-5"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Market Cap */}
-              <div className="flex flex-col w-[15%]">
-                <div className="flex flex-row w-full items-end justify-end gap-2 font-bold text-Ubuntu text-[32px]">
-                  <span className="text-[#FFFFFF50] font-regular text-[21px]">
+              {/* Market Cap and Created Date */}
+              <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                  <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
                     Market Cap
                   </span>
                 </div>
-                <div className="flex flex-row w-full font-bold justify-end gap-2 font-Ubuntu text-[16px]">
+                <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
                   120.31m
                 </div>
               </div>
 
-              {/* Created Date */}
-              <div className="flex flex-col w-[15%]">
-                <div className="flex flex-row w-full items-end justify-end gap-2 font-bold text-Ubuntu text-[32px]">
-                  <span className="text-[#FFFFFF50] font-regular text-[21px]">
+              <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                  <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
                     Created
                   </span>
                 </div>
-                <div className="flex flex-row w-ful font-bold justify-end gap-2 font-Ubuntu text-[16px]">
+                <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
                   3 months ago
                 </div>
               </div>
             </div>
 
             {/* Chart Section */}
-            <div className="flex flex-row w-full">
+            <div className="flex flex-row w-full mt-4">
               <TradingViewChart />
             </div>
 
             {/* Metrics Section */}
-            <span className="text-[#FFFFFF50] text-[21px]">
+            <span className="text-[#FFFFFF50] text-lg md:text-xl mt-4">
               Hugging Face Metrics
             </span>
 
-            <div className="flex flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
+            <div className="flex flex-col md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
               {[1, 2, 3, 4, 5].map((_, index) => (
-                <div key={index} className="flex flex-col">
-                  <div className="flex flex-row w-full items-end justify-start gap-2 font-bold text-Ubuntu text-[32px]">
-                    <span className="text-[#FFFFFF50] font-regular text-[16px]">
+                <div
+                  key={index}
+                  className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0"
+                >
+                  <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                    <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                       Downloads
                     </span>
                   </div>
-                  <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[16px]">
+                  <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
                     15.21m
                   </div>
                 </div>
@@ -123,7 +131,7 @@ export default function Home() {
 
             {/* Tabs Section */}
             <div className="flex flex-col mt-5 w-full">
-              <div className="flex flex-row gap-4">
+              <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto">
                 {["biography", "holders", "models"].map((section) =>
                   section === activeSection ? (
                     <PrimaryButton
@@ -160,10 +168,10 @@ export default function Home() {
               <div className="mt-6 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
                 {activeSection === "biography" && (
                   <div className="">
-                    <span className="text-[#FFFFFF50] font-regular text-[21px]">
+                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
                       DeepSeek Biography
                     </span>
-                    <p className="text-[#FFFFFF] font-regular text-[21px]">
+                    <p className="text-[#FFFFFF] font-regular text-sm md:text-base">
                       GAME empowers AI agents to operate autonomously,
                       processing inputs and generating responses while learning
                       from past interactions. It enhances decision-making by
@@ -178,7 +186,7 @@ export default function Home() {
                       {[...Array(10)].map((_, index) => (
                         <div key={index} className="flex justify-between">
                           <span>{index + 1}. 0xfad4...788e2e</span>
-                          <span className="text-[#FFFFFF50] font-regular text-[21px]">
+                          <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                             2,017,400 (4.03%)
                           </span>
                         </div>
@@ -192,9 +200,9 @@ export default function Home() {
           </div>
 
           {/* Right Column - Swap Section */}
-          <div className="flex flex-col gap-3  w-3/12">
+          <div className="flex flex-col gap-4 w-full lg:w-3/12">
             <div className="flex flex-col w-full items-start p-4 gap-3 justify-between border-[#fff] border-opacity-20 rounded-[8px] border">
-              <span className="text-[#FFFFFF]  font-bold text-[32px]">
+              <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl">
                 Swap
               </span>
               <div className="flex flex-col w-full items-center justify-between border-t border-[#FFFFFF50] border-opacity-20 rounded-[8px] gap-4 backdrop-blur-[12px] p-4">
@@ -202,22 +210,25 @@ export default function Home() {
                   {/* From Token */}
                   <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
                     <div className="flex flex-row w-full items-center gap-2">
-                      <span className="text-[#FFFFFF50] font-regular text-[16px]">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                         From
                       </span>
                       <img src="./base-logo.svg" />{" "}
-                      <span className="text-[#FFFFFF] font-bold text-[16px]">
+                      <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                         Base
                       </span>
                     </div>
                     <div className="flex flex-row w-full items-center justify-between gap-2">
                       <div className="flex flex-row items-center gap-2">
-                        <img src="./alpaca.png" className="w-[38px] h-[38px]" />
-                        <span className="text-[#FFFFFF] font-bold text-[16px]">
+                        <img
+                          src="./alpaca.png"
+                          className="w-6 h-6 md:w-8 md:h-8"
+                        />
+                        <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                           PACA
                         </span>
                       </div>
-                      <span className="text-[#FFFFFF50] font-bold text-[16px]">
+                      <span className="text-[#FFFFFF50] font-bold text-sm md:text-base">
                         0
                       </span>
                     </div>
@@ -232,11 +243,11 @@ export default function Home() {
                   {/* To Token */}
                   <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
                     <div className="flex flex-row w-full items-center gap-2">
-                      <span className="text-[#FFFFFF50] font-regular text-[16px]">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                         To
                       </span>
                       <img src="./base-logo.svg" />{" "}
-                      <span className="text-[#FFFFFF] font-bold text-[16px]">
+                      <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                         Base
                       </span>
                     </div>
@@ -245,13 +256,13 @@ export default function Home() {
                       <div className="flex flex-row items-center gap-2">
                         <img
                           src="./Deepseek.png"
-                          className="w-[38px] h-[38px]"
+                          className="w-6 h-6 md:w-8 md:h-8"
                         />
-                        <span className="text-[#FFFFFF] font-bold text-[16px]">
+                        <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                           DEEP
                         </span>
                       </div>
-                      <span className="text-[#FFFFFF50] font-bold text-[16px]">
+                      <span className="text-[#FFFFFF50] font-bold text-sm md:text-base">
                         0
                       </span>
                     </div>
@@ -265,95 +276,99 @@ export default function Home() {
               </div>
             </div>
             <div className="flex flex-col w-full items-start p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
-              <span className="text-[#FFFFFF]  font-bold text-[16px] items-center justify-center">
+              <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
                 Token Data
               </span>
               <div className="flex flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
-                <div className="flex flex-col">
-                  <div className="flex flex-row w-full items-end justify-start gap-2 font-bold text-Ubuntu text-[32px]">
-                    <span className="text-[#FFFFFF50] font-regular text-[16px]">
+                <div className="flex flex-col items-center">
+                  <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                    <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                       MC
                     </span>
                   </div>
-                  <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[16px]">
+                  <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
                     $185.21m
                   </div>
                 </div>
-                <div className="flex flex-col">
-                  <div className="flex flex-row w-full items-end justify-start gap-2 font-bold text-Ubuntu text-[32px]">
-                    <span className="text-[#FFFFFF50] font-regular text-[16px]">
+                <div className="flex flex-col items-center">
+                  <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                    <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                       24h Chg
                     </span>
                   </div>
-                  <div className="flex flex-row w-full font-bold justify-start text-[#6FCFB2] gap-2 font-Ubuntu text-[16px]">
+                  <div className="flex flex-row w-full font-bold justify-center text-[#6FCFB2] gap-2 font-Ubuntu text-sm md:text-base">
                     +21.73%
                   </div>
                 </div>
-                <div className="flex flex-col">
-                  <div className="flex flex-row w-full items-end justify-start gap-2 font-bold text-Ubuntu text-[32px]">
-                    <span className="text-[#FFFFFF50] font-regular text-[16px]">
+                <div className="flex flex-col items-center">
+                  <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                    <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                       TVL
                     </span>
                   </div>
-                  <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[16px]">
+                  <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
                     $15.63m
                   </div>
                 </div>
-                <div className="flex flex-col">
-                  <div className="flex flex-row w-full items-end justify-start gap-2 font-bold text-Ubuntu text-[32px]">
-                    <span className="text-[#FFFFFF50] font-regular text-[16px]">
+                <div className="flex flex-col items-center">
+                  <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                    <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                       Holders
                     </span>
                   </div>
-                  <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[16px]">
+                  <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
                     130,047
                   </div>
                 </div>
               </div>
             </div>
-            <div className="flex flex-col w-full   p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
-              <span className="text-[#FFFFFF]  font-bold text-[16px] items-center justify-center">
+            <div className="flex flex-col w-full p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
+              <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
                 Developer
               </span>
               <div className="flex flex-col border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
                 <Link
                   href={`/user`}
-                  className="flex flex-row  items-center justify-start gap-2"
+                  className="flex flex-row items-center justify-start gap-2"
                 >
                   <img
                     src="./Deepseek.png"
                     alt="Deepseek"
-                    className="w-[38px] h-[38px] rounded-full"
+                    className="w-8 h-8 md:w-10 md:h-10 rounded-full"
                   />
-                  <div className="flex flex-col items-center justify-center">
-                    <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-[32px]">
+                  <div className="flex flex-col items-start justify-center">
+                    <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                       DeepSeek
                     </div>
-                    <span className="text-[#FFFFFF50] text-[12px]">
+                    <span className="text-[#FFFFFF50] text-xs md:text-sm">
                       0x140591903f35375AA78B01272882C2De3AeFE21c
                     </span>
                   </div>
                 </Link>
 
                 <div className="flex flex-row w-full items-center justify-start gap-2 mt-4">
-                  <span className="text-[#FFFFFF50] text-[12px] border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
+                  <span className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
                     BSCScan
                   </span>
-                  <span className="text-[#FFFFFF50]  text-[12px] border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 ">
+                  <span className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
                     View Profile
                   </span>
-                  <div className="flex flex-row  gap-2 font-Ubuntu text-[16px]">
+                  <div className="flex flex-row gap-2 font-Ubuntu text-sm md:text-base">
                     <div className="flex flex-row gap-2">
-                      <img src="./web.svg" alt="Copy" className="w-5 h-5" />
+                      <img
+                        src="./web.svg"
+                        alt="Copy"
+                        className="w-4 h-4 md:w-5 md:h-5"
+                      />
                       <img
                         src="./x-icon-white.svg"
                         alt="Copy"
-                        className="w-5 h-5"
+                        className="w-4 h-4 md:w-5 md:h-5"
                       />
                       <img
                         src="./huggingface.svg"
                         alt="Copy"
-                        className="w-5 h-5"
+                        className="w-4 h-4 md:w-5 md:h-5"
                       />
                     </div>
                   </div>

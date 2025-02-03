@@ -17,10 +17,13 @@ import { Input } from "./input";
 import { Button } from "./button";
 import SearchPopup from "../Popup/SearchPopup";
 import NewModel from "../Popup/CreateNewModelPopup";
+import { CustomButton } from "../CustomButton";
 
 export default function Navbar() {
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const [input, setInput] = useState("");
-
+  const handleMouseEnter = (NavTitle: string) => setHoveredNav(NavTitle);
+  const handleMouseLeave = () => setHoveredNav(null);
   const ListItem = React.forwardRef<
     React.ElementRef<"a">,
     React.ComponentPropsWithoutRef<"a">
@@ -28,17 +31,7 @@ export default function Navbar() {
     return (
       <li>
         <NavigationMenuLink asChild>
-          <a
-            ref={ref}
-            className={cn("block select-none       ", className)}
-            {...props}
-          >
-            <div className="w-[150px]  hover:bg-custom-gradient rounded-[8px] cursor-pointer   p-[2px]">
-              <div className="text-white flex p-1   items-start justify-start bg-[#000] rounded-[8px]">
-                {title}
-              </div>
-            </div>
-          </a>
+          <ConnectButton showBalance={false} />
         </NavigationMenuLink>
       </li>
     );
@@ -53,16 +46,16 @@ export default function Navbar() {
           className="flex    justify-between h-16 items-center  rounded-tl-[8px] rounded-tr-[8px] px-4 backdrop-blur-[12px] bg-[#FFFFFF20]  border-opacity-20	border border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
-          <div className="md:w-1/4 lg:w-1/4 w-1/4">
+          <div className="md:w-1/3 lg:w-1/4 w-1/2">
             <div className={`    `}>
-              <div className="flex h-[35px] flex-row items-center gap-3  md:h-[46px]  lg:h-[46px] text-[28px] font-bold  justify-start   rounded-[8px]">
+              <div className="flex h-[35px] flex-row items-center gap-3  md:h-[46px]  lg:h-[46px] text-[14px] md:text-[18px] font-bold  justify-start   rounded-[8px]">
                 <img src="/alpaca-icon.svg" className="w-[36px]" />
                 ALPACA NETWORK
               </div>
             </div>
           </div>
           <div
-            className="md:w-1/2 px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+            className="md:w-1/5 w-[31%] px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
             onClick={() => setIsOpen(true)}
           >
             <div className="    bg-transparent">
@@ -80,16 +73,55 @@ export default function Navbar() {
               /
             </div>
           </div>
-
-          <div className="w-1/4 flex flex-row justify-end items-center">
-            <div className="flex items-center md:gap-4 lg:gap-4 gap-2">
+          <NavigationMenu className="flex md:hidden lg:hidden">
+            <NavigationMenuList>
+              <NavigationMenuItem>
+                <NavigationMenuTrigger>
+                  <div
+                    className={
+                      hoveredNav === "dropdown"
+                        ? ` bg-custom-gradient rounded-[8px] cursor-pointer p-[2px]`
+                        : ` rounded-[8px]  border-[#FFFFFF33] border-[1px] p-[2px]`
+                    }
+                    onMouseEnter={() => handleMouseEnter("dropdown")}
+                    onMouseLeave={handleMouseLeave}
+                  >
+                    <div className="flex px-2 h-[46px] w-[46px] items-center justify-center bg-[#000] rounded-[8px]">
+                      <img src="/down-arrow-white.svg" />
+                    </div>
+                  </div>
+                </NavigationMenuTrigger>
+                <NavigationMenuContent>
+                  <ul
+                    className="grid gap-3 p-4 bg-[#000] border-opacity-20	border border-[#FFF]  "
+                    onMouseEnter={() => handleMouseEnter("dropdown")}
+                    onMouseLeave={handleMouseLeave}
+                  >
+                    <li className="row-span-3 ">
+                      <NavigationMenuLink asChild>
+                        <PrimaryButton
+                          className="w-fit"
+                          name="Create New Model"
+                          onClick={() => setIsOpenNewModel(true)}
+                        />
+                      </NavigationMenuLink>
+                      <NavigationMenuLink asChild>
+                        <CustomButton />
+                      </NavigationMenuLink>
+                    </li>
+                  </ul>
+                </NavigationMenuContent>
+              </NavigationMenuItem>
+            </NavigationMenuList>
+          </NavigationMenu>
+          <div className="w-1/4 md:w-1/3 hidden md:flex lg:flex flex-row justify-end items-center">
+            <div className="flex items-center md:gap-1 lg:gap-4 gap-2">
               <PrimaryButton
+                className=""
                 name="Create New Model"
                 onClick={() => setIsOpenNewModel(true)}
               />
-              <div className="flex items-center">
-                <ConnectButton showBalance={false} />
-              </div>
+              <CustomButton />
             </div>
           </div>
         </div>
