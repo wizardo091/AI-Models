@@ -57,7 +57,7 @@ export default function Home() {
             {/* Header Section */}
             <div className="flex flex-col md:flex-col lg:flex-row items-start md:items-center justify-between gap-6">
               {/* Logo */}
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-center lg:justify-normal gap-4 w-full md:w-full">
+              <div className="flex flex-col md:flex-row items-center lg:items-start md:items-center justify-center lg:justify-normal gap-4 w-full md:w-full">
                 <img
                   src="./Deepseek.png"
                   alt="Deepseek"
@@ -82,7 +82,7 @@ export default function Home() {
               </div>
 
               {/* Mobile Social Links */}
-              <div className="flex lg:hidden flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
+              <div className="flex lg:hidden justify-center flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
                 {socialLinks.map((item, index) => (
                   <SocialLinkItem
                     key={index}

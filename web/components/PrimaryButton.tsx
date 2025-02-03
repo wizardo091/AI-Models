@@ -8,14 +8,14 @@ function PrimaryButton({
   className?: string;
 }) {
   return (
-    <div className="rounded-[8px] bg-custom-gradient p-[2px] inline-block">
+    <div className="rounded-[8px] bg-custom-gradient p-[2px] inline-block w-auto">
       <div
-        className={`rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] bg-[#151515] ${className || ""}`}
+        className={`rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] bg-[#151515] w-auto ${className || ""}`}
       >
-        <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px]">
+        <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px] w-auto">
           <button
             onClick={onClick}
-            className="w-fit px-[30px] md:px-[10px] sm:px-[10px] py-[10px] whitespace-nowrap text-[14px] md:text-[18px]"
+            className="w-auto px-[5px] py-[8px]  sm:px-6 md:px-8  text-white whitespace-nowrap text-[14px] md:text-[18px]"
           >
             {name}
           </button>

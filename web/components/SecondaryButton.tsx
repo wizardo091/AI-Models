@@ -15,7 +15,7 @@ function SecondaryButton({
         <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px]">
           <button
             onClick={onClick}
-            className="w-fit px-[30px] md:px-[5px] sm:px-[10px] py-[10px] md:py-[5px] sm:py-[5px] whitespace-nowrap text-[14px] md:text-[18px]"
+            className="w-fit px-[5px] py-[5px] md:px-[5px] sm:px-[10px]   md:py-[5px] sm:py-[5px] whitespace-nowrap text-[14px] md:text-[18px]"
           >
             {name}
           </button>
