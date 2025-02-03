@@ -53,16 +53,16 @@ export default function Navbar() {
           className="flex    justify-between h-16 items-center  rounded-tl-[8px] rounded-tr-[8px] px-4 backdrop-blur-[12px] bg-[#FFFFFF20]  border-opacity-20	border border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
-          <div className="md:w-1/4 lg:w-1/4 w-1/4">
+          <div className="md:w-1/3 lg:w-1/4 w-1/4">
             <div className={`    `}>
-              <div className="flex h-[35px] flex-row items-center gap-3  md:h-[46px]  lg:h-[46px] text-[28px] font-bold  justify-start   rounded-[8px]">
+              <div className="flex h-[35px] flex-row items-center gap-3  md:h-[46px]  lg:h-[46px] text-[28px] md:text-[18px] font-bold  justify-start   rounded-[8px]">
                 <img src="/alpaca-icon.svg" className="w-[36px]" />
                 ALPACA NETWORK
               </div>
             </div>
           </div>
           <div
-            className="md:w-1/2 px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+            className="md:w-1/5 px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
             onClick={() => setIsOpen(true)}
           >
             <div className="    bg-transparent">
@@ -81,9 +81,10 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="w-1/4 flex flex-row justify-end items-center">
+          <div className="w-1/4 md:w-1/3 flex flex-row justify-end items-center">
             <div className="flex items-center md:gap-4 lg:gap-4 gap-2">
               <PrimaryButton
+                className=""
                 name="Create New Model"
                 onClick={() => setIsOpenNewModel(true)}
               />

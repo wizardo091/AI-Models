@@ -35,7 +35,7 @@ export default function PacaModel() {
       </div>
       <HowWorksPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
       <main
-        className=" flex lg:flex-row flex-col md:w-screen h-full  items-start   lg:w-full  mx-auto gap-5  lg:mt-32 lg:row-start-2 row-start-4   "
+        className="flex lg:flex-row flex-col w-full h-full items-start mx-auto gap-5 lg:mt-28 mt-24 lg:row-start-2 md:row-start-2 row-start-4"
         style={{ zIndex: 1 }}
       >
         <DataTable />

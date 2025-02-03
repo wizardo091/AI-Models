@@ -33,9 +33,9 @@ export default function Home() {
         <Navbar />
 
         {/* Content Grid */}
-        <div className="flex justify-between flex-row gap-2 mt-20 w-full">
+        <div className="flex justify-between flex-row md:flex-col lg:flex-row gap-2 mt-20 w-full">
           {/* Left Column */}
-          <div className="flex flex-col gap-2 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-9/12">
+          <div className="flex flex-col gap-2 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-9/12 md:w-full lg:w-9/12 xl:w-9/12">
             {/* Header Section */}
             <div className="flex flex-row items-center justify-between">
               {/* Logo */}
@@ -192,7 +192,7 @@ export default function Home() {
           </div>
 
           {/* Right Column - Swap Section */}
-          <div className="flex flex-col gap-3  w-3/12">
+          <div className="flex flex-col gap-3 w-3/12 md:w-full lg:w-3/12 xl:w-3/12">
             <div className="flex flex-col w-full items-start p-4 gap-3 justify-between border-[#fff] border-opacity-20 rounded-[8px] border">
               <span className="text-[#FFFFFF]  font-bold text-[32px]">
                 Swap
