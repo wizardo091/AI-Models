@@ -15,6 +15,26 @@ export default function Home() {
     "biography" | "holders" | "models"
   >("biography");
 
+  const socialLinks = [
+    { text: "0x1C4C...F463a3", icon: null },
+    { text: "deepseek.ai", icon: "./web.svg" },
+    { text: "@deepseek", icon: "./x-icon-white.svg" },
+    { text: "DeepSeek", icon: "./huggingface.svg" },
+  ];
+
+  const SocialLinkItem = ({
+    text,
+    icon,
+  }: {
+    text: string;
+    icon: string | null;
+  }) => (
+    <div className="flex flex-row gap-2 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
+      {icon && <img src={icon} alt="icon" className="w-5 h-5" />}
+      <span className="text-[#FFFFFF] font-regular">{text}</span>
+    </div>
+  );
+
   // Main Layout
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
@@ -35,9 +55,9 @@ export default function Home() {
           {/* Left Column */}
           <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="flex flex-col md:flex-col lg:flex-row items-start md:items-center justify-between gap-6">
               {/* Logo */}
-              <div className="flex flex-col md:flex-row items-start md:items-center gap-4 w-full md:w-auto">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-center lg:justify-normal gap-4 w-full md:w-full">
                 <img
                   src="./Deepseek.png"
                   alt="Deepseek"
@@ -61,9 +81,20 @@ export default function Home() {
                 </div>
               </div>
 
+              {/* Mobile Social Links */}
+              <div className="flex lg:hidden flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
+                {socialLinks.map((item, index) => (
+                  <SocialLinkItem
+                    key={index}
+                    text={item.text}
+                    icon={item.icon}
+                  />
+                ))}
+              </div>
+
               {/* Market Cap */}
-              <div className="flex flex-col w-full md:w-auto">
-                <span className="text-[#FFFFFF50] text-[18px] md:text-[21px] text-start md:text-end">
+              <div className="flex flex-col w-full md:w-auto ">
+                <span className="text-[#FFFFFF50] text-[18px] md:text-[21px] text-start  md:text-center lg:text-end">
                   Hugging Face Metrics
                 </span>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 p-2 backdrop-blur-[12px] w-full">
@@ -72,8 +103,8 @@ export default function Home() {
                       key={i}
                       className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2"
                     >
-                      <div className="flex flex-row w-full items-end justify-start gap-2 font-bold text-Ubuntu text-[24px] md:text-[32px]">
-                        <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px]">
+                      <div className="flex flex-row w-auto lg:w-[145px] items-end justify-start gap-2 font-bold text-Ubuntu ">
+                        <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px] lg:text-[18px]">
                           Downloads
                         </span>
                       </div>
@@ -83,6 +114,7 @@ export default function Home() {
                     </div>
                   ))}
                 </div>
+
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 p-2 backdrop-blur-[12px] w-full">
                   {[...Array(4)].map((_, i) => (
                     <div
@@ -103,24 +135,10 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
-              {[
-                { text: "0x1C4C...F463a3", icon: null },
-                { text: "deepseek.ai", icon: "./web.svg" },
-                { text: "@deepseek", icon: "./x-icon-white.svg" },
-                { text: "DeepSeek", icon: "./huggingface.svg" },
-              ].map((item, index) => (
-                <div
-                  key={index}
-                  className="flex flex-row gap-2 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2"
-                >
-                  {item.icon && (
-                    <img src={item.icon} alt="icon" className="w-5 h-5" />
-                  )}
-                  <span className="text-[#FFFFFF] font-regular">
-                    {item.text}
-                  </span>
-                </div>
+            {/* Desktop Social Links */}
+            <div className="hidden lg:flex flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
+              {socialLinks.map((item, index) => (
+                <SocialLinkItem key={index} text={item.text} icon={item.icon} />
               ))}
             </div>
 
@@ -159,14 +177,12 @@ export default function Home() {
                 {activeSection === "models" && <DataTable />}
               </div>
             </div>
-
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4">
               <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
                 Models (63)
               </span>
               <SecondaryButton name="Add More Models" />
             </div>
-
             <div className="overflow-x-auto">
               <DataTable />
             </div>
