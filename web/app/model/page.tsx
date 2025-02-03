@@ -8,6 +8,7 @@ import { DataTable } from "@/components/data-table";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import Link from "next/link";
+import TradingViewChart from "@/components/TradingViewChart";
 
 export default function Home() {
   // State
@@ -97,7 +98,7 @@ export default function Home() {
 
             {/* Chart Section */}
             <div className="flex flex-row w-full">
-              <img src="./chart.png" alt="Copy" />
+              <TradingViewChart />
             </div>
 
             {/* Metrics Section */}
