@@ -14,7 +14,7 @@ import "./IEloCalculator.sol";
 import "../contribution/IServiceNft.sol";
 import "./IAgentNft.sol";
 
-abstract contract AgentDAO is
+contract AgentDAO is
     IAgentDAO,
     GovernorSettingsUpgradeable,
     GovernorCountingSimpleUpgradeable,

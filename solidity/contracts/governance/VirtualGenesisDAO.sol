@@ -11,7 +11,7 @@ import "./GovernorCountingSimple.sol";
 import {Checkpoints} from "@openzeppelin/contracts/utils/structs/Checkpoints.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
 
-abstract contract VirtualGenesisDAO is
+contract VirtualGenesisDAO is
     Governor,
     GovernorSettings,
     GovernorStorage,

@@ -8,7 +8,7 @@ import "@openzeppelin/contracts/governance/extensions/GovernorVotes.sol";
 import "@openzeppelin/contracts/governance/extensions/GovernorVotesQuorumFraction.sol";
 import "./GovernorCountingSimple.sol";
 
-abstract contract VirtualProtocolDAO is
+contract VirtualProtocolDAO is
     Governor,
     GovernorSettings,
     GovernorStorage,

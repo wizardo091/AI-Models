@@ -72,15 +72,15 @@ abstract contract GovernorCountingSimple is Governor {
     }
 
     /**
-     * @dev See {Governor-_incrementVote}. In this module, the support follows the `VoteType` enum (from Governor Bravo).
+     * @dev See {Governor-_countVote}. In this module, the support follows the `VoteType` enum (from Governor Bravo).
      */
-    function _incrementVote(
+    function _countVote(
         uint256 proposalId,
         address account,
         uint8 support,
         uint256 weight,
         bytes memory // params
-    ) internal virtual {
+    ) internal virtual override {
         ProposalVote storage proposalVote = _proposalVotes[proposalId];
 
         // Allow user to cast vote with opinion and type "Deliberate" to signal that they are not voting
