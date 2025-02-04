@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity 0.8.20;
 
 import "@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -81,7 +81,7 @@ contract AgentVeToken is IAgentVeToken, ERC20Upgradeable, ERC20Votes {
         if (totalSupply() == 0) {
             initialLock = amount;
         }
-        
+
         registry.addValidator(virtualId, delegatee);
 
         IERC20(assetToken).safeTransferFrom(sender, address(this), amount);
