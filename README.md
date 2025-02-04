@@ -26,22 +26,11 @@ ERC-7641 is an extension of ERC-20. It aims to define a standard interface for r
 
 ### 3. High-Level Architecture
 
-The goal is to replace the ERC-20 with ERC-7641
-
-┌─────────────────────┐   ┌───────────────────────────┐
-│      Frontend       │   │   Off-Chain Services/API  │
-└─────────┬───────────┘   └────────────┬──────────────┘
-          │                            │
-          ▼                            ▼
- ┌───────────────────────┐     ┌───────────────────────┐
- │   Virtuals Contracts  │     │   Other DeFi/Tools    │
- │   (Forked + ERC-7641) │     │ (Optional Integration)│
- └───────────────────────┘     └───────────────────────┘
 
 ### 3.1 Modules / Contracts
-– Original Virtuals logic.
-– Replace Virtuals token with PACA token.
-– Models tokens must be ERC-7641 tokens.
+- Original Virtuals logic.
+- Replace Virtuals token with PACA token.
+- Models tokens must be ERC-7641 tokens.
 
 ### 3.2 Data Flow
 Same as in Virtuals except that:
