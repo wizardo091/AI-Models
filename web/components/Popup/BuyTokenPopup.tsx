@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useWriteContract } from "wagmi";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
@@ -17,6 +18,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import PacaAI from "@/abi/PacaAI.json";
+import Bonding from "@/abi/Bonding.json";
+import { ENVS } from "@/configuration";
+import { parseEther } from "viem";
 
 const formSchema = z.object({
   paca: z.string(),
@@ -25,9 +30,22 @@ const formSchema = z.object({
 interface HowWorksPopupProps {
   isOpen: boolean;
   onClose: () => void;
+  modelData: {
+    profilePhoto: string;
+    modelName: string;
+    ticker: string;
+    modelType: string;
+    huggingFaceLink: string;
+    description: string;
+  };
 }
 
-const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
+const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
+  isOpen,
+  onClose,
+  modelData,
+}) => {
+  const { data: hash, writeContract } = useWriteContract();
   const [searchTerm, setSearchTerm] = useState("");
   const popupRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
@@ -40,8 +58,35 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
     }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     console.log(formData);
+
+    // Approve PacaAI token to Bonding Contract
+    writeContract({
+      address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+      abi: PacaAI.abi,
+      functionName: "approve",
+      args: [
+        ENVS.BONDING_CONTRACT_ADDRESS,
+        parseEther(formData.paca.toString()),
+      ],
+    });
+
+    // Launch Agent
+    writeContract({
+      address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+      abi: Bonding.abi,
+      functionName: "launch",
+      args: [
+        modelData.modelName,
+        modelData.ticker,
+        [0, 1, 2],
+        modelData.description,
+        modelData.profilePhoto,
+        ["twitter", "telegram", "youtube", "website"],
+        parseEther(formData.paca.toString()),
+      ],
+    });
   };
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

@@ -251,6 +251,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
           <BuyTokenPopup
             isOpen={isBuyTokenOpen}
             onClose={() => setIsBuyTokenOpen(false)}
+            modelData={formData}
           />
         </div>
       </div>
