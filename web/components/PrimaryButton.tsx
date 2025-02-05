@@ -2,10 +2,12 @@ function PrimaryButton({
   name,
   onClick,
   className,
+  type,
 }: {
   name: string;
   onClick?: () => void;
   className?: string;
+  type?: "button" | "submit";
 }) {
   return (
     <div className="rounded-[8px] bg-custom-gradient p-[2px] inline-block w-auto">

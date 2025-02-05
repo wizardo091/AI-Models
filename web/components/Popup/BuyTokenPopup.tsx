@@ -30,7 +30,19 @@ interface HowWorksPopupProps {
 const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const popupRef = useRef<HTMLDivElement>(null);
+  const [formData, setFormData] = useState({
+    paca: "",
+  });
+  const handleInputChange = (name: string, value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
+  const handleSubmit = () => {
+    console.log(formData);
+  };
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -51,95 +63,6 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const ProjectCard = ({
-    project = "Deepseek",
-    value = "$170.10m",
-    change = "+30%",
-  }) => (
-    <div className="flex justify-between h-[104px] w-[495px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-      <div className="flex items-center gap-2">
-        <img
-          src="./Deepseek.png"
-          alt={project}
-          className="w-[64px] h-[64px] rounded-full"
-        />
-        <div className="flex flex-col">
-          <p className="text-[21px] font-bold font-Ubuntu">{project}</p>
-          <div className="text-[21px] text-[#fff] font-bold font-Ubuntu">
-            {value}
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-      <div className="flex items-center">
-        {[...Array(4)].map((_, i) => (
-          <img
-            key={i}
-            src="./Deepseek.png"
-            alt={project}
-            className="w-5 h-5 rounded-full"
-          />
-        ))}
-      </div>
-    </div>
-  );
-
-  const BoostedProject = ({ project = "Deepseek", change = "+30%" }) => (
-    <div className="flex items-center gap-2">
-      <img
-        src="./Deepseek.png"
-        alt={project}
-        className="w-[36px] h-[36px] rounded-full"
-      />
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-    </div>
-  );
-
-  const ModelForm = () => {
-    const form = useForm<z.infer<typeof formSchema>>({
-      resolver: zodResolver(formSchema),
-      defaultValues: {
-        paca: "",
-      },
-    });
-
-    function onSubmit(data: z.infer<typeof formSchema>) {}
-
-    return (
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <FormField
-            control={form.control}
-            name="paca"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>PACA</FormLabel>
-                <FormControl>
-                  <Input
-                    className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                    placeholder="Enter PACA"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
-    );
-  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
@@ -181,7 +104,14 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
 
         <div className="flex flex-col p-3">
           <div className="gap-3  w-full p-2 mb-10 justify-center bg-[#0B0B0B]   rounded-[8px]">
-            <ModelForm />
+            <div>
+              <div>PACA</div>
+              <Input
+                className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                placeholder="Enter PACA"
+                onChange={(e) => handleInputChange("paca", e.target.value)}
+              />
+            </div>
             <div className="mt-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
               <div className="text-[21px] font-Ubuntu font-regular gap-2  flex flex-row items-center justify-start w-full">
                 You will receive 0
@@ -253,7 +183,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <PrimaryButton name="Create AI Model Token" />
+          <PrimaryButton name="Create AI Model Token" onClick={handleSubmit} />
         </div>
       </div>
     </div>

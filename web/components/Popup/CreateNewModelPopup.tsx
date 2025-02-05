@@ -41,6 +41,26 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
   const [isBuyTokenOpen, setIsBuyTokenOpen] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
 
+  const [formData, setFormData] = useState({
+    profilePhoto: "",
+    modelName: "",
+    ticker: "",
+    modelType: "",
+    huggingFaceLink: "",
+    description: "",
+  });
+
+  const handleInputChange = (name: string, value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = () => {
+    console.log(formData);
+    setIsBuyTokenOpen(true);
+  };
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -116,141 +136,6 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     </div>
   );
 
-  const ModelForm = () => {
-    const form = useForm<z.infer<typeof formSchema>>({
-      resolver: zodResolver(formSchema),
-      defaultValues: {
-        profilePhoto: "",
-        modelName: "",
-        ticker: "",
-        modelType: "",
-        huggingFaceLink: "",
-        description: "",
-      },
-    });
-
-    function onSubmit(data: z.infer<typeof formSchema>) {}
-
-    return (
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className=" space-y-6">
-          <FormField
-            control={form.control}
-            name="profilePhoto"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>AI Model Profile Photo *</FormLabel>
-                <FormControl>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="modelName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>AI Model Name *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter model name"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="ticker"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Ticker *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter ticker symbol"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="modelType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>AI Model Type *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter model type"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="huggingFaceLink"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Hugging Face Profile Link *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter Hugging Face profile URL"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>AI Model Description *</FormLabel>
-                <FormControl>
-                  <textarea
-                    className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                    placeholder="Enter model description"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
-    );
-  };
-
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
       <div
@@ -281,8 +166,8 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-col p-3 md:p-6">
-          <div className="p-3 md:p-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
+        <div className="flex flex-col  p-3 md:p-6">
+          <div className="p-3 md:p-4 flex justify-between  items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
             <div className="p-3 md:p-4 flex justify-between w-full items-center flex-row overflow-y-auto">
               <div className="flex flex-row gap-2">
                 <PrimaryButton name="Model Details" />
@@ -293,14 +178,76 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
               </div>
             </div>
           </div>
+          <div className="flex flex-col min-h-[40vh] gap-4 w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
+            <div>
+              <div>AI Model Profile Photo *</div>
+              <Input
+                type="file"
+                accept="image/*"
+                onChange={(e) =>
+                  handleInputChange("profilePhoto", e.target.value)
+                }
+                className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+              />
+            </div>
 
-          <div className="gap-3 min-h-[40vh] w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
-            <ModelForm />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div>AI Model Name *</div>
+                <Input
+                  placeholder="Enter model name"
+                  onChange={(e) =>
+                    handleInputChange("modelName", e.target.value)
+                  }
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+              </div>
+              <div>
+                <div>Ticker *</div>
+                <Input
+                  placeholder="Enter ticker symbol"
+                  onChange={(e) => handleInputChange("ticker", e.target.value)}
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div>AI Model Type *</div>
+                <Input
+                  placeholder="Enter model type"
+                  onChange={(e) =>
+                    handleInputChange("modelType", e.target.value)
+                  }
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+              </div>
+              <div>
+                <div>Hugging Face Profile Link *</div>
+                <Input
+                  placeholder="Enter Hugging Face profile URL"
+                  onChange={(e) =>
+                    handleInputChange("huggingFaceLink", e.target.value)
+                  }
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div>AI Model Description *</div>
+              <textarea
+                placeholder="Enter model description"
+                onChange={(e) =>
+                  handleInputChange("description", e.target.value)
+                }
+                className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+              />
+            </div>
           </div>
-          <PrimaryButton
-            name="Create AI Model Token"
-            onClick={() => setIsBuyTokenOpen(true)}
-          />
+
+          <PrimaryButton name="Create AI Model Token" onClick={handleSubmit} />
           <BuyTokenPopup
             isOpen={isBuyTokenOpen}
             onClose={() => setIsBuyTokenOpen(false)}
