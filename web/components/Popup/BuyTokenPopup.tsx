@@ -1,31 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useWriteContract } from "wagmi";
+import { useAccount, useWriteContract, useBalance } from "wagmi";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 import { parseEther } from "viem";
-
-const formSchema = z.object({
-  paca: z.string(),
-});
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -45,17 +27,30 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   onClose,
   modelData,
 }) => {
+  const account = useAccount();
   const { data: hash, writeContract } = useWriteContract();
-  const [searchTerm, setSearchTerm] = useState("");
+
   const popupRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
-    paca: "",
+    paca: 0,
   });
+
+  const balance = useBalance({
+    address: account.address,
+    token: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+  });
+
   const handleInputChange = (name: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    const newValue = parseInt(value);
+    if (
+      newValue >= 0 &&
+      newValue <= parseInt(balance.data ? balance.data.formatted : "0")
+    ) {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: newValue,
+      }));
+    }
   };
 
   const handleSubmit = async () => {
@@ -88,6 +83,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       ],
     });
   };
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -154,7 +150,9 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
               <Input
                 className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
                 placeholder="Enter PACA"
+                type="number"
                 onChange={(e) => handleInputChange("paca", e.target.value)}
+                value={formData.paca}
               />
             </div>
             <div className="mt-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
