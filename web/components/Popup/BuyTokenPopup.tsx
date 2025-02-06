@@ -41,14 +41,20 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   });
 
   const handleInputChange = (name: string, value: string) => {
-    const newValue = parseInt(value);
-    if (
-      newValue >= 0 &&
-      newValue <= parseInt(balance.data ? balance.data.formatted : "0")
-    ) {
+    // Remove leading zeros but keep a valid numeric value
+    let newValue = value.replace(/^0+/, "") || "0";
+
+    // Convert to a number
+    const parsedValue = parseFloat(newValue);
+    const maxBalance = balance.data?.formatted
+      ? parseFloat(balance.data.formatted)
+      : 0;
+
+    // Ensure the number is within valid range
+    if (!isNaN(parsedValue) && parsedValue >= 0 && parsedValue <= maxBalance) {
       setFormData((prev) => ({
         ...prev,
-        [name]: newValue,
+        [name]: newValue, // Keep as string to prevent unnecessary type conversions in the input
       }));
     }
   };
