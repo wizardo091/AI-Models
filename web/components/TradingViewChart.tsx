@@ -33,7 +33,8 @@ export default function TradingViewChart() {
     if (document.getElementById('tradingview_chart') && 'TradingView' in window) {
       new (window as any).TradingView.widget({
         autosize: true,
-        symbol: "BINANCE:BTCUSDT",
+        // Using Base Sepolia custom token address
+        symbol: "BASESCAN:0xB6B9fb37711de71BE13C7C108ca0dE1424eE4942",
         interval: "240", // 4 hour timeframe
         timezone: "Etc/UTC",
         theme: "dark",
@@ -85,6 +86,14 @@ export default function TradingViewChart() {
           "volume.volume.color.0": "rgba(255, 92, 92, 0.6)",
           "volume.volume.color.1": "rgba(111, 207, 178, 0.6)",
         },
+        // Custom datafeed configuration for Base Sepolia token
+        datafeed: {
+          type: "udf",
+          baseUrl: "https://api.basescan.org/api",
+          apiKey: process.env.NEXT_PUBLIC_BASESCAN_API_KEY,
+          tokenAddress: "0xB6B9fb37711de71BE13C7C108ca0dE1424eE4942",
+          network: "base-sepolia",
+        }
       });
     }
   }

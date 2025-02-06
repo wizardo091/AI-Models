@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node ./dist/src/server.js",
     "heroku-postbuild": "tsc",
-    "test": "cross-env NODE_ENV=test mocha -r ts-node/register --timeout 60000 'test/**/*.test.ts' --recursive --exit"
+    "test": "cross-env NODE_ENV=test mocha -r ts-node/register --require test/setup.ts --timeout 60000 'test/**/*.test.ts' --recursive --exit"
   },
   "author": "JR",
   "license": "ISC",
@@ -48,6 +48,9 @@
     "sinon": "^19.0.2",
     "supertest": "^6.3.3",
     "ts-node": "^10.9.2",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "@types/jest": "^29.5.12",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2"
   }
 }
