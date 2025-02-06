@@ -2,104 +2,112 @@
 
 import { useEffect, useRef } from 'react';
 
-let tvScriptLoadingPromise: Promise<void>;
+declare global {
+  interface Window {
+    TradingView: any;
+  }
+}
 
 export default function TradingViewChart() {
-  const onLoadScriptRef = useRef<(() => void) | null>(null);
+  const container = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    onLoadScriptRef.current = createWidget;
+    if (!container.current) return;
 
-    if (!tvScriptLoadingPromise) {
-      tvScriptLoadingPromise = new Promise((resolve) => {
-        const script = document.createElement('script');
-        script.id = 'tradingview-widget-loading-script';
-        script.src = 'https://s3.tradingview.com/tv.js';
-        script.type = 'text/javascript';
-        script.onload = resolve as () => void;
+    const script = document.createElement('script');
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.type = 'text/javascript';
+    script.async = true;
 
-        document.head.appendChild(script);
-      });
-    }
+    const config = {
+      autosize: true,
+      symbol: "PACA",
+      interval: "60",
+      timezone: "Etc/UTC",
+      theme: "dark",
+      style: "1",
+      locale: "en",
+      enable_publishing: false,
+      gridColor: "rgba(255, 255, 255, 0.06)",
+      allow_symbol_change: true,
+      calendar: true,
+      support_host: "https://www.tradingview.com",
+      container_id: "tradingview_chart",
+      hide_volume: false,
+      backgroundColor: "rgba(0, 0, 0, 0.2)",
+      show_popup_button: true,
+      withdateranges: true,
+      save_image: false,
+      enabled_features: [
+        "use_localstorage_for_settings",
+        "header_widget",
+        "header_resolutions",
+        "header_indicators",
+        "header_settings",
+        "timeframes_toolbar",
+        "show_interval_dialog_on_key_press",
+        "header_undo_redo",
+        "header_fullscreen_button"
+      ],
+      disabled_features: [
+        "header_symbol_search",
+        "header_saveload"
+      ],
+      studies: [
+        "Volume@tv-basicstudies"
+      ],
+      time_frames: [
+        { text: "1m", resolution: "1" },
+        { text: "5m", resolution: "5" },
+        { text: "15m", resolution: "15" },
+        { text: "30m", resolution: "30" },
+        { text: "1h", resolution: "60" },
+        { text: "4h", resolution: "240" },
+        { text: "1D", resolution: "D" },
+        { text: "1W", resolution: "W" },
+        { text: "1M", resolution: "M" }
+      ],
+      custom_css_url: "./tradingview-chart.css",
+      // UDF datafeed configuration
+      datafeed: {
+        type: "UDF",
+        baseUrl: process.env.NEXT_PUBLIC_API_URL + "/api/udf",
+        supported_resolutions: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
+        supports_time: true,
+        supports_marks: false,
+        supports_timescale_marks: false,
+        has_intraday: true,
+        has_daily: true,
+        has_weekly_and_monthly: true,
+        intraday_multipliers: ["1", "5", "15", "30", "60", "240"],
+        format: "json",
+        exchanges: [
+          {
+            value: "ALPACA",
+            name: "Alpaca Network",
+            desc: "Alpaca Network DEX"
+          }
+        ],
+        symbols_types: [
+          {
+            name: "crypto",
+            value: "crypto"
+          }
+        ]
+      }
+    };
 
-    tvScriptLoadingPromise.then(() => onLoadScriptRef.current && onLoadScriptRef.current());
+    script.innerHTML = JSON.stringify(config);
+    container.current.appendChild(script);
 
     return () => {
-      onLoadScriptRef.current = null;
+      if (container.current && script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
     };
   }, []);
 
-  function createWidget() {
-    if (document.getElementById('tradingview_chart') && 'TradingView' in window) {
-      new (window as any).TradingView.widget({
-        autosize: true,
-        // Using Base Sepolia custom token address
-        symbol: "BASESCAN:0xB6B9fb37711de71BE13C7C108ca0dE1424eE4942",
-        interval: "240", // 4 hour timeframe
-        timezone: "Etc/UTC",
-        theme: "dark",
-        style: "1",
-        locale: "en",
-        toolbar: true,
-        enable_publishing: false,
-        withdateranges: true,
-        hide_side_toolbar: false,
-        allow_symbol_change: true,
-        container_id: "tradingview_chart",
-        hide_volume: false,
-        details: true,
-        show_popup_button: true,
-        popup_width: "1000",
-        popup_height: "650",
-        disabled_features: [
-          "header_symbol_search",
-          "header_saveload",
-          "header_screenshot",
-        ],
-        enabled_features: [
-          "create_volume_indicator_by_default",
-          "use_localstorage_for_settings",
-          "save_chart_properties_to_local_storage",
-          "side_toolbar_in_fullscreen_mode",
-          "show_symbol_logos",
-          "symbol_info",
-          "symbol_search_hot_key",
-          "market_status",
-        ],
-        overrides: {
-          "mainSeriesProperties.candleStyle.upColor": "#6FCFB2",
-          "mainSeriesProperties.candleStyle.downColor": "#FF5C5C",
-          "mainSeriesProperties.candleStyle.borderUpColor": "#6FCFB2",
-          "mainSeriesProperties.candleStyle.borderDownColor": "#FF5C5C",
-          "mainSeriesProperties.candleStyle.wickUpColor": "#6FCFB2",
-          "mainSeriesProperties.candleStyle.wickDownColor": "#FF5C5C",
-          "paneProperties.background": "rgba(0, 0, 0, 0.2)",
-          "paneProperties.backgroundType": "solid",
-          "paneProperties.vertGridProperties.color": "rgba(255, 255, 255, 0.1)",
-          "paneProperties.horzGridProperties.color": "rgba(255, 255, 255, 0.1)",
-          "scalesProperties.backgroundColor": "rgba(0, 0, 0, 0.2)",
-          "scalesProperties.lineColor": "rgba(255, 255, 255, 0.1)",
-          "scalesProperties.textColor": "rgba(255, 255, 255, 0.7)",
-          "mainSeriesProperties.priceLineColor": "#6FCFB2",
-        },
-        studies_overrides: {
-          "volume.volume.color.0": "rgba(255, 92, 92, 0.6)",
-          "volume.volume.color.1": "rgba(111, 207, 178, 0.6)",
-        },
-        // Custom datafeed configuration for Base Sepolia token
-        datafeed: {
-          type: "udf",
-          baseUrl: "https://api.basescan.org/api",
-          apiKey: process.env.NEXT_PUBLIC_BASESCAN_API_KEY,
-          tokenAddress: "0xB6B9fb37711de71BE13C7C108ca0dE1424eE4942",
-          network: "base-sepolia",
-        }
-      });
-    }
-  }
-
   useEffect(() => {
-    // Add custom CSS for transparency
     const style = document.createElement('style');
     style.textContent = `
       .tv-chart-container,
@@ -133,9 +141,10 @@ export default function TradingViewChart() {
   }, []);
 
   return (
-    <div className="w-full h-[500px] rounded-lg overflow-hidden">
+    <div className="w-full h-[calc(100vh-400px)] min-h-[500px] rounded-lg overflow-hidden">
       <div
         id="tradingview_chart"
+        ref={container}
         className="w-full h-full"
       />
     </div>

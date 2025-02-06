@@ -26,6 +26,9 @@ export interface SymbolInfo {
   currency_code: string;
   original_currency_code: string;
   data_status: string;
+  intraday_multipliers?: string[];
+  has_empty_bars?: boolean;
+  volume_precision?: number;
 }
 
 export interface UdfConfiguration {
@@ -33,6 +36,10 @@ export interface UdfConfiguration {
   supports_marks: boolean;
   supports_time: boolean;
   supports_timescale_marks: boolean;
+  has_intraday?: boolean;
+  intraday_multipliers?: string[];
+  has_daily?: boolean;
+  has_weekly_and_monthly?: boolean;
   exchanges: {
     value: string;
     name: string;

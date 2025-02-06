@@ -3,15 +3,23 @@ import tradingViewService from '../services/tradingview.service';
 import logger from '../config/logger';
 import { UdfConfiguration, SymbolInfo } from '../types/tradingview';
 
+// Common resolutions supported by our service
+const SUPPORTED_RESOLUTIONS = ['1', '5', '15', '30', '60', '240', 'D', 'W', 'M'];
+const INTRADAY_MULTIPLIERS = ['1', '5', '15', '30', '60', '240'];
+
 class TradingViewController {
   // UDF Config endpoint
   public async getConfig(req: Request, res: Response) {
     try {
       const config: UdfConfiguration = {
-        supported_resolutions: ['1', '5', '15', '30', '60', '240', '1D', '1W', '1M'],
+        supported_resolutions: SUPPORTED_RESOLUTIONS,
         supports_marks: false,
         supports_time: true,
         supports_timescale_marks: false,
+        has_intraday: true,
+        intraday_multipliers: INTRADAY_MULTIPLIERS,
+        has_daily: true,
+        has_weekly_and_monthly: true,
         exchanges: [
           {
             value: 'ALPACA',
@@ -47,6 +55,8 @@ class TradingViewController {
         return res.status(400).json({ error: 'Symbol is required' });
       }
 
+      logger.info('Symbol info requested:', { symbol });
+
       const symbolInfo: SymbolInfo = {
         symbol: symbol,
         ticker: symbol,
@@ -62,12 +72,16 @@ class TradingViewController {
         has_intraday: true,
         has_daily: true,
         has_weekly_and_monthly: true,
-        supported_resolutions: ['1', '5', '15', '30', '60', '240', '1D', '1W', '1M'],
+        supported_resolutions: SUPPORTED_RESOLUTIONS,
         currency_code: 'USD',
         original_currency_code: 'USD',
-        data_status: 'streaming'
+        data_status: 'streaming',
+        intraday_multipliers: INTRADAY_MULTIPLIERS,
+        has_empty_bars: true,
+        volume_precision: 2
       };
 
+      logger.info('Returning symbol info:', symbolInfo);
       res.json(symbolInfo);
     } catch (error: any) {
       logger.error('Error in getSymbolInfo:', {

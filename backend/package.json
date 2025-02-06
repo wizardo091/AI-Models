@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node ./dist/src/server.js",
+    "build": "tsc --excludeFiles \"test/**/*\"",
+    "start": "npm run build && node ./dist/src/server.js",
+    "dev": "ts-node src/server.ts",
     "heroku-postbuild": "tsc",
     "test": "cross-env NODE_ENV=test mocha -r ts-node/register --require test/setup.ts --timeout 60000 'test/**/*.test.ts' --recursive --exit"
   },
@@ -44,6 +46,7 @@
     "cross-env": "^7.0.3",
     "expect": "^29.7.0",
     "mocha": "^10.2.0",
+    "mongodb-memory-server": "^9.1.6",
     "nodemon": "^3.0.3",
     "sinon": "^19.0.2",
     "supertest": "^6.3.3",

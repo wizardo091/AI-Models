@@ -12,7 +12,14 @@ export class Cache<T> {
     this.ttl = ttl;
   }
 
-  public get(key: string): T | null {
+  set(key: string, value: T): void {
+    this.cache.set(key, {
+      data: value,
+      expiry: Date.now() + this.ttl
+    });
+  }
+
+  get(key: string): T | null {
     const item = this.cache.get(key);
     if (!item) return null;
 
@@ -24,18 +31,7 @@ export class Cache<T> {
     return item.data;
   }
 
-  public set(key: string, value: T): void {
-    this.cache.set(key, {
-      data: value,
-      expiry: Date.now() + this.ttl
-    });
-  }
-
-  public delete(key: string): void {
-    this.cache.delete(key);
-  }
-
-  public clear(): void {
+  clear(): void {
     this.cache.clear();
   }
 } 

@@ -7,6 +7,8 @@ import { requestLogger } from './middleware/requestLogger';
 import { security } from './middleware/security';
 import mongoose from 'mongoose';
 import logger from './config/logger';
+import helmet from "helmet";
+
 // import Moralis from "moralis";
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
@@ -25,12 +27,15 @@ import logger from './config/logger';
 dotenv.config();
 
 const app = express();
+const PORT = process.env.NODE_ENV === 'test' ? (process.env.TEST_PORT || 5000) : 3001;
 
 // Middleware
 app.use(security);
 app.use(cors());
 app.use(express.json()); // Enable JSON parsing
+app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger); // Add request logging
+app.use(helmet());
 
 // Routes
 app.use("/api", router);
@@ -67,10 +72,9 @@ const connectDB = async () => {
   }
 };
 
-// Only connect to DB and start server if we're not in a test environment
+// Start server
 if (process.env.NODE_ENV !== 'test') {
   connectDB();
-  const PORT = process.env.PORT || 5000;
   app.listen(PORT, () => {
     logger.info(`Server started`, {
       port: PORT,
