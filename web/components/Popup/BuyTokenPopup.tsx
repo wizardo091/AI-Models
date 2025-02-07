@@ -58,10 +58,48 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       }));
     }
   };
+  const [errors, setErrors] = useState({
+    message: "",
+  });
 
   const handleSubmit = async () => {
     console.log(formData);
+    const errors: string[] = [];
 
+    // Check PACA token input
+    if (formData.paca <= 0) {
+      setErrors((prev) => ({
+        ...prev,
+        message: "PACA amount must be greater than 0",
+      }));
+      return;
+    }
+
+    // Check user's balance
+    const maxBalance = balance.data?.formatted
+      ? parseFloat(balance.data.formatted)
+      : 0;
+
+    if (formData.paca > maxBalance) {
+      setErrors((prev) => ({
+        ...prev,
+        message: "Insufficient balance. Maximum available: ${maxBalance} PACA",
+      }));
+      return;
+    }
+
+    // Check if wallet is connected
+    if (!account.address) {
+      setErrors((prev) => ({
+        ...prev,
+        message: "Please connect your wallet",
+      }));
+      return;
+    }
+    setErrors((prev) => ({
+      ...prev,
+      message: "",
+    }));
     // Approve PacaAI token to Bonding Contract
     writeContract({
       address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
@@ -160,6 +198,9 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
                 onChange={(e) => handleInputChange("paca", e.target.value)}
                 value={formData.paca}
               />
+              {errors.message && (
+                <div className="text-red-500">{errors.message}</div>
+              )}
             </div>
             <div className="mt-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
               <div className="text-[21px] font-Ubuntu font-regular gap-2  flex flex-row items-center justify-start w-full">

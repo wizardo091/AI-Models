@@ -26,10 +26,25 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     description: "",
   });
 
+  const [errors, setErrors] = useState({
+    profilePhoto: "",
+    modelName: "",
+    ticker: "",
+    modelType: "",
+    huggingFaceLink: "",
+    description: "",
+  });
+
   const handleInputChange = (name: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
+    }));
+
+    // Clear the error message when the user starts typing
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
     }));
 
     // If input is the Hugging Face profile link, fetch model data
@@ -65,9 +80,60 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     }
   };
 
+  const validateForm = () => {
+    const newErrors = {
+      profilePhoto: "",
+      modelName: "",
+      ticker: "",
+      modelType: "",
+      huggingFaceLink: "",
+      description: "",
+    };
+
+    let isValid = true;
+
+    if (!formData.profilePhoto) {
+      newErrors.profilePhoto = "Profile photo is required";
+      isValid = false;
+    }
+    if (!formData.modelName) {
+      newErrors.modelName = "Model name is required";
+      isValid = false;
+    }
+    if (!formData.ticker) {
+      newErrors.ticker = "Ticker is required";
+      isValid = false;
+    }
+    if (!formData.modelType) {
+      newErrors.modelType = "Model type is required";
+      isValid = false;
+    }
+    if (!formData.huggingFaceLink) {
+      newErrors.huggingFaceLink = "Hugging Face link is required";
+      isValid = false;
+    }
+    if (!formData.description) {
+      newErrors.description = "Description is required";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
+
   const handleSubmit = () => {
-    console.log(formData);
-    setIsBuyTokenOpen(true);
+    if (validateForm()) {
+      console.log(formData);
+      setIsBuyTokenOpen(true);
+      setFormData({
+        profilePhoto: "",
+        modelName: "",
+        ticker: "",
+        modelType: "",
+        huggingFaceLink: "",
+        description: "",
+      });
+    }
   };
 
   useEffect(() => {
@@ -143,6 +209,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                   className="w-20 h-20 rounded-full border border-white"
                 />
               )}
+              {errors.profilePhoto && (
+                <div className="text-red-500">{errors.profilePhoto}</div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -155,6 +224,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                   }
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
                 />
+                {errors.modelName && (
+                  <div className="text-red-500">{errors.modelName}</div>
+                )}
               </div>
               <div>
                 <div>Ticker *</div>
@@ -163,6 +235,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                   onChange={(e) => handleInputChange("ticker", e.target.value)}
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
                 />
+                {errors.ticker && (
+                  <div className="text-red-500">{errors.ticker}</div>
+                )}
               </div>
             </div>
 
@@ -176,6 +251,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                   }
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
                 />
+                {errors.modelType && (
+                  <div className="text-red-500">{errors.modelType}</div>
+                )}
               </div>
               <div>
                 <div>Hugging Face Profile Link *</div>
@@ -186,6 +264,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                   }
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
                 />
+                {errors.huggingFaceLink && (
+                  <div className="text-red-500">{errors.huggingFaceLink}</div>
+                )}
               </div>
             </div>
 
@@ -198,6 +279,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                 }
                 className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
               />
+              {errors.description && (
+                <div className="text-red-500">{errors.description}</div>
+              )}
             </div>
           </div>
 
