@@ -2,11 +2,33 @@
 
 # dependencies
 /node_modules
-
+dist/
 
 # debug
 
 # env files (can opt-in for committing if needed)
 .env*
+.env.local
+.env.*.local
+
+# logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+combined.log
+error.log
+exceptions.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
 
 
