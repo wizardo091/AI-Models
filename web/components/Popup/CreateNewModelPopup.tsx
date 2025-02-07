@@ -3,30 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
 import BuyTokenPopup from "./BuyTokenPopup";
-
-const formSchema = z.object({
-  profilePhoto: z.string(),
-  modelName: z.string(),
-  ticker: z.string(),
-  modelType: z.string(),
-  huggingFaceLink: z.string(),
-  description: z.string(),
-});
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -37,7 +14,6 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
   isOpen,
   onClose,
 }) => {
-  const [searchTerm, setSearchTerm] = useState("");
   const [isBuyTokenOpen, setIsBuyTokenOpen] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
 
@@ -55,12 +31,45 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
       ...prev,
       [name]: value,
     }));
+
+    // If input is the Hugging Face profile link, fetch model data
+    if (name === "huggingFaceLink" && value.includes("huggingface.co")) {
+      fetchModelData(value);
+    }
+  };
+
+  const fetchModelData = async (huggingFaceLink: string) => {
+    const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
+    if (!match || match.length < 2) return;
+
+    const modelId = match[1];
+
+    try {
+      const response = await fetch(
+        `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
+      );
+      if (!response.ok) {
+        console.error("Failed to fetch model data");
+        return;
+      }
+
+      const data = await response.json();
+      if (data.models.length > 0) {
+        setFormData((prev) => ({
+          ...prev,
+          profilePhoto: data.models[0].authorData.avatarUrl,
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching model data:", error);
+    }
   };
 
   const handleSubmit = () => {
     console.log(formData);
     setIsBuyTokenOpen(true);
   };
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -81,60 +90,6 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const ProjectCard = ({
-    project = "Deepseek",
-    value = "$170.10m",
-    change = "+30%",
-  }) => (
-    <div className="flex justify-between h-[104px] w-[495px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-      <div className="flex items-center gap-2">
-        <img
-          src="./Deepseek.png"
-          alt={project}
-          className="w-[64px] h-[64px] rounded-full"
-        />
-        <div className="flex flex-col">
-          <p className="text-[21px] font-bold font-Ubuntu">{project}</p>
-          <div className="text-[21px] text-[#fff] font-bold font-Ubuntu">
-            {value}
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-      <div className="flex items-center">
-        {[...Array(4)].map((_, i) => (
-          <img
-            key={i}
-            src="./Deepseek.png"
-            alt={project}
-            className="w-5 h-5 rounded-full"
-          />
-        ))}
-      </div>
-    </div>
-  );
-
-  const BoostedProject = ({ project = "Deepseek", change = "+30%" }) => (
-    <div className="flex items-center gap-2">
-      <img
-        src="./Deepseek.png"
-        alt={project}
-        className="w-[36px] h-[36px] rounded-full"
-      />
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-    </div>
-  );
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
@@ -181,14 +136,13 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
           <div className="flex flex-col min-h-[40vh] gap-4 w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
             <div>
               <div>AI Model Profile Photo *</div>
-              <Input
-                type="file"
-                accept="image/*"
-                onChange={(e) =>
-                  handleInputChange("profilePhoto", e.target.value)
-                }
-                className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-              />
+              {formData.profilePhoto && (
+                <img
+                  src={formData.profilePhoto}
+                  alt="Model Avatar"
+                  className="w-20 h-20 rounded-full border border-white"
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
