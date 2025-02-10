@@ -6,6 +6,7 @@ import "@openzeppelin/contracts-upgradeable/utils/ContextUpgradeable.sol";
 import "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 import "@openzeppelin/contracts/utils/structs/EnumerableSet.sol";
 import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import "@openzeppelin/contracts/utils/Arrays.sol";
 import "../pool/IUniswapV2Router02.sol";
 import "../pool/IUniswapV2Factory.sol";
 import "./IAgentToken.sol";
@@ -19,6 +20,12 @@ contract AgentToken is
     using EnumerableSet for EnumerableSet.AddressSet;
     using EnumerableSet for EnumerableSet.Bytes32Set;
     using SafeERC20 for IERC20;
+    using Arrays for uint256[];
+
+    struct Snapshots {
+        uint256[] ids;
+        uint256[] values;
+    }
 
     uint256 internal constant BP_DENOM = 10000;
     uint256 internal constant ROUND_DEC = 100000000000;
@@ -64,6 +71,46 @@ contract AgentToken is
 
     IAgentFactory private _factory; // Single source of truth
 
+    mapping(address => Snapshots) private _accountBalanceSnapshots;
+    Snapshots private _totalSupplySnapshots;
+    uint256 private _currentSnapshotId;
+
+    /**
+     * @dev last snapshotted block
+     */
+    uint256 private _lastSnapshotBlock;
+
+    /**
+     * @dev percentage claimable
+     */
+    uint256 immutable public percentClaimable;
+
+    /**
+     * @dev mapping from snapshot id to address to the amount of ETH claimable at the snapshot.
+     */
+    mapping (uint256 => uint256) private _claimableAtSnapshot;
+
+    /**
+     * @dev mapping from snapshot id to a boolean indicating whether the address has claimed the revenue.
+     */
+    mapping (uint256 => mapping (address => bool)) private _claimedAtSnapshot;
+
+    /**
+     * @dev claim pool
+     */
+    uint256 private _claimPool;
+
+    /**
+     * @dev burn pool
+     */
+    uint256 private _burnPool;
+
+    /**
+     * @dev burned from new revenue
+     */
+    uint256 private _burned;
+
+
     /**
      * @dev {onlyOwnerOrFactory}
      *
@@ -78,6 +125,7 @@ contract AgentToken is
 
     constructor() {
         _disableInitializers();
+        percentClaimable = 100;
     }
 
     function initialize(
@@ -120,6 +168,96 @@ contract AgentToken is
 
         _factory = IAgentFactory(_msgSender());
         _autoSwapInProgress = true; // We don't want to tax initial liquidity
+    }
+
+    function _snapshot() internal returns (uint256) {
+        _currentSnapshotId++;
+        return _currentSnapshotId;
+    }
+
+    function balanceOfAt(address account, uint256 snapshotId) public view virtual returns (uint256) {
+        (bool snapshotted, uint256 value) = _valueAt(snapshotId, _accountBalanceSnapshots[account]);
+
+        return snapshotted ? value : balanceOf(account);
+    }
+
+    function totalSupplyAt(uint256 snapshotId) public view virtual returns (uint256) {
+        (bool snapshotted, uint256 value) = _valueAt(snapshotId, _totalSupplySnapshots);
+
+        return snapshotted ? value : totalSupply();
+    }
+
+    function _valueAt(uint256 snapshotId, Snapshots storage snapshots) internal view returns (bool, uint256) {
+        require(snapshotId > 0 && snapshotId <= _currentSnapshotId, "ERC20Snapshot: id is out of bounds");
+
+        uint256 index = snapshots.ids.findUpperBound(snapshotId);
+        if (index == snapshots.ids.length) {
+            return (false, 0);
+        } else {
+            return (true, snapshots.values[index]);
+        }
+    }
+
+    function _updateAccountSnapshot(address account) internal {
+        _updateSnapshot(_accountBalanceSnapshots[account], balanceOf(account));
+    }
+
+    function _updateTotalSupplySnapshot() internal {
+        _updateSnapshot(_totalSupplySnapshots, totalSupply());
+    }
+
+    function _updateSnapshot(Snapshots storage snapshots, uint256 currentValue) internal {
+        uint256 currentId = _currentSnapshotId;
+        if (_lastSnapshotId(snapshots.ids) < currentId) {
+            snapshots.ids.push(currentId);
+            snapshots.values.push(currentValue);
+        }
+    }
+
+    function _lastSnapshotId(uint256[] storage ids) private view returns (uint256) {
+        if (ids.length == 0) {
+            return 0;
+        } else {
+            return ids[ids.length - 1];
+        }
+    }
+
+    function claimableRevenue(address account, uint256 snapshotId) public view returns (uint256) {
+        uint256 balance = balanceOfAt(account, snapshotId);
+        uint256 totalSupply = totalSupplyAt(snapshotId);
+        uint256 agentTokenClaimable = _claimableAtSnapshot[snapshotId];
+        return _claimedAtSnapshot[snapshotId][account] ? 0 : balance * agentTokenClaimable / totalSupply;
+    }
+
+    function claim(uint256 snapshotId) public {
+        uint256 claimableAgentToken = claimableRevenue(msg.sender, snapshotId);
+        require(claimableAgentToken > 0, "ERC7641: no claimable ETH");
+
+        _claimedAtSnapshot[snapshotId][msg.sender] = true;
+        _claimPool -= claimableAgentToken;
+        _transfer(address(this), msg.sender, claimableAgentToken, false);
+    }
+
+    function claimBatch(uint256[] memory snapshotIds) public {
+        for (uint256 i = 0; i < snapshotIds.length; i++) {
+            claim(snapshotIds[i]);
+        }
+    }
+
+    function snapshot() public returns (uint256) {
+        require(block.number - _lastSnapshotBlock > 10000, "ERC7641: snapshot interval is too short");
+        uint256 snapshotId = _snapshot();
+        _lastSnapshotBlock = block.number;
+        
+        uint256 newRevenue = balanceOf(address(this)) + _burned - _claimPool - _burnPool;
+
+        uint256 claimableAgentToken = newRevenue * percentClaimable / 100;
+        _claimableAtSnapshot[snapshotId] = claimableAgentToken;
+        _claimPool += claimableAgentToken;
+        _burnPool += newRevenue - claimableAgentToken - _burned;
+        _burned = 0;
+
+        return snapshotId;
     }
 
     /**
@@ -707,7 +845,7 @@ contract AgentToken is
         uint256 fromBalance = _pretaxValidationAndLimits(from, to, amount);
 
         // Perform autoswap if eligible
-        _autoSwap(from, to);
+        // _autoSwap(from, to);
 
         // Process taxes
         uint256 amountMinusTax = _taxProcessing(applyTax, to, from, amount);
@@ -826,35 +964,35 @@ contract AgentToken is
      * @param to_ The recipient of the token
      */
 
-    function _autoSwap(address from_, address to_) internal {
-        if (_tokenHasTax) {
-            uint256 contractBalance = balanceOf(address(this));
-            uint256 swapBalance = contractBalance;
+    // function _autoSwap(address from_, address to_) internal {
+    //     if (_tokenHasTax) {
+    //         uint256 contractBalance = balanceOf(address(this));
+    //         uint256 swapBalance = contractBalance;
 
-            uint256 swapThresholdInTokens = (_totalSupply *
-                swapThresholdBasisPoints) / BP_DENOM;
+    //         uint256 swapThresholdInTokens = (_totalSupply *
+    //             swapThresholdBasisPoints) / BP_DENOM;
 
-            if (
-                _eligibleForSwap(from_, to_, swapBalance, swapThresholdInTokens)
-            ) {
-                // Store that a swap back is in progress:
-                _autoSwapInProgress = true;
-                // Check if we need to reduce the amount of tokens for this swap:
-                if (
-                    swapBalance >
-                    swapThresholdInTokens * MAX_SWAP_THRESHOLD_MULTIPLE
-                ) {
-                    swapBalance =
-                        swapThresholdInTokens *
-                        MAX_SWAP_THRESHOLD_MULTIPLE;
-                }
-                // Perform the auto swap to pair token
-                _swapTax(swapBalance, contractBalance);
-                // Flag that the autoswap is complete:
-                _autoSwapInProgress = false;
-            }
-        }
-    }
+    //         if (
+    //             _eligibleForSwap(from_, to_, swapBalance, swapThresholdInTokens)
+    //         ) {
+    //             // Store that a swap back is in progress:
+    //             _autoSwapInProgress = true;
+    //             // Check if we need to reduce the amount of tokens for this swap:
+    //             if (
+    //                 swapBalance >
+    //                 swapThresholdInTokens * MAX_SWAP_THRESHOLD_MULTIPLE
+    //             ) {
+    //                 swapBalance =
+    //                     swapThresholdInTokens *
+    //                     MAX_SWAP_THRESHOLD_MULTIPLE;
+    //             }
+    //             // Perform the auto swap to pair token
+    //             _swapTax(swapBalance, contractBalance);
+    //             // Flag that the autoswap is complete:
+    //             _autoSwapInProgress = false;
+    //         }
+    //     }
+    // }
 
     /**
      * @dev function {_eligibleForSwap}
@@ -866,18 +1004,18 @@ contract AgentToken is
      * @param taxBalance_ The current accumulated tax balance
      * @param swapThresholdInTokens_ The swap threshold as a token amount
      */
-    function _eligibleForSwap(
-        address from_,
-        address to_,
-        uint256 taxBalance_,
-        uint256 swapThresholdInTokens_
-    ) internal view returns (bool) {
-        return (taxBalance_ >= swapThresholdInTokens_ &&
-            !_autoSwapInProgress &&
-            !isLiquidityPool(from_) &&
-            from_ != address(_uniswapRouter) &&
-            to_ != address(_uniswapRouter));
-    }
+    // function _eligibleForSwap(
+    //     address from_,
+    //     address to_,
+    //     uint256 taxBalance_,
+    //     uint256 swapThresholdInTokens_
+    // ) internal view returns (bool) {
+    //     return (taxBalance_ >= swapThresholdInTokens_ &&
+    //         !_autoSwapInProgress &&
+    //         !isLiquidityPool(from_) &&
+    //         from_ != address(_uniswapRouter) &&
+    //         to_ != address(_uniswapRouter));
+    // }
 
     /**
      * @dev function {_swapTax}
@@ -887,50 +1025,50 @@ contract AgentToken is
      * @param swapBalance_ The current accumulated tax balance to swap
      * @param contractBalance_ The current accumulated total tax balance
      */
-    function _swapTax(uint256 swapBalance_, uint256 contractBalance_) internal {
-        address[] memory path = new address[](2);
-        path[0] = address(this);
-        path[1] = pairToken;
+    // function _swapTax(uint256 swapBalance_, uint256 contractBalance_) internal {
+    //     address[] memory path = new address[](2);
+    //     path[0] = address(this);
+    //     path[1] = pairToken;
 
-        // Wrap external calls in try / catch to handle errors
-        try
-            _uniswapRouter
-                .swapExactTokensForTokensSupportingFeeOnTransferTokens(
-                    swapBalance_,
-                    0,
-                    path,
-                    projectTaxRecipient,
-                    block.timestamp + 600
-                )
-        {
-            // We will not have swapped all tax tokens IF the amount was greater than the max auto swap.
-            // We therefore cannot just set the pending swap counters to 0. Instead, in this scenario,
-            // we must reduce them in proportion to the swap amount vs the remaining balance + swap
-            // amount.
-            //
-            // For example:
-            //  * swap Balance is 250
-            //  * contract balance is 385.
-            //  * projectTaxPendingSwap is 300
-            //
-            // The new total for the projectTaxPendingSwap is:
-            //   = 300 - ((300 * 250) / 385)
-            //   = 300 - 194
-            //   = 106
+    //     // Wrap external calls in try / catch to handle errors
+    //     try
+    //         _uniswapRouter
+    //             .swapExactTokensForTokensSupportingFeeOnTransferTokens(
+    //                 swapBalance_,
+    //                 0,
+    //                 path,
+    //                 projectTaxRecipient,
+    //                 block.timestamp + 600
+    //             )
+    //     {
+    //         // We will not have swapped all tax tokens IF the amount was greater than the max auto swap.
+    //         // We therefore cannot just set the pending swap counters to 0. Instead, in this scenario,
+    //         // we must reduce them in proportion to the swap amount vs the remaining balance + swap
+    //         // amount.
+    //         //
+    //         // For example:
+    //         //  * swap Balance is 250
+    //         //  * contract balance is 385.
+    //         //  * projectTaxPendingSwap is 300
+    //         //
+    //         // The new total for the projectTaxPendingSwap is:
+    //         //   = 300 - ((300 * 250) / 385)
+    //         //   = 300 - 194
+    //         //   = 106
 
-            if (swapBalance_ < contractBalance_) {
-                projectTaxPendingSwap -= uint128(
-                    (projectTaxPendingSwap * swapBalance_) / contractBalance_
-                );
-            } else {
-                projectTaxPendingSwap = 0;
-            }
-        } catch {
-            // Dont allow a failed external call (in this case to uniswap) to stop a transfer.
-            // Emit that this has occured and continue.
-            emit ExternalCallError(5);
-        }
-    }
+    //         if (swapBalance_ < contractBalance_) {
+    //             projectTaxPendingSwap -= uint128(
+    //                 (projectTaxPendingSwap * swapBalance_) / contractBalance_
+    //             );
+    //         } else {
+    //             projectTaxPendingSwap = 0;
+    //         }
+    //     } catch {
+    //         // Dont allow a failed external call (in this case to uniswap) to stop a transfer.
+    //         // Emit that this has occured and continue.
+    //         emit ExternalCallError(5);
+    //     }
+    // }
 
     /**
      * @dev distributeTaxTokens
