@@ -3,30 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
 import BuyTokenPopup from "./BuyTokenPopup";
-
-const formSchema = z.object({
-  profilePhoto: z.string(),
-  modelName: z.string(),
-  ticker: z.string(),
-  modelType: z.string(),
-  huggingFaceLink: z.string(),
-  description: z.string(),
-});
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -37,9 +14,119 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
   isOpen,
   onClose,
 }) => {
-  const [searchTerm, setSearchTerm] = useState("");
   const [isBuyTokenOpen, setIsBuyTokenOpen] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
+
+  const [formData, setFormData] = useState({
+    profilePhoto: "",
+    modelName: "",
+    ticker: "",
+    modelType: "",
+    huggingFaceLink: "",
+    description: "",
+  });
+
+  const [errors, setErrors] = useState({
+    profilePhoto: "",
+    modelName: "",
+    ticker: "",
+    modelType: "",
+    huggingFaceLink: "",
+    description: "",
+  });
+
+  const handleInputChange = (name: string, value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    // Clear the error message when the user starts typing
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+
+    // If input is the Hugging Face profile link, fetch model data
+    if (name === "huggingFaceLink" && value.includes("huggingface.co")) {
+      fetchModelData(value);
+    }
+  };
+
+  const fetchModelData = async (huggingFaceLink: string) => {
+    const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
+    if (!match || match.length < 2) return;
+
+    const modelId = match[1];
+
+    try {
+      const response = await fetch(
+        `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
+      );
+      if (!response.ok) {
+        console.error("Failed to fetch model data");
+        return;
+      }
+
+      const data = await response.json();
+      if (data.models.length > 0) {
+        setFormData((prev) => ({
+          ...prev,
+          profilePhoto: data.models[0].authorData.avatarUrl,
+        }));
+      }
+    } catch (error) {
+      console.error("Error fetching model data:", error);
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors = {
+      profilePhoto: "",
+      modelName: "",
+      ticker: "",
+      modelType: "",
+      huggingFaceLink: "",
+      description: "",
+    };
+
+    let isValid = true;
+
+    if (!formData.profilePhoto) {
+      newErrors.profilePhoto = "Profile photo is required";
+      isValid = false;
+    }
+    if (!formData.modelName) {
+      newErrors.modelName = "Model name is required";
+      isValid = false;
+    }
+    if (!formData.ticker) {
+      newErrors.ticker = "Ticker is required";
+      isValid = false;
+    }
+    if (!formData.modelType) {
+      newErrors.modelType = "Model type is required";
+      isValid = false;
+    }
+    if (!formData.huggingFaceLink) {
+      newErrors.huggingFaceLink = "Hugging Face link is required";
+      isValid = false;
+    }
+    if (!formData.description) {
+      newErrors.description = "Description is required";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
+
+  const handleSubmit = () => {
+    if (validateForm()) {
+      console.log(formData);
+      setIsBuyTokenOpen(true);
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -61,195 +148,6 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const ProjectCard = ({
-    project = "Deepseek",
-    value = "$170.10m",
-    change = "+30%",
-  }) => (
-    <div className="flex justify-between h-[104px] w-[495px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-      <div className="flex items-center gap-2">
-        <img
-          src="./Deepseek.png"
-          alt={project}
-          className="w-[64px] h-[64px] rounded-full"
-        />
-        <div className="flex flex-col">
-          <p className="text-[21px] font-bold font-Ubuntu">{project}</p>
-          <div className="text-[21px] text-[#fff] font-bold font-Ubuntu">
-            {value}
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-      <div className="flex items-center">
-        {[...Array(4)].map((_, i) => (
-          <img
-            key={i}
-            src="./Deepseek.png"
-            alt={project}
-            className="w-5 h-5 rounded-full"
-          />
-        ))}
-      </div>
-    </div>
-  );
-
-  const BoostedProject = ({ project = "Deepseek", change = "+30%" }) => (
-    <div className="flex items-center gap-2">
-      <img
-        src="./Deepseek.png"
-        alt={project}
-        className="w-[36px] h-[36px] rounded-full"
-      />
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-    </div>
-  );
-
-  const ModelForm = () => {
-    const form = useForm<z.infer<typeof formSchema>>({
-      resolver: zodResolver(formSchema),
-      defaultValues: {
-        profilePhoto: "",
-        modelName: "",
-        ticker: "",
-        modelType: "",
-        huggingFaceLink: "",
-        description: "",
-      },
-    });
-
-    function onSubmit(data: z.infer<typeof formSchema>) {}
-
-    return (
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className=" space-y-6">
-          <FormField
-            control={form.control}
-            name="profilePhoto"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>AI Model Profile Photo *</FormLabel>
-                <FormControl>
-                  <Input
-                    type="file"
-                    accept="image/*"
-                    className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="modelName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>AI Model Name *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter model name"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="ticker"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Ticker *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter ticker symbol"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="modelType"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>AI Model Type *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter model type"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="huggingFaceLink"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Hugging Face Profile Link *</FormLabel>
-                  <FormControl>
-                    <Input
-                      className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                      placeholder="Enter Hugging Face profile URL"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>AI Model Description *</FormLabel>
-                <FormControl>
-                  <textarea
-                    className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                    placeholder="Enter model description"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
-    );
-  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
@@ -281,8 +179,8 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-col p-3 md:p-6">
-          <div className="p-3 md:p-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
+        <div className="flex flex-col  p-3 md:p-6">
+          <div className="p-3 md:p-4 flex justify-between  items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
             <div className="p-3 md:p-4 flex justify-between w-full items-center flex-row overflow-y-auto">
               <div className="flex flex-row gap-2">
                 <PrimaryButton name="Model Details" />
@@ -293,17 +191,97 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
               </div>
             </div>
           </div>
+          <div className="flex flex-col min-h-[40vh] gap-4 w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
+            <div>
+              <div>AI Model Profile Photo *</div>
+              {formData.profilePhoto && (
+                <img
+                  src={formData.profilePhoto}
+                  alt="Model Avatar"
+                  className="w-20 h-20 rounded-full border border-white"
+                />
+              )}
+              {errors.profilePhoto && (
+                <div className="text-red-500">{errors.profilePhoto}</div>
+              )}
+            </div>
 
-          <div className="gap-3 min-h-[40vh] w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
-            <ModelForm />
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div>AI Model Name *</div>
+                <Input
+                  placeholder="Enter model name"
+                  onChange={(e) =>
+                    handleInputChange("modelName", e.target.value)
+                  }
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+                {errors.modelName && (
+                  <div className="text-red-500">{errors.modelName}</div>
+                )}
+              </div>
+              <div>
+                <div>Ticker *</div>
+                <Input
+                  placeholder="Enter ticker symbol"
+                  onChange={(e) => handleInputChange("ticker", e.target.value)}
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+                {errors.ticker && (
+                  <div className="text-red-500">{errors.ticker}</div>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <div>AI Model Type *</div>
+                <Input
+                  placeholder="Enter model type"
+                  onChange={(e) =>
+                    handleInputChange("modelType", e.target.value)
+                  }
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+                {errors.modelType && (
+                  <div className="text-red-500">{errors.modelType}</div>
+                )}
+              </div>
+              <div>
+                <div>Hugging Face Profile Link *</div>
+                <Input
+                  placeholder="Enter Hugging Face profile URL"
+                  onChange={(e) =>
+                    handleInputChange("huggingFaceLink", e.target.value)
+                  }
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                />
+                {errors.huggingFaceLink && (
+                  <div className="text-red-500">{errors.huggingFaceLink}</div>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div>AI Model Description *</div>
+              <textarea
+                placeholder="Enter model description"
+                onChange={(e) =>
+                  handleInputChange("description", e.target.value)
+                }
+                className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+              />
+              {errors.description && (
+                <div className="text-red-500">{errors.description}</div>
+              )}
+            </div>
           </div>
-          <PrimaryButton
-            name="Create AI Model Token"
-            onClick={() => setIsBuyTokenOpen(true)}
-          />
+
+          <PrimaryButton name="Create AI Model Token" onClick={handleSubmit} />
           <BuyTokenPopup
             isOpen={isBuyTokenOpen}
             onClose={() => setIsBuyTokenOpen(false)}
+            modelData={formData}
           />
         </div>
       </div>

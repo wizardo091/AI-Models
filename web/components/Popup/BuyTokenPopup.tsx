@@ -1,35 +1,132 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useAccount, useWriteContract, useBalance } from "wagmi";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-
-const formSchema = z.object({
-  paca: z.string(),
-});
+import PacaAI from "@/abi/PacaAI.json";
+import Bonding from "@/abi/Bonding.json";
+import { ENVS } from "@/configuration";
+import { parseEther } from "viem";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
   onClose: () => void;
+  modelData: {
+    profilePhoto: string;
+    modelName: string;
+    ticker: string;
+    modelType: string;
+    huggingFaceLink: string;
+    description: string;
+  };
 }
 
-const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
-  const [searchTerm, setSearchTerm] = useState("");
+const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
+  isOpen,
+  onClose,
+  modelData,
+}) => {
+  const account = useAccount();
+  const { data: hash, writeContract } = useWriteContract();
+
   const popupRef = useRef<HTMLDivElement>(null);
+  const [formData, setFormData] = useState({
+    paca: 0,
+  });
+
+  const balance = useBalance({
+    address: account.address,
+    token: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+  });
+
+  const handleInputChange = (name: string, value: string) => {
+    // Remove leading zeros but keep a valid numeric value
+    let newValue = value.replace(/^0+/, "") || "0";
+
+    // Convert to a number
+    const parsedValue = parseFloat(newValue);
+    const maxBalance = balance.data?.formatted
+      ? parseFloat(balance.data.formatted)
+      : 0;
+
+    // Ensure the number is within valid range
+    if (!isNaN(parsedValue) && parsedValue >= 0 && parsedValue <= maxBalance) {
+      setFormData((prev) => ({
+        ...prev,
+        [name]: newValue, // Keep as string to prevent unnecessary type conversions in the input
+      }));
+    }
+  };
+  const [errors, setErrors] = useState({
+    message: "",
+  });
+
+  const handleSubmit = async () => {
+    console.log(formData);
+    const errors: string[] = [];
+
+    // Check PACA token input
+    if (formData.paca <= 0) {
+      setErrors((prev) => ({
+        ...prev,
+        message: "PACA amount must be greater than 0",
+      }));
+      return;
+    }
+
+    // Check user's balance
+    const maxBalance = balance.data?.formatted
+      ? parseFloat(balance.data.formatted)
+      : 0;
+
+    if (formData.paca > maxBalance) {
+      setErrors((prev) => ({
+        ...prev,
+        message: "Insufficient balance. Maximum available: ${maxBalance} PACA",
+      }));
+      return;
+    }
+
+    // Check if wallet is connected
+    if (!account.address) {
+      setErrors((prev) => ({
+        ...prev,
+        message: "Please connect your wallet",
+      }));
+      return;
+    }
+    setErrors((prev) => ({
+      ...prev,
+      message: "",
+    }));
+    // Approve PacaAI token to Bonding Contract
+    writeContract({
+      address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+      abi: PacaAI.abi,
+      functionName: "approve",
+      args: [
+        ENVS.BONDING_CONTRACT_ADDRESS,
+        parseEther(formData.paca.toString()),
+      ],
+    });
+
+    // Launch Agent
+    writeContract({
+      address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+      abi: Bonding.abi,
+      functionName: "launch",
+      args: [
+        modelData.modelName,
+        modelData.ticker,
+        [0, 1, 2],
+        modelData.description,
+        modelData.profilePhoto,
+        ["twitter", "telegram", "youtube", modelData.huggingFaceLink],
+        parseEther(formData.paca.toString()),
+      ],
+    });
+  };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -51,95 +148,6 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const ProjectCard = ({
-    project = "Deepseek",
-    value = "$170.10m",
-    change = "+30%",
-  }) => (
-    <div className="flex justify-between h-[104px] w-[495px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-      <div className="flex items-center gap-2">
-        <img
-          src="./Deepseek.png"
-          alt={project}
-          className="w-[64px] h-[64px] rounded-full"
-        />
-        <div className="flex flex-col">
-          <p className="text-[21px] font-bold font-Ubuntu">{project}</p>
-          <div className="text-[21px] text-[#fff] font-bold font-Ubuntu">
-            {value}
-          </div>
-        </div>
-      </div>
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-      <div className="flex items-center">
-        {[...Array(4)].map((_, i) => (
-          <img
-            key={i}
-            src="./Deepseek.png"
-            alt={project}
-            className="w-5 h-5 rounded-full"
-          />
-        ))}
-      </div>
-    </div>
-  );
-
-  const BoostedProject = ({ project = "Deepseek", change = "+30%" }) => (
-    <div className="flex items-center gap-2">
-      <img
-        src="./Deepseek.png"
-        alt={project}
-        className="w-[36px] h-[36px] rounded-full"
-      />
-      <div className="flex flex-col">
-        <p className="text-[14px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
-        </div>
-      </div>
-    </div>
-  );
-
-  const ModelForm = () => {
-    const form = useForm<z.infer<typeof formSchema>>({
-      resolver: zodResolver(formSchema),
-      defaultValues: {
-        paca: "",
-      },
-    });
-
-    function onSubmit(data: z.infer<typeof formSchema>) {}
-
-    return (
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <FormField
-            control={form.control}
-            name="paca"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>PACA</FormLabel>
-                <FormControl>
-                  <Input
-                    className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                    placeholder="Enter PACA"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </form>
-      </Form>
-    );
-  };
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
@@ -181,7 +189,19 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
 
         <div className="flex flex-col p-3">
           <div className="gap-3  w-full p-2 mb-10 justify-center bg-[#0B0B0B]   rounded-[8px]">
-            <ModelForm />
+            <div>
+              <div>PACA</div>
+              <Input
+                className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                placeholder="Enter PACA"
+                type="number"
+                onChange={(e) => handleInputChange("paca", e.target.value)}
+                value={formData.paca}
+              />
+              {errors.message && (
+                <div className="text-red-500">{errors.message}</div>
+              )}
+            </div>
             <div className="mt-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
               <div className="text-[21px] font-Ubuntu font-regular gap-2  flex flex-row items-center justify-start w-full">
                 You will receive 0
@@ -253,7 +273,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <PrimaryButton name="Create AI Model Token" />
+          <PrimaryButton name="Create AI Model Token" onClick={handleSubmit} />
         </div>
       </div>
     </div>
