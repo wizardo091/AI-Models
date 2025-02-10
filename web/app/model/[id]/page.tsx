@@ -100,7 +100,8 @@ export default function Home({ params }: { params: { id: string } }) {
               {/* Logo */}
               <div className="flex justify-center md:justify-start w-full md:w-auto">
                 <img
-                  src="../Deepseek.png"
+                  // src="../Deepseek.png"
+                  src={tokenInfo.data && tokenInfo.data[6]}
                   alt="Deepseek"
                   className="w-16 h-16 md:w-32 md:h-32 rounded-full"
                 />
@@ -329,7 +330,8 @@ export default function Home({ params }: { params: { id: string } }) {
                     <div className="flex flex-row w-full items-center justify-between gap-2">
                       <div className="flex flex-row items-center gap-2">
                         <img
-                          src="../Deepseek.png"
+                          // src="../Deepseek.png"
+                          src={tokenInfo.data && tokenInfo.data[6]}
                           className="w-6 h-6 md:w-8 md:h-8"
                         />
                         <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
@@ -406,7 +408,8 @@ export default function Home({ params }: { params: { id: string } }) {
                   className="flex flex-row items-center justify-start gap-2"
                 >
                   <img
-                    src="../Deepseek.png"
+                    // src="../Deepseek.png"
+                    src={tokenInfo.data && tokenInfo.data[6]}
                     alt="Deepseek"
                     className="w-8 h-8 md:w-10 md:h-10 rounded-full"
                   />
