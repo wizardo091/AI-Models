@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
@@ -10,12 +10,71 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-export default function Home({ params }: { params: { id: number } }) {
+import { useReadContract } from "wagmi";
+import Bonding from "@/abi/Bonding.json";
+import { ENVS } from "@/configuration";
+
+export default function Home({ params }: { params: { id: string } }) {
   // State
   const [isOpen, setIsOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<
     "biography" | "holders" | "models"
   >("biography");
+
+  const [modelData, setModelData] = useState({});
+  const hasFetchedRef = useRef(false);
+
+  const tokenAddress = useReadContract({
+    abi: Bonding.abi,
+    address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+    functionName: "tokenInfos",
+    args: [params.id],
+  });
+
+  const tokenInfo = useReadContract({
+    abi: Bonding.abi,
+    address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+    functionName: "tokenInfo",
+    args: [tokenAddress.data],
+  });
+
+  console.log(tokenInfo.data);
+
+  const fetchModelData = async (huggingFaceLink: string) => {
+    const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
+    if (!match || match.length < 2) return;
+
+    const modelId = match[1];
+
+    try {
+      const response = await fetch(
+        `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
+      );
+      if (!response.ok) {
+        console.error("Failed to fetch model data");
+        return;
+      }
+
+      const data = await response.json();
+      if (data.models.length > 0) {
+        setModelData(data.models[0]);
+      }
+    } catch (error) {
+      console.error("Error fetching model data:", error);
+    }
+  };
+
+  useEffect(() => {
+    if (
+      !tokenInfo.data ||
+      !Array.isArray(tokenInfo.data) ||
+      hasFetchedRef.current
+    )
+      return;
+
+    fetchModelData(tokenInfo.data[10]);
+    hasFetchedRef.current = true; // Prevents multiple calls
+  }, [tokenInfo]);
 
   // Main Layout
   return (
@@ -56,7 +115,6 @@ export default function Home({ params }: { params: { id: number } }) {
                   </span>
                 </div>
                 <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
-                  0x1C4C...F463a3
                   <div className="flex flex-row gap-2">
                     <img
                       src="../web.svg"
@@ -112,21 +170,36 @@ export default function Home({ params }: { params: { id: number } }) {
             </span>
 
             <div className="flex flex-col md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
-              {[1, 2, 3, 4, 5].map((_, index) => (
-                <div
-                  key={index}
-                  className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0"
-                >
-                  <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
-                    <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
-                      Downloads
-                    </span>
-                  </div>
-                  <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
-                    15.21m
-                  </div>
+              <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                  <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                    Downloads
+                  </span>
                 </div>
-              ))}
+                <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                  {modelData?.downloads ?? "No data available"}
+                </div>
+              </div>
+              <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                  <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                    Last Modified
+                  </span>
+                </div>
+                <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                  {modelData?.lastModified ?? "No data available"}
+                </div>
+              </div>
+              <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                  <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                    Likes
+                  </span>
+                </div>
+                <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                  {modelData?.likes ?? "No data available"}
+                </div>
+              </div>
             </div>
 
             {/* Tabs Section */}
