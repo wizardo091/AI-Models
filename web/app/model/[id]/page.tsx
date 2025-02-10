@@ -10,7 +10,7 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-export default function Home() {
+export default function Home({ params }: { params: { id: number } }) {
   // State
   const [isOpen, setIsOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<
@@ -41,7 +41,7 @@ export default function Home() {
               {/* Logo */}
               <div className="flex justify-center md:justify-start w-full md:w-auto">
                 <img
-                  src="./Deepseek.png"
+                  src="../Deepseek.png"
                   alt="Deepseek"
                   className="w-16 h-16 md:w-32 md:h-32 rounded-full"
                 />
@@ -59,17 +59,17 @@ export default function Home() {
                   0x1C4C...F463a3
                   <div className="flex flex-row gap-2">
                     <img
-                      src="./web.svg"
+                      src="../web.svg"
                       alt="Copy"
                       className="w-4 h-4 md:w-5 md:h-5"
                     />
                     <img
-                      src="./x-icon-white.svg"
+                      src="../x-icon-white.svg"
                       alt="Copy"
                       className="w-4 h-4 md:w-5 md:h-5"
                     />
                     <img
-                      src="./huggingface.svg"
+                      src="../huggingface.svg"
                       alt="Copy"
                       className="w-4 h-4 md:w-5 md:h-5"
                     />
@@ -213,7 +213,7 @@ export default function Home() {
                       <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                         From
                       </span>
-                      <img src="./base-logo.svg" />{" "}
+                      <img src="../base-logo.svg" />{" "}
                       <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                         Base
                       </span>
@@ -221,7 +221,7 @@ export default function Home() {
                     <div className="flex flex-row w-full items-center justify-between gap-2">
                       <div className="flex flex-row items-center gap-2">
                         <img
-                          src="./alpaca.png"
+                          src="../alpaca.png"
                           className="w-6 h-6 md:w-8 md:h-8"
                         />
                         <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
@@ -236,7 +236,7 @@ export default function Home() {
 
                   {/* Swap Icon */}
                   <img
-                    src="./swap.svg"
+                    src="../swap.svg"
                     className="absolute top-[50%] transform -translate-y-1/2 z-10"
                   />
 
@@ -246,7 +246,7 @@ export default function Home() {
                       <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                         To
                       </span>
-                      <img src="./base-logo.svg" />{" "}
+                      <img src="../base-logo.svg" />{" "}
                       <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                         Base
                       </span>
@@ -255,7 +255,7 @@ export default function Home() {
                     <div className="flex flex-row w-full items-center justify-between gap-2">
                       <div className="flex flex-row items-center gap-2">
                         <img
-                          src="./Deepseek.png"
+                          src="../Deepseek.png"
                           className="w-6 h-6 md:w-8 md:h-8"
                         />
                         <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
@@ -332,7 +332,7 @@ export default function Home() {
                   className="flex flex-row items-center justify-start gap-2"
                 >
                   <img
-                    src="./Deepseek.png"
+                    src="../Deepseek.png"
                     alt="Deepseek"
                     className="w-8 h-8 md:w-10 md:h-10 rounded-full"
                   />
@@ -356,17 +356,17 @@ export default function Home() {
                   <div className="flex flex-row gap-2 font-Ubuntu text-sm md:text-base">
                     <div className="flex flex-row gap-2">
                       <img
-                        src="./web.svg"
+                        src="../web.svg"
                         alt="Copy"
                         className="w-4 h-4 md:w-5 md:h-5"
                       />
                       <img
-                        src="./x-icon-white.svg"
+                        src="../x-icon-white.svg"
                         alt="Copy"
                         className="w-4 h-4 md:w-5 md:h-5"
                       />
                       <img
-                        src="./huggingface.svg"
+                        src="../huggingface.svg"
                         alt="Copy"
                         className="w-4 h-4 md:w-5 md:h-5"
                       />
