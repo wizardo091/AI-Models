@@ -245,11 +245,7 @@ export default function Home({ params }: { params: { id: string } }) {
                       {tokenInfo.data && tokenInfo.data[4]["name"]} Biography
                     </span>
                     <p className="text-[#FFFFFF] font-regular text-sm md:text-base">
-                      GAME empowers AI agents to operate autonomously,
-                      processing inputs and generating responses while learning
-                      from past interactions. It enhances decision-making by
-                      leveraging long-term memory, including experiences,
-                      reflections, and dynamic personality train.
+                      {tokenInfo.data && tokenInfo.data[5]}
                     </p>
                   </div>
                 )}
