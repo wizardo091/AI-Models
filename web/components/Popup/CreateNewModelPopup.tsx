@@ -125,14 +125,6 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     if (validateForm()) {
       console.log(formData);
       setIsBuyTokenOpen(true);
-      setFormData({
-        profilePhoto: "",
-        modelName: "",
-        ticker: "",
-        modelType: "",
-        huggingFaceLink: "",
-        description: "",
-      });
     }
   };
 
