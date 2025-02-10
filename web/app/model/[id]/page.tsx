@@ -100,9 +100,7 @@ export default function Home({ params }: { params: { id: string } }) {
               {/* Logo */}
               <div className="flex justify-center md:justify-start w-full md:w-auto">
                 <img
-                  // src="../Deepseek.png"
                   src={tokenInfo.data && tokenInfo.data[6]}
-                  alt="Deepseek"
                   className="w-16 h-16 md:w-32 md:h-32 rounded-full"
                 />
               </div>
@@ -110,9 +108,9 @@ export default function Home({ params }: { params: { id: string } }) {
               {/* Title and Links */}
               <div className="flex flex-col items-center md:items-start w-full md:w-auto">
                 <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                  DeepSeek
+                  {tokenInfo.data && tokenInfo.data[4]["name"]}
                   <span className="text-[#FFFFFF50] text-lg md:text-xl">
-                    $DEEP
+                    ${tokenInfo.data && tokenInfo.data[4]["ticker"]}
                   </span>
                 </div>
                 <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
@@ -244,7 +242,7 @@ export default function Home({ params }: { params: { id: string } }) {
                 {activeSection === "biography" && (
                   <div className="">
                     <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                      DeepSeek Biography
+                      {tokenInfo.data && tokenInfo.data[4]["name"]} Biography
                     </span>
                     <p className="text-[#FFFFFF] font-regular text-sm md:text-base">
                       GAME empowers AI agents to operate autonomously,
@@ -330,12 +328,11 @@ export default function Home({ params }: { params: { id: string } }) {
                     <div className="flex flex-row w-full items-center justify-between gap-2">
                       <div className="flex flex-row items-center gap-2">
                         <img
-                          // src="../Deepseek.png"
                           src={tokenInfo.data && tokenInfo.data[6]}
                           className="w-6 h-6 md:w-8 md:h-8"
                         />
                         <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
-                          DEEP
+                          {tokenInfo.data && tokenInfo.data[4]["ticker"]}
                         </span>
                       </div>
                       <span className="text-[#FFFFFF50] font-bold text-sm md:text-base">
@@ -408,17 +405,15 @@ export default function Home({ params }: { params: { id: string } }) {
                   className="flex flex-row items-center justify-start gap-2"
                 >
                   <img
-                    // src="../Deepseek.png"
                     src={tokenInfo.data && tokenInfo.data[6]}
-                    alt="Deepseek"
                     className="w-8 h-8 md:w-10 md:h-10 rounded-full"
                   />
                   <div className="flex flex-col items-start justify-center">
                     <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-lg md:text-xl">
-                      DeepSeek
+                      {tokenInfo.data && tokenInfo.data[4]["name"]}
                     </div>
                     <span className="text-[#FFFFFF50] text-xs md:text-sm">
-                      0x140591903f35375AA78B01272882C2De3AeFE21c
+                      {tokenAddress.data}
                     </span>
                   </div>
                 </Link>
