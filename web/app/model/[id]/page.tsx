@@ -115,6 +115,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   </span>
                 </div>
                 <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
+                  {tokenAddress.data}
                   <div className="flex flex-row gap-2">
                     <img
                       src="../web.svg"
