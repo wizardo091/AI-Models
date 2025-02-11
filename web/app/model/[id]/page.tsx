@@ -17,6 +17,7 @@ import { ENVS } from "@/configuration";
 
 import { CustomButton } from "@/components/CustomButton";
 import { useAccount } from "wagmi";
+import { ModelData } from "@/app/types/ModelDataType";
 
 export default function Home({ params }: { params: { id: string } }) {
   const account = useAccount();
@@ -30,17 +31,17 @@ export default function Home({ params }: { params: { id: string } }) {
     "biography" | "holders" | "models"
   >("biography");
 
-  const [modelData, setModelData] = useState({});
+  const [modelData, setModelData] = useState<ModelData>();
   const hasFetchedRef = useRef(false);
 
-  const tokenAddress = useReadContract({
+  const tokenAddress: any = useReadContract({
     abi: Bonding.abi,
     address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
     functionName: "tokenInfos",
     args: [params.id],
   });
 
-  const tokenInfo = useReadContract({
+  const tokenInfo: any = useReadContract({
     abi: Bonding.abi,
     address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
     functionName: "tokenInfo",
@@ -67,6 +68,7 @@ export default function Home({ params }: { params: { id: string } }) {
       const data = await response.json();
       if (data.models.length > 0) {
         setModelData(data.models[0]);
+        console.log(data.models);
       }
     } catch (error) {
       console.error("Error fetching model data:", error);
