@@ -10,6 +10,7 @@ import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
+import { Clipboard, ClipboardCheck } from "lucide-react";
 
 import { useReadContract } from "wagmi";
 import Bonding from "@/abi/Bonding.json";
@@ -108,6 +109,17 @@ export default function Home({ params }: { params: { id: string } }) {
       console.log("to amount ", toAmount);
     }
   };
+  function shortenAddress(address: string, length: number = 6): string {
+    return `${address.slice(0, length)}...${address.slice(-length)}`;
+  }
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(tokenAddress.data);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000); // Reset after 2 seconds
+  };
+
   // Main Layout
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
@@ -155,8 +167,21 @@ export default function Home({ params }: { params: { id: string } }) {
                       </span>
                     </div>
                     <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
-                      {tokenAddress.data}
-                      <div className="flex flex-row gap-2">
+                      {shortenAddress(tokenAddress.data)}
+                      <button
+                        onClick={handleCopy}
+                        className="p-1 rounded hover:bg-gray-700"
+                      >
+                        {copied ? (
+                          <ClipboardCheck
+                            size={18}
+                            className="text-green-500"
+                          />
+                        ) : (
+                          <Clipboard size={18} />
+                        )}
+                      </button>
+                      <div className="flex flex-row gap-2 ml-2">
                         <img
                           src="../web.svg"
                           alt="Copy"
@@ -479,7 +504,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   </span>
                   <div className="flex flex-col border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
                     <Link
-                      href={`/user`}
+                      href={`/user/${params.id}`}
                       className="flex flex-row items-center justify-start gap-2"
                     >
                       <img
@@ -490,9 +515,25 @@ export default function Home({ params }: { params: { id: string } }) {
                         <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                           {tokenInfo.data && tokenInfo.data[4]["name"]}
                         </div>
-                        <span className="text-[#FFFFFF50] text-xs md:text-sm">
-                          {tokenAddress.data}
-                        </span>
+                        <div className="flex flex-row items-center">
+                          <span className="text-[#FFFFFF50] text-xs md:text-sm">
+                            {shortenAddress(tokenAddress.data)}
+                          </span>
+
+                          <button
+                            onClick={handleCopy}
+                            className="p-1 rounded hover:bg-gray-700 text-[#FFFFFF50]"
+                          >
+                            {copied ? (
+                              <ClipboardCheck
+                                size={18}
+                                className="text-green-500"
+                              />
+                            ) : (
+                              <Clipboard size={18} />
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </Link>
 
