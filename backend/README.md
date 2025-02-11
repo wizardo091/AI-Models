@@ -27,6 +27,8 @@ A robust Node.js/TypeScript backend service for the Hugging Face Launcher applic
    MONGO_URI=mongodb://127.0.0.1:27017/huggingface_db
    MONGO_URI_TEST=mongodb://127.0.0.1:27017/huggingface_test_db
    JWT_SECRET=your_jwt_secret
+   BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
+   TOKEN_ADDRESS=your_token_contract_address
    ```
 
 ## 🛠️ Development
@@ -54,6 +56,32 @@ backend/
 ├── tsconfig.json     # TypeScript configuration
 └── package.json      # Project dependencies
 ```
+
+## 📊 TradingView Integration
+
+The application implements the TradingView UDF (Universal Data Feed) API for real-time price charts:
+
+### Endpoints
+
+- `GET /api/udf/config` - Get chart configuration
+- `GET /api/udf/symbols` - Get symbol information
+- `GET /api/udf/history` - Get price history data
+- `GET /api/udf/search` - Search for symbols
+
+### Features
+
+- Real-time price data from blockchain events
+- Multiple time resolutions (1m, 5m, 15m, 30m, 1h, 4h, 1D, 1W, 1M)
+- Efficient data caching
+- OHLCV (Open, High, Low, Close, Volume) data aggregation
+- WebSocket support for real-time updates
+
+### Configuration
+
+The TradingView integration requires the following environment variables:
+
+- `BASE_SEPOLIA_RPC_URL` - Base Sepolia RPC endpoint
+- `TOKEN_ADDRESS` - The token contract address to monitor
 
 ## 🔒 Security Features
 
@@ -96,6 +124,12 @@ Packages installed but requiring setup:
 - Rate limiting (`express-rate-limit`)
 - CORS configuration for specific origins
 
+- **Crypto-Secure Authentication**
+  - Secure nonce generation using crypto.randomBytes
+  - Ethereum wallet signature verification
+  - Nonce rotation after each authentication
+  - Mongoose schema validation for wallet addresses and nonces
+
 ### Security Testing
 
 The application includes comprehensive security tests that verify:
@@ -121,6 +155,15 @@ The project uses the following testing stack:
 - Chai - Assertion library
 - Supertest - HTTP testing
 - Sinon - Mocking and stubbing
+- MongoDB Memory Server - In-memory MongoDB for testing
+
+### Test Features
+
+- Isolated test database using mongodb-memory-server
+- Comprehensive test utilities and helpers
+- Automatic database cleanup between tests
+- Mock providers for blockchain interactions
+- Service-level logging during tests
 
 Run tests with:
 
@@ -132,8 +175,19 @@ npm test
 
 ### Authentication Endpoints
 
-- `POST /api/auth/login` - User login
+- `GET /api/auth/nonce/:walletAddress` - Get authentication nonce
+- `POST /api/auth/verify` - Verify wallet signature
+- `POST /api/auth/login` - User login with JWT
 - `POST /api/auth/register` - User registration
+
+### Authentication Flow
+
+1. Client requests a nonce for their wallet address
+2. Server generates a secure random nonce and stores it
+3. Client signs the nonce with their Ethereum wallet
+4. Client sends the signature to the server
+5. Server verifies the signature and rotates the nonce
+6. Server issues a JWT token upon successful verification
 
 ### Protected Routes
 
@@ -311,15 +365,25 @@ logger.error("Error occurred", { error });
 
 #### Service Logging
 
-```typescript
-import { createServiceLogger } from "../utils/logUtils";
+The application implements service-level logging:
 
-const logger = createServiceLogger("UserService");
-logger.info("Creating user", {
-  method: "createUser",
-  params: { ...userData, password: "[REDACTED]" },
+```typescript
+const logger = createServiceLogger("ServiceName");
+logger.info("Operation successful", {
+  method: "methodName",
+  params: {
+    /* params */
+  },
 });
 ```
+
+Features:
+
+- Service context tracking
+- Method-level logging
+- Parameter redaction for sensitive data
+- Performance timing
+- Request correlation IDs
 
 #### HTTP Request Logging
 

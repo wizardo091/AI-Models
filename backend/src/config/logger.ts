@@ -6,6 +6,7 @@ interface LogInfo {
   timestamp: string;
   level: string;
   message: string;
+  [key: string]: any;
 }
 
 // Define log levels
@@ -41,7 +42,9 @@ const consoleFormat = winston.format.combine(
 // Create format for file output (JSON for better parsing)
 const fileFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss:ms' }),
-  winston.format.json(),
+  winston.format.errors({ stack: true }),
+  winston.format.splat(),
+  winston.format.json()
 );
 
 // Define file rotation transport
@@ -58,18 +61,27 @@ const fileRotateTransport = new DailyRotateFile({
 const logger = winston.createLogger({
   level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
   levels,
-  transports: [
-    // Always write to rotating file
-    fileRotateTransport,
-    // Write to console in development
-    ...(process.env.NODE_ENV !== 'production'
-      ? [
-          new winston.transports.Console({
-            format: consoleFormat,
-          }),
-        ]
-      : []),
-  ],
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.errors({ stack: true }),
+    winston.format.splat(),
+    winston.format.json()
+  ),
+  defaultMeta: { environment: process.env.NODE_ENV },
+  transports: process.env.NODE_ENV === 'test' 
+    ? [] // No transports in test by default, tests will add their own
+    : [
+        // Always write to rotating file
+        fileRotateTransport,
+        // Write to console in development
+        ...(process.env.NODE_ENV !== 'production'
+          ? [
+              new winston.transports.Console({
+                format: consoleFormat,
+              }),
+            ]
+          : []),
+      ],
   // Handle exceptions and rejections
   exceptionHandlers: [
     new winston.transports.File({ filename: path.join('logs', 'exceptions.log') }),
@@ -79,11 +91,25 @@ const logger = winston.createLogger({
   ],
 });
 
-// Create a stream object for Morgan integration (if needed)
+// Create a stream object for Morgan integration
 export const stream = {
   write: (message: string) => {
-    logger.http(message.trim());
+    try {
+      const [method, url, status] = message.trim().split(' ');
+      logger.http('HTTP Request', { method, url, status: parseInt(status, 10) });
+    } catch (error) {
+      logger.http(message.trim());
+    }
   },
+};
+
+// Add a custom log method that preserves metadata
+export const log = (level: keyof typeof levels, message: string, meta: Record<string, any> = {}) => {
+  const logMessage = {
+    message,
+    ...meta
+  };
+  logger[level](logMessage);
 };
 
 export default logger; 

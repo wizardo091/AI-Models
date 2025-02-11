@@ -2,28 +2,38 @@ import { expect } from 'chai';
 import request from 'supertest';
 import path from 'path';
 import fs from 'fs';
-import { app, connectDB } from '../../src/server';
+import { app } from '../../src/server';
 import logger from '../../src/config/logger';
 import { createServiceLogger } from '../../src/utils/logUtils';
-import mongoose from 'mongoose';
+import winston from 'winston';
 
 describe('Logging System', () => {
   const logDir = path.join(process.cwd(), 'logs');
   const today = new Date().toISOString().split('T')[0];
   const logFile = path.join(logDir, `application-${today}.log`);
 
-  before(async () => {
+  before(() => {
     // Ensure logs directory exists
     if (!fs.existsSync(logDir)) {
       fs.mkdirSync(logDir);
     }
-    // Connect to test database
-    await connectDB();
+
+    // Configure test logger
+    logger.clear(); // Remove all transports
+    logger.add(new winston.transports.File({
+      filename: logFile,
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    }));
   });
 
-  after(async () => {
-    // Disconnect from test database
-    await mongoose.disconnect();
+  afterEach(() => {
+    // Clear the log file after each test
+    if (fs.existsSync(logFile)) {
+      fs.writeFileSync(logFile, '');
+    }
   });
 
   describe('Basic Logging', () => {
@@ -32,21 +42,29 @@ describe('Logging System', () => {
       logger.info(testMessage);
       
       // Give the logger time to write
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 500));
       
-      const files = fs.readdirSync(logDir);
-      const todayLog = files.find(f => f.includes(new Date().toISOString().split('T')[0]));
+      const logContent = fs.readFileSync(logFile, 'utf8');
+      const lastLine = logContent.trim().split('\n').pop();
+      const parsedLog = JSON.parse(lastLine!);
       
-      expect(todayLog).to.exist;
-      const logContent = fs.readFileSync(path.join(logDir, todayLog!), 'utf8');
-      expect(logContent).to.include(testMessage);
+      expect(parsedLog.message).to.equal(testMessage);
+      expect(parsedLog.level).to.equal('info');
     });
 
     it('should format JSON logs correctly', async () => {
       const testData = { key: 'value', nested: { test: true } };
       logger.info('Test structured log', testData);
       
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      const logContent = fs.readFileSync(logFile, 'utf8');
+      const lastLine = logContent.trim().split('\n').pop();
+      const parsedLog = JSON.parse(lastLine!);
+      
+      expect(parsedLog.message).to.equal('Test structured log');
+      expect(parsedLog.key).to.equal('value');
+      expect(parsedLog.nested).to.deep.equal({ test: true });
     });
   });
 
@@ -60,12 +78,13 @@ describe('Logging System', () => {
         params: { test: true }
       });
       
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       const logContent = fs.readFileSync(logFile, 'utf8');
       const lastLine = logContent.trim().split('\n').pop();
       const parsedLog = JSON.parse(lastLine!);
       
+      expect(parsedLog.message).to.equal(testMessage);
       expect(parsedLog.service).to.equal('Test Service');
       expect(parsedLog.method).to.equal('testMethod');
       expect(parsedLog.params).to.deep.equal({ test: true });
@@ -82,13 +101,19 @@ describe('Logging System', () => {
         .get('/api/non-existent')
         .expect(404);
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 500));
 
       const newLogContent = fs.readFileSync(logFile, 'utf8');
-      const newLogLines = newLogContent.trim().split('\n').length;
+      const newLogLines = newLogContent.trim().split('\n');
+      const httpLogs = newLogLines.slice(initialLogLines)
+        .map(line => JSON.parse(line))
+        .filter(log => log.level === 'http');
       
-      // Should have at least one new log line
-      expect(newLogLines).to.be.greaterThan(initialLogLines);
+      expect(httpLogs.length).to.be.greaterThan(0);
+      const httpLog = httpLogs[0];
+      expect(httpLog.method).to.equal('GET');
+      expect(httpLog.url).to.equal('/api/non-existent');
+      expect(httpLog.status).to.equal(404);
     });
 
     it('should log error details', async () => {
@@ -101,20 +126,19 @@ describe('Logging System', () => {
         .send({ test: 'data' })
         .expect(404);
 
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 1000));
 
       const newLogContent = fs.readFileSync(logFile, 'utf8');
       const newLines = newLogContent.trim().split('\n').slice(initialLogLines);
-      
-      // Find the error log
-      const errorLog = newLines
+      const errorLogs = newLines
         .map(line => JSON.parse(line))
-        .find(log => log.level === 'error');
+        .filter(log => log.level === 'error' || (log.level === 'http' && log.status >= 400));
 
-      expect(errorLog).to.exist;
-      expect(errorLog.request).to.exist;
-      expect(errorLog.request.method).to.equal('POST');
-      expect(errorLog.request.url).to.equal('/api/non-existent');
+      expect(errorLogs.length).to.be.greaterThan(0);
+      const errorLog = errorLogs[0];
+      expect(errorLog.method).to.equal('POST');
+      expect(errorLog.url).to.equal('/api/non-existent');
+      expect(errorLog.status).to.equal(404);
     });
   });
 }); 

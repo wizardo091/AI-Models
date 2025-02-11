@@ -104,13 +104,28 @@ class TradingViewController {
         return res.status(400).json({ error: 'Missing required parameters' });
       }
 
-      const history = await tradingViewService.getHistory(
-        parseInt(from as string),
-        parseInt(to as string),
-        resolution as string
-      );
+      try {
+        const history = await tradingViewService.getHistory(
+          parseInt(from as string),
+          parseInt(to as string),
+          resolution as string
+        );
 
-      res.json(history);
+        res.json(history);
+      } catch (error: any) {
+        logger.error('Error getting history:', {
+          error: {
+            message: error.message,
+            stack: error.stack
+          },
+          context: {
+            from: req.query.from,
+            to: req.query.to,
+            resolution: req.query.resolution
+          }
+        });
+        res.status(500).json({ error: error.message || 'Internal server error' });
+      }
     } catch (error: any) {
       logger.error('Error in getHistory:', {
         error: {
@@ -135,15 +150,15 @@ class TradingViewController {
         return res.status(400).json({ error: 'Query is required' });
       }
 
-      // For now, we only support our token
-      const results = [{
+      // Only return results if the query matches our token
+      const results = query.toLowerCase().includes('paca') ? [{
         symbol: 'PACA',
         full_name: 'ALPACA:PACA',
         description: 'Alpaca Network Token',
         exchange: 'ALPACA',
         ticker: 'PACA',
         type: 'crypto'
-      }];
+      }] : [];
 
       res.json(results);
     } catch (error: any) {

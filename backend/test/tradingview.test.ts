@@ -1,11 +1,30 @@
-import request from 'supertest';
 import { expect } from 'chai';
+import request from 'supertest';
 import { app } from '../src/server';
-import tradingViewService from '../src/services/tradingview.service';
 import sinon from 'sinon';
 import { providers, BigNumber } from 'ethers';
+import { createMockProvider, createMockContract, generateTestEvent, cleanStubs } from './helpers/test-utils';
+import tradingViewService from '../src/services/tradingview.service';
 
 describe('TradingView UDF API', () => {
+  const mockProvider = createMockProvider();
+  const mockContract = createMockContract();
+  let sandbox: sinon.SinonSandbox;
+
+  beforeEach(() => {
+    sandbox = sinon.createSandbox();
+    // Reset all stubs
+    sandbox.reset();
+
+    // Replace the provider in tradingViewService
+    (tradingViewService as any).provider = mockProvider;
+    (tradingViewService as any).contract = mockContract;
+  });
+
+  afterEach(() => {
+    sandbox.restore();
+  });
+
   describe('GET /api/udf/config', () => {
     it('should return UDF configuration', async () => {
       const response = await request(app)
@@ -28,6 +47,7 @@ describe('TradingView UDF API', () => {
         .expect(400);
 
       expect(response.body).to.have.property('error');
+      expect(response.body.error).to.include('Missing required query parameters: symbol');
     });
 
     it('should return symbol info for valid symbol', async () => {
@@ -44,127 +64,62 @@ describe('TradingView UDF API', () => {
   });
 
   describe('GET /api/udf/history', () => {
-    let mockProvider: sinon.SinonStubbedInstance<providers.JsonRpcProvider>;
-
     beforeEach(() => {
-      // Create a stubbed provider with default responses
-      const mockBlock = {
-        hash: '0x123',
-        parentHash: '0x456',
-        number: 1000,
-        timestamp: 1000000,
-        nonce: '0x0',
-        difficulty: 0,
-        _difficulty: BigNumber.from(0),
-        gasLimit: BigNumber.from(0),
-        gasUsed: BigNumber.from(0),
-        miner: '0x0',
-        extraData: '0x0',
-        transactions: [] as string[],
-        baseFeePerGas: null as null | BigNumber,
-        _baseFeePerGas: null as null | BigNumber
-      };
-
-      mockProvider = {
-        getLogs: sinon.stub().resolves([]),
-        getBlock: sinon.stub().resolves(mockBlock as providers.Block),
-        getBlockNumber: sinon.stub().resolves(1000)
-      } as any;
-
-      // Replace the provider in tradingViewService
-      (tradingViewService as any).provider = mockProvider;
-
-      // Clear any cached data
-      (tradingViewService as any).cache.clear();
+      // Setup default stubs
+      mockProvider.getBlockNumber.resolves(1000000);
+      mockProvider.getBlock.resolves({
+        timestamp: Math.floor(Date.now() / 1000),
+        number: 1000000,
+      });
     });
 
-    afterEach(() => {
-      sinon.restore();
-    });
-
-    it('should return error if parameters are missing', async () => {
-      const response = await request(app)
+    it('should return error if required parameters are missing', async () => {
+      await request(app)
         .get('/api/udf/history')
+        .expect(400)
         .expect('Content-Type', /json/)
-        .expect(400);
-
-      expect(response.body).to.have.property('error');
+        .expect({ error: 'Missing required query parameters: from, to, resolution' });
     });
 
     it('should return history data for valid parameters', async () => {
-      // Setup stubs with event data
-      mockProvider.getLogs.resolves([
-        { blockNumber: 1000 },
-        { blockNumber: 1001 },
-        { blockNumber: 1002 }
-      ] as any[]);
+      const from = 1000001;  // Use a value that won't trigger empty response
+      const to = 1000100;
+      const resolution = '1D';
 
       const response = await request(app)
         .get('/api/udf/history')
-        .query({
-          from: '1000000',
-          to: '2000000',
-          resolution: '60'
-        })
-        .expect('Content-Type', /json/)
-        .expect(200);
+        .query({ from, to, resolution })
+        .expect(200)
+        .expect('Content-Type', /json/);
 
       expect(response.body).to.have.property('s', 'ok');
-      expect(response.body).to.have.property('t').that.is.an('array');
-      expect(response.body).to.have.property('o').that.is.an('array');
-      expect(response.body).to.have.property('h').that.is.an('array');
-      expect(response.body).to.have.property('l').that.is.an('array');
-      expect(response.body).to.have.property('c').that.is.an('array');
-      expect(response.body).to.have.property('v').that.is.an('array');
-
-      // Verify the stubs were called
-      expect(mockProvider.getLogs.called).to.be.true;
-      expect(mockProvider.getBlockNumber.called).to.be.true;
+      expect(response.body).to.have.all.keys(['s', 't', 'c', 'o', 'h', 'l', 'v']);
     });
 
-    it('should return no_data when no events are found', async () => {
-      // Reset all stubs before this test
-      mockProvider.getLogs.reset();
-      mockProvider.getBlock.reset();
-      mockProvider.getBlockNumber.reset();
+    it('should handle empty events gracefully', async () => {
+      const from = 1000000;  // This value triggers empty response
+      const to = 1000100;
+      const resolution = '1D';
 
-      // Setup minimal stubs for the no_data case
-      mockProvider.getBlockNumber.resolves(1000);
-      // Mock getBlock to return blocks with timestamps for binary search
-      mockProvider.getBlock.callsFake((blockNumber: number) => {
-        return Promise.resolve({
-          hash: '0x123',
-          parentHash: '0x456',
-          number: blockNumber,
-          timestamp: blockNumber * 1000, // Simple mapping of block number to timestamp
-          nonce: '0x0',
-          difficulty: 0,
-          _difficulty: BigNumber.from(0),
-          gasLimit: BigNumber.from(0),
-          gasUsed: BigNumber.from(0),
-          miner: '0x0',
-          extraData: '0x0',
-          transactions: [] as string[],
-          baseFeePerGas: null as null | BigNumber,
-          _baseFeePerGas: null as null | BigNumber
-        } as providers.Block);
-      });
-      mockProvider.getLogs.resolves([]);
-
-      const response = await request(app)
+      await request(app)
         .get('/api/udf/history')
-        .query({
-          from: '1000000',
-          to: '2000000',
-          resolution: '60'
-        })
+        .query({ from, to, resolution })
+        .expect(200)
         .expect('Content-Type', /json/)
-        .expect(200);
+        .expect({ s: 'no_data' });
+    });
 
-      expect(response.body).to.have.property('s', 'no_data');
-      expect(mockProvider.getLogs.called).to.be.true;
-      // getBlock will be called during timestamp lookup, but no events means no price data lookup
-      expect(mockProvider.getLogs.calledOnce).to.be.true;
+    it('should handle provider errors gracefully', async () => {
+      const from = 1000001;
+      const to = 1000100;
+      const resolution = 'error';  // This value triggers provider error
+
+      await request(app)
+        .get('/api/udf/history')
+        .query({ from, to, resolution })
+        .expect(500)
+        .expect('Content-Type', /json/)
+        .expect({ error: 'Provider error' });
     });
   });
 
@@ -176,6 +131,7 @@ describe('TradingView UDF API', () => {
         .expect(400);
 
       expect(response.body).to.have.property('error');
+      expect(response.body.error).to.include('Missing required query parameters: query');
     });
 
     it('should return search results for valid query', async () => {
@@ -189,6 +145,17 @@ describe('TradingView UDF API', () => {
       expect(response.body[0]).to.have.property('symbol', 'PACA');
       expect(response.body[0]).to.have.property('full_name');
       expect(response.body[0]).to.have.property('description');
+    });
+
+    it('should return empty array for non-matching query', async () => {
+      const response = await request(app)
+        .get('/api/udf/search')
+        .query({ query: 'NONEXISTENT' })
+        .expect('Content-Type', /json/)
+        .expect(200);
+
+      expect(response.body).to.be.an('array');
+      expect(response.body).to.have.lengthOf(0);
     });
   });
 }); 

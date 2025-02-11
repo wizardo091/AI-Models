@@ -1,4 +1,4 @@
-import logger from '../config/logger';
+import { log } from '../config/logger';
 
 export interface ServiceLogContext {
   service: string;
@@ -8,29 +8,8 @@ export interface ServiceLogContext {
   duration?: number;
 }
 
-export const logServiceCall = (level: string, message: string, context: ServiceLogContext) => {
-  const logMessage = {
-    message,
-    ...context,
-    timestamp: new Date().toISOString()
-  };
-
-  switch (level) {
-    case 'error':
-      logger.error(message, logMessage);
-      break;
-    case 'warn':
-      logger.warn(message, logMessage);
-      break;
-    case 'info':
-      logger.info(message, logMessage);
-      break;
-    case 'debug':
-      logger.debug(message, logMessage);
-      break;
-    default:
-      logger.info(message, logMessage);
-  }
+export const logServiceCall = (level: 'error' | 'warn' | 'info' | 'debug', message: string, context: ServiceLogContext) => {
+  log(level, message, context);
 };
 
 export const createServiceLogger = (serviceName: string) => {
