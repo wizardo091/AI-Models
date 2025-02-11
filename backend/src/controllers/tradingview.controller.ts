@@ -50,54 +50,55 @@ class TradingViewController {
   // UDF Symbol Info endpoint
   public async getSymbolInfo(req: Request, res: Response) {
     try {
-      const symbol = req.query.symbol as string;
-      if (!symbol) {
-        return res.status(400).json({ error: 'Symbol is required' });
+      const tokenAddress = req.headers['x-token-address'] as string;
+      if (!tokenAddress) {
+        return res.status(400).json({ error: 'Token address is required' });
       }
 
-      logger.info('Symbol info requested:', { symbol });
+      tradingViewService.setTokenAddress(tokenAddress);
 
       const symbolInfo: SymbolInfo = {
-        symbol: symbol,
-        ticker: symbol,
-        name: 'PACA Token',
-        description: 'Alpaca Network Token',
+        name: req.query.symbol as string,
+        ticker: req.query.symbol as string,
+        symbol: req.query.symbol as string,
+        full_name: `BASE:${req.query.symbol}`,
+        description: `${req.query.symbol}/PACA`,
         type: 'crypto',
         session: '24x7',
-        exchange: 'ALPACA',
-        listed_exchange: 'ALPACA',
         timezone: 'Etc/UTC',
+        exchange: 'BASE',
+        listed_exchange: 'BASE',
         minmov: 1,
-        pricescale: 100000000, // 8 decimals
+        pricescale: 1000000, // 6 decimals for better price display
         has_intraday: true,
         has_daily: true,
         has_weekly_and_monthly: true,
-        supported_resolutions: SUPPORTED_RESOLUTIONS,
-        currency_code: 'USD',
-        original_currency_code: 'USD',
+        supported_resolutions: ['1', '5', '15', '30', '60', '240', 'D', 'W', 'M'],
+        currency_code: 'PACA',
+        original_currency_code: 'PACA',
         data_status: 'streaming',
-        intraday_multipliers: INTRADAY_MULTIPLIERS,
         has_empty_bars: true,
-        volume_precision: 2
+        has_no_volume: false,
+        volume_precision: 4
       };
 
-      logger.info('Returning symbol info:', symbolInfo);
       res.json(symbolInfo);
     } catch (error: any) {
-      logger.error('Error in getSymbolInfo:', {
-        error: {
-          message: error.message,
-          stack: error.stack
-        },
-        context: { symbol: req.query.symbol }
-      });
-      res.status(500).json({ error: 'Internal server error' });
+      logger.error('Error in getSymbolInfo:', error);
+      res.status(500).json({ error: error.message });
     }
   }
 
   // UDF History endpoint
   public async getHistory(req: Request, res: Response) {
     try {
+      const tokenAddress = req.headers['x-token-address'] as string;
+      if (!tokenAddress) {
+        return res.status(400).json({ error: 'Token address is required' });
+      }
+
+      tradingViewService.setTokenAddress(tokenAddress);
+
       const { from, to, resolution } = req.query;
       
       if (!from || !to || !resolution) {

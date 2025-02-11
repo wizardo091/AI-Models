@@ -1,6 +1,10 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+
+// Load environment variables
+dotenv.config();
+
 import router from "./routes";
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
@@ -23,8 +27,6 @@ import helmet from "helmet";
 
 // import { ARBITRUM, FANTOM, POLYGON } from './constants/chains';
 // import { TheseusTokenData, hercleusTokenData } from './constants/contract';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.NODE_ENV === 'test' ? (process.env.TEST_PORT || 5000) : 3001;

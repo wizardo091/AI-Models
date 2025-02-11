@@ -1,15 +1,19 @@
 "use client";
 
-import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
-import { WagmiProvider, createConfig, http } from "wagmi";
-import { baseSepolia } from "wagmi/chains";
+import { RainbowKitProvider, getDefaultConfig } from "@rainbow-me/rainbowkit";
+import { WagmiProvider } from "wagmi";
+import { base } from "wagmi/chains";
+import { http } from "viem";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import "@rainbow-me/rainbowkit/styles.css";
+import { ENVS } from "../configuration";
 
-const config = createConfig({
-  chains: [baseSepolia],
+const config = getDefaultConfig({
+  appName: "HuggingFace Launcher",
+  projectId: ENVS.WALLET_CONNECT_PROJECT_ID || "",
+  chains: [base],
   transports: {
-    [baseSepolia.id]: http(),
+    [base.id]: http(ENVS.BASE_RPC_URL),
   },
 });
 
@@ -23,7 +27,9 @@ export default function ClientLayout({
   return (
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider>{children}</RainbowKitProvider>
+        <RainbowKitProvider>
+          {children}
+        </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>
   );

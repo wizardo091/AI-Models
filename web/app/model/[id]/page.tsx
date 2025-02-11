@@ -11,15 +11,67 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-import { useReadContract } from "wagmi";
+import { useReadContract, useAccount } from "wagmi";
+import { base } from "wagmi/chains";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
+import PacaAIABI from "@/abi/PacaAI.json";
+import { Abi, type Address } from "viem";
 
 import { CustomButton } from "@/components/CustomButton";
-import { useAccount } from "wagmi";
+
+interface TokenInfo {
+  creator: string;
+  token: string;
+  pair: string;
+  agentToken: string;
+  data: {
+    token: string;
+    name: string;
+    _name: string;
+    ticker: string;
+    supply: string;
+    price: string;
+    marketCap: string;
+    liquidity: string;
+    volume: string;
+    volume24H: string;
+    prevPrice: string;
+    lastUpdated: string;
+    website?: string;
+  };
+  description: string;
+  cores: number[];
+  image: string;
+  twitter: string;
+  telegram: string;
+  youtube: string;
+  website: string;
+  trading: boolean;
+  tradingOnUniswap: boolean;
+}
+
+interface ModelData {
+  downloads?: number;
+  lastModified?: string;
+  likes?: number;
+  name?: string;
+  ticker?: string;
+}
+
+interface HuggingFaceApiResponse {
+  downloads?: number;
+  lastModified?: string;
+  likes?: number;
+  name?: string;
+  ticker?: string;
+}
+
+const zeroAddress = '0x0000000000000000000000000000000000000000' as const;
 
 export default function Home({ params }: { params: { id: string } }) {
-  const account = useAccount();
+  const { address, chain } = useAccount();
+  const [error, setError] = useState<string | null>(null);
 
   const [isOpen, setIsOpen] = useState(false);
   const [isBuyMode, setIsBuyMode] = useState(true);
@@ -30,60 +82,141 @@ export default function Home({ params }: { params: { id: string } }) {
     "biography" | "holders" | "models"
   >("biography");
 
-  const [modelData, setModelData] = useState({});
+  const [modelData, setModelData] = useState<ModelData | null>(null);
+  const [actualTokenAddress, setActualTokenAddress] = useState<string>("");
   const hasFetchedRef = useRef(false);
 
-  const tokenAddress = useReadContract({
-    abi: Bonding.abi,
+  const { data: tokenAddress, error: tokenAddressError } = useReadContract({
     address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+    abi: Bonding.abi as Abi,
     functionName: "tokenInfos",
-    args: [params.id],
+    args: [BigInt(params.id)],
   });
 
-  const tokenInfo = useReadContract({
-    abi: Bonding.abi,
+  const { data: tokenInfo, error: tokenInfoError } = useReadContract({
     address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+    abi: Bonding.abi as Abi,
     functionName: "tokenInfo",
-    args: [tokenAddress.data],
+    args: tokenAddress && tokenAddress !== zeroAddress ? [tokenAddress as Address] : undefined,
   });
 
-  console.log(tokenInfo.data);
+  const typedTokenInfo = tokenInfo as TokenInfo | undefined;
 
-  const fetchModelData = async (huggingFaceLink: string) => {
-    const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
-    if (!match || match.length < 2) return;
+  console.log('Raw token address from array:', tokenAddress);
+  console.log('Token info from mapping:', tokenInfo);
 
-    const modelId = match[1];
+  useEffect(() => {
+    if (!chain) {
+      setError("Please connect your wallet");
+      return;
+    }
 
+    if (chain.id !== base.id) {
+      setError("Please connect to Base Mainnet");
+      return;
+    }
+
+    if (tokenAddressError) {
+      console.error("Error fetching token address:", tokenAddressError);
+      setError("Failed to fetch token address. Please make sure you're connected to Base Mainnet.");
+      return;
+    }
+
+    if (!tokenAddress || tokenAddress === zeroAddress) {
+      setError(`No token found at index ${params.id}. Please check the index and try again.`);
+      return;
+    }
+
+    if (tokenInfoError) {
+      console.error("Error fetching token info:", tokenInfoError);
+      setError("Failed to fetch token information. Please try again.");
+      return;
+    }
+
+    if (!tokenInfo) {
+      setError("No token information found. The token may not exist.");
+      return;
+    }
+
+    setError(null);
+  }, [chain, tokenAddress, tokenAddressError, tokenInfo, tokenInfoError, params.id]);
+
+  useEffect(() => {
+    if (typedTokenInfo) {
+      console.log('Token info:', typedTokenInfo);
+      
+      // Extract website from token info
+      const website = getTokenData('website');
+      console.log('Website from token info:', website);
+      
+      if (website?.includes('huggingface.co')) {
+        const modelId = website.split('huggingface.co/')[1]?.split('/')[0];
+        console.log('Extracted model ID:', modelId);
+        
+        if (modelId && !modelData) {
+          fetchModelData(modelId);
+        }
+      }
+    }
+  }, [tokenInfo, modelData]);
+
+  const fetchModelData = async (modelId: string) => {
     try {
-      const response = await fetch(
-        `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
-      );
+      console.log("Starting model data fetch for model ID:", modelId);
+      
+      const url = `/api/huggingface?modelId=${encodeURIComponent(modelId)}`;
+      const response = await fetch(url);
+      
       if (!response.ok) {
-        console.error("Failed to fetch model data");
+        console.error("Failed to fetch model data:", response.statusText);
         return;
       }
-
-      const data = await response.json();
-      if (data.models.length > 0) {
-        setModelData(data.models[0]);
-      }
+      
+      const data = await response.json() as HuggingFaceApiResponse;
+      console.log("Fetched model data:", data);
+      
+      setModelData({
+        downloads: data.downloads,
+        lastModified: data.lastModified,
+        likes: data.likes,
+        name: data.name,
+        ticker: data.ticker
+      });
     } catch (error) {
       console.error("Error fetching model data:", error);
     }
   };
 
-  useEffect(() => {
-    if (
-      !tokenInfo.data ||
-      !Array.isArray(tokenInfo.data) ||
-      hasFetchedRef.current
-    )
-      return;
+  const getTokenData = (field: keyof TokenInfo | keyof TokenInfo['data']): string | undefined => {
+    if (!typedTokenInfo) return undefined;
 
-    fetchModelData(tokenInfo.data[10]);
-    hasFetchedRef.current = true; // Prevents multiple calls
-  }, [tokenInfo]);
+    // First check if it's a top-level field
+    if (field in typedTokenInfo) {
+      const value = typedTokenInfo[field as keyof TokenInfo];
+      return typeof value === 'string' ? value : undefined;
+    }
+
+    // Then check if it's in the data object
+    if (typedTokenInfo.data && field in typedTokenInfo.data) {
+      const value = typedTokenInfo.data[field as keyof TokenInfo['data']];
+      return typeof value === 'string' ? value : undefined;
+    }
+
+    return undefined;
+  };
+
+  const getTokenAddress = (): string | undefined => {
+    if (!tokenAddress || tokenAddress === zeroAddress) return undefined;
+    return tokenAddress as string;
+  };
+
+  console.log("Token info data:", tokenInfo);
+
+  useEffect(() => {
+    if (tokenAddress) {
+      setActualTokenAddress(tokenAddress as string);
+    }
+  }, [tokenAddress]);
 
   const handleSwapTokens = () => {
     // Logic to swap token positions and amounts
@@ -106,6 +239,7 @@ export default function Home({ params }: { params: { id: string } }) {
       console.log("to amount ", toAmount);
     }
   };
+
   // Main Layout
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
@@ -123,14 +257,19 @@ export default function Home({ params }: { params: { id: string } }) {
 
         {/* Content Grid */}
         <div className="flex flex-col lg:flex-row gap-4 mt-20 w-full">
-          {!modelData?.downloads && (
-            <div className="h-screen w-full">
-              <div className="flex flex-col  items-center font-bold gap-4 text-white border-[#fff] border-opacity-20 border rounded-[8px] w-full p-4">
-                No data available
-              </div>
+          {error ? (
+            <div className="text-center text-red-500 mt-8">
+              {error}
             </div>
-          )}
-          {modelData?.downloads && (
+          ) : !tokenAddress || tokenAddress === zeroAddress ? (
+            <div className="text-center text-gray-500 mt-8">
+              No token found at index {params.id}. Please check the index and try again.
+            </div>
+          ) : !tokenInfo ? (
+            <div className="text-center text-gray-500 mt-8">
+              Loading token information...
+            </div>
+          ) : (
             <>
               {/* Left Column */}
               <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12">
@@ -138,38 +277,62 @@ export default function Home({ params }: { params: { id: string } }) {
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                   {/* Logo */}
                   <div className="flex justify-center md:justify-start w-full md:w-auto">
-                    <img
-                      src={tokenInfo.data && tokenInfo.data[6]}
-                      className="w-16 h-16 md:w-32 md:h-32 rounded-full"
-                    />
+                    {getTokenData('image') && (
+                      <img
+                        src={getTokenData('image')}
+                        alt={`${getTokenData('name') || 'Token'} image`}
+                        className="w-16 h-16 md:w-32 md:h-32 rounded-full"
+                      />
+                    )}
                   </div>
 
                   {/* Title and Links */}
                   <div className="flex flex-col items-center md:items-start w-full md:w-auto">
                     <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                      {tokenInfo.data && tokenInfo.data[4]["name"]}
+                      <span>{getTokenData('name') || 'Unknown Token'}</span>
                       <span className="text-[#FFFFFF50] text-lg md:text-xl">
-                        ${tokenInfo.data && tokenInfo.data[4]["ticker"]}
+                        ${getTokenData('ticker') || '???'}
                       </span>
                     </div>
+                    <div className="text-[#FFFFFF] font-regular text-sm md:text-base">
+                      {getTokenData('ticker') || 'No ticker available'}
+                    </div>
                     <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
-                      {tokenAddress.data}
+                      {getTokenAddress() || 'Address not available'}
                       <div className="flex flex-row gap-2">
-                        <img
-                          src="../web.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
-                        <img
-                          src="../x-icon-white.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
-                        <img
-                          src="../huggingface.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
+                        {getTokenData('website') && (
+                          <img
+                            src="../web.svg"
+                            alt="Website"
+                            className="w-4 h-4 md:w-5 md:h-5 cursor-pointer"
+                            onClick={() => {
+                              const website = getTokenData('website');
+                              if (website) window.open(website, '_blank');
+                            }}
+                          />
+                        )}
+                        {getTokenData('twitter') && (
+                          <img
+                            src="../x-icon-white.svg"
+                            alt="Twitter"
+                            className="w-4 h-4 md:w-5 md:h-5 cursor-pointer"
+                            onClick={() => {
+                              const twitter = getTokenData('twitter');
+                              if (twitter) window.open(twitter, '_blank');
+                            }}
+                          />
+                        )}
+                        {getTokenData('website')?.includes('huggingface.co') && (
+                          <img
+                            src="../huggingface.svg"
+                            alt="Hugging Face"
+                            className="w-4 h-4 md:w-5 md:h-5 cursor-pointer"
+                            onClick={() => {
+                              const website = getTokenData('website');
+                              if (website) window.open(website, '_blank');
+                            }}
+                          />
+                        )}
                       </div>
                     </div>
                   </div>
@@ -182,7 +345,7 @@ export default function Home({ params }: { params: { id: string } }) {
                       </span>
                     </div>
                     <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                      120.31m
+                      ${getTokenData('marketCap') || '0'}
                     </div>
                   </div>
 
@@ -193,14 +356,19 @@ export default function Home({ params }: { params: { id: string } }) {
                       </span>
                     </div>
                     <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                      3 months ago
+                      {getTokenData('lastUpdated') ? new Date(parseInt(getTokenData('lastUpdated') || '0') * 1000).toLocaleDateString() : 'Unknown'}
                     </div>
                   </div>
                 </div>
 
                 {/* Chart Section */}
                 <div className="flex flex-row w-full mt-4">
-                  <TradingViewChart />
+                  {tokenAddress && tokenAddress !== zeroAddress && (
+                    <TradingViewChart 
+                      tokenAddress={getTokenAddress() || ''}
+                      tokenSymbol={getTokenData('ticker') || getTokenData('name') || 'UNKNOWN'}
+                    />
+                  )}
                 </div>
 
                 {/* Metrics Section */}
@@ -281,11 +449,10 @@ export default function Home({ params }: { params: { id: string } }) {
                     {activeSection === "biography" && (
                       <div className="">
                         <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                          {tokenInfo.data && tokenInfo.data[4]["name"]}{" "}
-                          Biography
+                          {getTokenData('name')} Biography
                         </span>
                         <p className="text-[#FFFFFF] font-regular text-sm md:text-base">
-                          {tokenInfo.data && tokenInfo.data[5]}
+                          {getTokenData('ticker')}
                         </p>
                       </div>
                     )}
@@ -336,14 +503,14 @@ export default function Home({ params }: { params: { id: string } }) {
                               />
                             ) : (
                               <img
-                                src={tokenInfo.data && tokenInfo.data[6]}
+                                src={getTokenData('image')}
                                 className="w-6 h-6 md:w-8 md:h-8"
                               />
                             )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                               {isBuyMode
                                 ? "PACA "
-                                : tokenInfo.data && tokenInfo.data[4]["ticker"]}
+                                : getTokenData('ticker')}
                             </span>
                           </div>
                           <input
@@ -388,14 +555,14 @@ export default function Home({ params }: { params: { id: string } }) {
                               />
                             ) : (
                               <img
-                                src={tokenInfo.data && tokenInfo.data[6]}
+                                src={getTokenData('image')}
                                 className="w-6 h-6 md:w-8 md:h-8"
                               />
                             )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
                               {!isBuyMode
                                 ? "PACA "
-                                : tokenInfo.data && tokenInfo.data[4]["ticker"]}
+                                : getTokenData('ticker')}
                             </span>
                           </div>
                           <input
@@ -411,7 +578,7 @@ export default function Home({ params }: { params: { id: string } }) {
 
                     {/* Connect Wallet Button */}
                     <div className="flex flex-row w-full items-center justify-center">
-                      {account.status === "disconnected" ? (
+                      {address === "0x0000000000000000000000000000000000000000" ? (
                         <CustomButton />
                       ) : (
                         <PrimaryButton
@@ -481,15 +648,15 @@ export default function Home({ params }: { params: { id: string } }) {
                       className="flex flex-row items-center justify-start gap-2"
                     >
                       <img
-                        src={tokenInfo.data && tokenInfo.data[6]}
+                        src={getTokenData('image')}
                         className="w-8 h-8 md:w-10 md:h-10 rounded-full"
                       />
                       <div className="flex flex-col items-start justify-center">
                         <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-lg md:text-xl">
-                          {tokenInfo.data && tokenInfo.data[4]["name"]}
+                          {getTokenData('name')}
                         </div>
                         <span className="text-[#FFFFFF50] text-xs md:text-sm">
-                          {tokenAddress.data}
+                          {getTokenAddress()}
                         </span>
                       </div>
                     </Link>
