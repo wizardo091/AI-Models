@@ -133,8 +133,8 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 min-h-[40vh] p-2 justify-center">
-            <div className="flex justify-center h-[172px] w-[310px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+          <div className="grid grid-cols-2 gap-3 min-h-[40vh] p-2 justify-center">
+            <div className="flex justify-center h-auto w-auto items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
               <div className="flex flex-col items-center justify-center gap-2">
                 <img
                   src="./Deepseek.png"
@@ -142,14 +142,24 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   className="w-[64px] h-[64px] rounded-full"
                 />
                 <div className="flex flex-col items-center text-center">
-                  <p className="text-[21px] font-bold font-Ubuntu">Step 1</p>
+                  <p className="text-[21px] font-bold font-Ubuntu">
+                    Step 1: Model Selection
+                  </p>
                   <p className="text-[21px] font-regular font-Ubuntu">
-                    Pick a coin that you like
+                    A supporter chooses a Hugging Face model (ie:
+                    <a
+                      href="https://huggingface.co/deepseek-ai/DeepSeek-V3"
+                      target="_blank"
+                      className="color-blue underline"
+                    >
+                      DeepSeek-V3
+                    </a>
+                    )
                   </p>
                 </div>
               </div>
             </div>
-            <div className="flex justify-center h-[172px] w-[310px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+            <div className="flex justify-center h-auto w-auto items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
               <div className="flex flex-col items-center justify-center gap-2">
                 <img
                   src="./Deepseek.png"
@@ -157,14 +167,20 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   className="w-[64px] h-[64px] rounded-full"
                 />
                 <div className="flex flex-col items-center text-center">
-                  <p className="text-[21px] font-bold font-Ubuntu">Step 1</p>
+                  <p className="text-[21px] font-bold font-Ubuntu">
+                    Step 2: Token Generation Event (TGE):
+                  </p>
                   <p className="text-[21px] font-regular font-Ubuntu">
-                    Pick a coin that you like
+                    A new fungible ERC-7641 token (backwards compatible with
+                    ERC-20) representing the model is minted, and bonding curve
+                    is created in a single transaction (same parameters as
+                    Virtuals, 1B tokens, etc). For example, if the model is
+                    "DeepSeek-V3," the token would be $DeepSeek-V3.
                   </p>
                 </div>
               </div>
             </div>
-            <div className="flex justify-center h-[172px] w-[310px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+            <div className="flex justify-center h-auto w-auto items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
               <div className="flex flex-col items-center justify-center gap-2">
                 <img
                   src="./Deepseek.png"
@@ -172,14 +188,21 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   className="w-[64px] h-[64px] rounded-full"
                 />
                 <div className="flex flex-col items-center text-center">
-                  <p className="text-[21px] font-bold font-Ubuntu">Step 1</p>
+                  <p className="text-[21px] font-bold font-Ubuntu">
+                    Step 3: Liquidity Pool (LP) Creation & Governance
+                  </p>
                   <p className="text-[21px] font-regular font-Ubuntu">
-                    Pick a coin that you like
+                    Once the bonding curve limit is reached ($42k market cap) a
+                    $Model_token paired with $PACA token liquidity pool is
+                    created, upholding fair launch principles. Governance is
+                    delegated to a bot for ease and speed. LP tokens are locked
+                    to ensure long-term commitment, stability and deflationary
+                    economics.
                   </p>
                 </div>
               </div>
             </div>
-            <div className="flex justify-center h-[172px] w-[310px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+            <div className="flex justify-center h-auto w-auto items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
               <div className="flex flex-col items-center justify-center gap-2">
                 <img
                   src="./Deepseek.png"
@@ -187,39 +210,15 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   className="w-[64px] h-[64px] rounded-full"
                 />
                 <div className="flex flex-col items-center text-center">
-                  <p className="text-[21px] font-bold font-Ubuntu">Step 1</p>
-                  <p className="text-[21px] font-regular font-Ubuntu">
-                    Pick a coin that you like
+                  <p className="text-[21px] font-bold font-Ubuntu">
+                    Step 4: Model Development Allocation
                   </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-center h-[172px] w-[310px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-              <div className="flex flex-col items-center justify-center gap-2">
-                <img
-                  src="./Deepseek.png"
-                  alt={"project"}
-                  className="w-[64px] h-[64px] rounded-full"
-                />
-                <div className="flex flex-col items-center text-center">
-                  <p className="text-[21px] font-bold font-Ubuntu">Step 1</p>
                   <p className="text-[21px] font-regular font-Ubuntu">
-                    Pick a coin that you like
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex justify-center h-[172px] w-[310px] items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-              <div className="flex flex-col items-center justify-center gap-2">
-                <img
-                  src="./Deepseek.png"
-                  alt={"project"}
-                  className="w-[64px] h-[64px] rounded-full"
-                />
-                <div className="flex flex-col items-center text-center">
-                  <p className="text-[21px] font-bold font-Ubuntu">Step 1</p>
-                  <p className="text-[21px] font-regular font-Ubuntu">
-                    Pick a coin that you like
+                    2π tokens (6.28318%) are locked for model development and
+                    released upon initial model offering (IMO). These tokens are
+                    used to support model maintainers, infrastructure &
+                    inference costs to ensure the models can be utilized by as
+                    many AI agents as possible.
                   </p>
                 </div>
               </div>
