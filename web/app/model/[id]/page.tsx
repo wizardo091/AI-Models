@@ -22,6 +22,10 @@ export default function Home({ params }: { params: { id: string } }) {
   const account = useAccount();
 
   const [isOpen, setIsOpen] = useState(false);
+  const [isBuyMode, setIsBuyMode] = useState(true);
+  const [fromAmount, setFromAmount] = useState("");
+  const [toAmount, setToAmount] = useState("");
+
   const [activeSection, setActiveSection] = useState<
     "biography" | "holders" | "models"
   >("biography");
@@ -81,6 +85,27 @@ export default function Home({ params }: { params: { id: string } }) {
     hasFetchedRef.current = true; // Prevents multiple calls
   }, [tokenInfo]);
 
+  const handleSwapTokens = () => {
+    // Logic to swap token positions and amounts
+    const tempAmount = fromAmount;
+    setFromAmount(toAmount);
+    setToAmount(tempAmount);
+  };
+
+  const handleSwap = () => {
+    // Logic to handle the swap transaction
+    if (isBuyMode) {
+      // Handle buy
+      console.log("from amount ", fromAmount);
+
+      console.log("to amount ", toAmount);
+    } else {
+      // Handle sell
+      console.log("from amount ", fromAmount);
+
+      console.log("to amount ", toAmount);
+    }
+  };
   // Main Layout
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
@@ -304,25 +329,43 @@ export default function Home({ params }: { params: { id: string } }) {
                         </div>
                         <div className="flex flex-row w-full items-center justify-between gap-2">
                           <div className="flex flex-row items-center gap-2">
-                            <img
-                              src="../alpaca.png"
-                              className="w-6 h-6 md:w-8 md:h-8"
-                            />
+                            {isBuyMode ? (
+                              <img
+                                src="../alpaca.png"
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            ) : (
+                              <img
+                                src={tokenInfo.data && tokenInfo.data[6]}
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
-                              PACA
+                              {isBuyMode
+                                ? "PACA "
+                                : tokenInfo.data && tokenInfo.data[4]["ticker"]}
                             </span>
                           </div>
-                          <span className="text-[#FFFFFF50] font-bold text-sm md:text-base">
-                            0
-                          </span>
+                          <input
+                            type="number"
+                            placeholder="0.0"
+                            className="bg-transparent text-[#FFFFFF] font-bold text-sm md:text-base text-right w-[120px] focus:outline-none"
+                            value={fromAmount}
+                            onChange={(e) => setFromAmount(e.target.value)}
+                          />
                         </div>
                       </div>
 
                       {/* Swap Icon */}
-                      <img
-                        src="../swap.svg"
-                        className="absolute top-[50%] transform -translate-y-1/2 z-10"
-                      />
+                      <div
+                        className="absolute top-[50%] transform -translate-y-1/2 z-10 cursor-pointer"
+                        onClick={() => {
+                          setIsBuyMode((prev) => !prev);
+                          handleSwapTokens();
+                        }}
+                      >
+                        <img src="../swap.svg" className="" />
+                      </div>
 
                       {/* To Token */}
                       <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
@@ -338,17 +381,30 @@ export default function Home({ params }: { params: { id: string } }) {
 
                         <div className="flex flex-row w-full items-center justify-between gap-2">
                           <div className="flex flex-row items-center gap-2">
-                            <img
-                              src={tokenInfo.data && tokenInfo.data[6]}
-                              className="w-6 h-6 md:w-8 md:h-8"
-                            />
+                            {!isBuyMode ? (
+                              <img
+                                src="../alpaca.png"
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            ) : (
+                              <img
+                                src={tokenInfo.data && tokenInfo.data[6]}
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
-                              {tokenInfo.data && tokenInfo.data[4]["ticker"]}
+                              {!isBuyMode
+                                ? "PACA "
+                                : tokenInfo.data && tokenInfo.data[4]["ticker"]}
                             </span>
                           </div>
-                          <span className="text-[#FFFFFF50] font-bold text-sm md:text-base">
-                            0
-                          </span>
+                          <input
+                            type="number"
+                            placeholder="0.0"
+                            className="bg-transparent text-[#FFFFFF] font-bold text-sm md:text-base text-right w-[120px] focus:outline-none"
+                            value={toAmount}
+                            onChange={(e) => setToAmount(e.target.value)}
+                          />
                         </div>
                       </div>
                     </div>
@@ -358,7 +414,12 @@ export default function Home({ params }: { params: { id: string } }) {
                       {account.status === "disconnected" ? (
                         <CustomButton />
                       ) : (
-                        <PrimaryButton name="Buy Or Sell" />
+                        <PrimaryButton
+                          name={`${isBuyMode ? "Buy" : "Sell"}`}
+                          onClick={() => {
+                            handleSwap();
+                          }}
+                        />
                       )}
                     </div>
                   </div>
