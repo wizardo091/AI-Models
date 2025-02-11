@@ -1,4 +1,5 @@
 "use client";
+
 import { useState, useEffect, useRef } from "react";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
@@ -14,8 +15,12 @@ import { useReadContract } from "wagmi";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 
+import { CustomButton } from "@/components/CustomButton";
+import { useAccount } from "wagmi";
+
 export default function Home({ params }: { params: { id: string } }) {
-  // State
+  const account = useAccount();
+
   const [isOpen, setIsOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<
     "biography" | "holders" | "models"
@@ -350,7 +355,11 @@ export default function Home({ params }: { params: { id: string } }) {
 
                     {/* Connect Wallet Button */}
                     <div className="flex flex-row w-full items-center justify-center">
-                      <PrimaryButton name="Connect Wallet" />
+                      {account.status === "disconnected" ? (
+                        <CustomButton />
+                      ) : (
+                        <PrimaryButton name="Buy Or Sell" />
+                      )}
                     </div>
                   </div>
                 </div>
