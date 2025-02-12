@@ -11,15 +11,19 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-import { useReadContract } from "wagmi";
+import { useReadContract, useWriteContract } from "wagmi";
+import FERC20 from "@/abi/FERC20.json";
+import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 
 import { CustomButton } from "@/components/CustomButton";
 import { useAccount } from "wagmi";
+import { parseEther } from "viem";
 
 export default function Home({ params }: { params: { id: string } }) {
   const account = useAccount();
+  const { data: hash, writeContract } = useWriteContract();
 
   const [isOpen, setIsOpen] = useState(false);
   const [isBuyMode, setIsBuyMode] = useState(true);
@@ -96,14 +100,44 @@ export default function Home({ params }: { params: { id: string } }) {
     // Logic to handle the swap transaction
     if (isBuyMode) {
       // Handle buy
+      console.log("Buy");
       console.log("from amount ", fromAmount);
-
       console.log("to amount ", toAmount);
+
+      // Approve PacaAI token to Router Contract
+      writeContract({
+        address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+        abi: PacaAI.abi,
+        functionName: "approve",
+        args: [ENVS.ROUTER__CONTRACT_ADDRESS, parseEther(fromAmount)],
+      });
+      // Buy Token
+      writeContract({
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        abi: Bonding.abi,
+        functionName: "buy",
+        args: [parseEther(fromAmount), tokenAddress.data],
+      });
     } else {
       // Handle sell
+      console.log("Sell");
       console.log("from amount ", fromAmount);
-
       console.log("to amount ", toAmount);
+
+      // Approve Agent token to Router Contract
+      writeContract({
+        address: tokenAddress.data as `0x${string}`,
+        abi: FERC20.abi,
+        functionName: "approve",
+        args: [ENVS.ROUTER__CONTRACT_ADDRESS, parseEther(fromAmount)],
+      });
+      // Sell Token
+      writeContract({
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        abi: Bonding.abi,
+        functionName: "sell",
+        args: [parseEther(fromAmount), tokenAddress.data],
+      });
     }
   };
   // Main Layout
