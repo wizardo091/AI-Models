@@ -1,4 +1,8 @@
-import mongoose from 'mongoose';
+import mongoose, { ConnectOptions } from 'mongoose';
+import { config } from 'dotenv';
+
+// Load environment variables
+config();
 
 const TEST_MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://localhost:27017/test';
 
@@ -9,10 +13,7 @@ export const connectDB = async (): Promise<void> => {
     mongoose.set('strict', true);
     
     // Connect to the in-memory database
-    await mongoose.connect(TEST_MONGODB_URI, {
-      serverSelectionTimeoutMS: 5000, // Timeout after 5s instead of 30s
-      socketTimeoutMS: 5000
-    });
+    await mongoose.connect(TEST_MONGODB_URI);
   } catch (error) {
     console.error('MongoDB connection error:', error);
     throw error;
@@ -34,7 +35,11 @@ export const clearDB = async (): Promise<void> => {
   }
   
   try {
-    const collections = await mongoose.connection.db.collections();
+    const db = mongoose.connection.db;
+    if (!db) {
+      throw new Error('Database connection not initialized');
+    }
+    const collections = await db.collections();
     for (const collection of collections) {
       await collection.deleteMany({});
     }

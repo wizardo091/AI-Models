@@ -61,7 +61,11 @@ export const teardownTestDB = async () => {
 export const resetTestDB = async () => {
   try {
     if (mongoose.connection.readyState === 1) {
-      const collections = await mongoose.connection.db.collections();
+      const db = mongoose.connection.db;
+      if (!db) {
+        throw new Error('Database connection not initialized');
+      }
+      const collections = await db.collections();
       for (const collection of collections) {
         await collection.deleteMany({});
       }

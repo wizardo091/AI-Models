@@ -379,11 +379,11 @@ export const generateTestEvent = (overrides = {}) => ({
 
 // Async Test Helper
 export const expectThrowsAsync = async (method: () => Promise<any>, errorMessage?: string) => {
-  let error = null;
+  let error: Error | null = null;
   try {
     await method();
   } catch (err) {
-    error = err;
+    error = err as Error;
   }
   if (error === null) throw new Error('Expected async function to throw an error.');
   if (errorMessage) {
