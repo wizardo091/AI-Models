@@ -437,7 +437,7 @@ export default function Home({ params }: { params: { id: string } }) {
                             placeholder="0.0"
                             className="bg-transparent text-[#FFFFFF] font-bold text-sm md:text-base text-right w-[120px] focus:outline-none"
                             value={toAmount}
-                            onChange={(e) => setToAmount(e.target.value)}
+                            disabled
                           />
                         </div>
                       </div>
