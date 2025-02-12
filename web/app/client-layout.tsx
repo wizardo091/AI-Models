@@ -2,14 +2,15 @@
 
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import { WagmiProvider, createConfig, http } from "wagmi";
-import { baseSepolia } from "wagmi/chains";
+import { baseSepolia, base } from "wagmi/chains";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
 import "@rainbow-me/rainbowkit/styles.css";
 
 const config = createConfig({
-  chains: [baseSepolia],
+  chains: [base],
   transports: {
-    [baseSepolia.id]: http(),
+    // [baseSepolia.id]: http(),
+    [base.id]: http(),
   },
 });
 
@@ -27,4 +28,4 @@ export default function ClientLayout({
       </QueryClientProvider>
     </WagmiProvider>
   );
-} 
+}
