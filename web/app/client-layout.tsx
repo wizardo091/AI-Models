@@ -1,30 +1,33 @@
-"use client";
+'use client';
 
-import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
-import { WagmiProvider, createConfig, http } from "wagmi";
-import { baseSepolia, base } from "wagmi/chains";
-import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import "@rainbow-me/rainbowkit/styles.css";
+import { useState } from 'react';
+import '@rainbow-me/rainbowkit/styles.css';
+import { RainbowKitProvider } from '@rainbow-me/rainbowkit';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { WagmiProvider, createConfig, http } from 'wagmi';
+import { base } from 'wagmi/chains';
+import { ENVS } from "../configuration";
 
 const config = createConfig({
-  chains: [base],
+  chains: [base] as const,
   transports: {
-    // [baseSepolia.id]: http(),
-    [base.id]: http(),
+    [base.id]: http(ENVS.BASE_RPC_URL),
   },
 });
-
-const queryClient = new QueryClient();
 
 export default function ClientLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const [queryClient] = useState(() => new QueryClient());
+
   return (
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider>{children}</RainbowKitProvider>
+        <RainbowKitProvider>
+          {children}
+        </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>
   );
