@@ -1,4 +1,5 @@
 "use client";
+
 import { useState, useEffect, useRef } from "react";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
@@ -10,13 +11,25 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-import { useReadContract } from "wagmi";
+import { useReadContract, useWriteContract } from "wagmi";
+import FERC20 from "@/abi/FERC20.json";
+import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 
+import { CustomButton } from "@/components/CustomButton";
+import { useAccount } from "wagmi";
+import { parseEther } from "viem";
+
 export default function Home({ params }: { params: { id: string } }) {
-  // State
+  const account = useAccount();
+  const { data: hash, writeContract } = useWriteContract();
+
   const [isOpen, setIsOpen] = useState(false);
+  const [isBuyMode, setIsBuyMode] = useState(true);
+  const [fromAmount, setFromAmount] = useState("");
+  const [toAmount, setToAmount] = useState("");
+
   const [activeSection, setActiveSection] = useState<
     "biography" | "holders" | "models"
   >("biography");
@@ -76,6 +89,57 @@ export default function Home({ params }: { params: { id: string } }) {
     hasFetchedRef.current = true; // Prevents multiple calls
   }, [tokenInfo]);
 
+  const handleSwapTokens = () => {
+    // Logic to swap token positions and amounts
+    const tempAmount = fromAmount;
+    setFromAmount(toAmount);
+    setToAmount(tempAmount);
+  };
+
+  const handleSwap = () => {
+    // Logic to handle the swap transaction
+    if (isBuyMode) {
+      // Handle buy
+      console.log("Buy");
+      console.log("from amount ", fromAmount);
+      console.log("to amount ", toAmount);
+
+      // Approve PacaAI token to Router Contract
+      writeContract({
+        address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+        abi: PacaAI.abi,
+        functionName: "approve",
+        args: [ENVS.ROUTER__CONTRACT_ADDRESS, parseEther(fromAmount)],
+      });
+      // Buy Token
+      writeContract({
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        abi: Bonding.abi,
+        functionName: "buy",
+        args: [parseEther(fromAmount), tokenAddress.data],
+      });
+    } else {
+      // Handle sell
+      console.log("Sell");
+      console.log("from amount ", fromAmount);
+      console.log("to amount ", toAmount);
+
+      // Approve Agent token to Router Contract
+      writeContract({
+        address: tokenAddress.data as `0x${string}`,
+        abi: FERC20.abi,
+        functionName: "approve",
+        args: [ENVS.ROUTER__CONTRACT_ADDRESS, parseEther(fromAmount)],
+      });
+      // Sell Token
+      writeContract({
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        abi: Bonding.abi,
+        functionName: "sell",
+        args: [parseEther(fromAmount), tokenAddress.data],
+      });
+    }
+  };
   // Main Layout
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
@@ -299,25 +363,43 @@ export default function Home({ params }: { params: { id: string } }) {
                         </div>
                         <div className="flex flex-row w-full items-center justify-between gap-2">
                           <div className="flex flex-row items-center gap-2">
-                            <img
-                              src="../alpaca.png"
-                              className="w-6 h-6 md:w-8 md:h-8"
-                            />
+                            {isBuyMode ? (
+                              <img
+                                src="../alpaca.png"
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            ) : (
+                              <img
+                                src={tokenInfo.data && tokenInfo.data[6]}
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
-                              PACA
+                              {isBuyMode
+                                ? "PACA "
+                                : tokenInfo.data && tokenInfo.data[4]["ticker"]}
                             </span>
                           </div>
-                          <span className="text-[#FFFFFF50] font-bold text-sm md:text-base">
-                            0
-                          </span>
+                          <input
+                            type="number"
+                            placeholder="0.0"
+                            className="bg-transparent text-[#FFFFFF] font-bold text-sm md:text-base text-right w-[120px] focus:outline-none"
+                            value={fromAmount}
+                            onChange={(e) => setFromAmount(e.target.value)}
+                          />
                         </div>
                       </div>
 
                       {/* Swap Icon */}
-                      <img
-                        src="../swap.svg"
-                        className="absolute top-[50%] transform -translate-y-1/2 z-10"
-                      />
+                      <div
+                        className="absolute top-[50%] transform -translate-y-1/2 z-10 cursor-pointer"
+                        onClick={() => {
+                          setIsBuyMode((prev) => !prev);
+                          handleSwapTokens();
+                        }}
+                      >
+                        <img src="../swap.svg" className="" />
+                      </div>
 
                       {/* To Token */}
                       <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
@@ -333,24 +415,46 @@ export default function Home({ params }: { params: { id: string } }) {
 
                         <div className="flex flex-row w-full items-center justify-between gap-2">
                           <div className="flex flex-row items-center gap-2">
-                            <img
-                              src={tokenInfo.data && tokenInfo.data[6]}
-                              className="w-6 h-6 md:w-8 md:h-8"
-                            />
+                            {!isBuyMode ? (
+                              <img
+                                src="../alpaca.png"
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            ) : (
+                              <img
+                                src={tokenInfo.data && tokenInfo.data[6]}
+                                className="w-6 h-6 md:w-8 md:h-8"
+                              />
+                            )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
-                              {tokenInfo.data && tokenInfo.data[4]["ticker"]}
+                              {!isBuyMode
+                                ? "PACA "
+                                : tokenInfo.data && tokenInfo.data[4]["ticker"]}
                             </span>
                           </div>
-                          <span className="text-[#FFFFFF50] font-bold text-sm md:text-base">
-                            0
-                          </span>
+                          <input
+                            type="number"
+                            placeholder="0.0"
+                            className="bg-transparent text-[#FFFFFF] font-bold text-sm md:text-base text-right w-[120px] focus:outline-none"
+                            value={toAmount}
+                            disabled
+                          />
                         </div>
                       </div>
                     </div>
 
                     {/* Connect Wallet Button */}
                     <div className="flex flex-row w-full items-center justify-center">
-                      <PrimaryButton name="Connect Wallet" />
+                      {account.status === "disconnected" ? (
+                        <CustomButton />
+                      ) : (
+                        <PrimaryButton
+                          name={`${isBuyMode ? "Buy" : "Sell"}`}
+                          onClick={() => {
+                            handleSwap();
+                          }}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>
