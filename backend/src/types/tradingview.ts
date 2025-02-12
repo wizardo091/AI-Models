@@ -8,15 +8,16 @@ export interface Bar {
 }
 
 export interface SymbolInfo {
-  symbol: string;
-  ticker: string;
   name: string;
+  ticker: string;
+  symbol: string;
+  full_name: string;
   description: string;
   type: string;
   session: string;
+  timezone: string;
   exchange: string;
   listed_exchange: string;
-  timezone: string;
   minmov: number;
   pricescale: number;
   has_intraday: boolean;
@@ -26,9 +27,9 @@ export interface SymbolInfo {
   currency_code: string;
   original_currency_code: string;
   data_status: string;
-  intraday_multipliers?: string[];
-  has_empty_bars?: boolean;
-  volume_precision?: number;
+  has_empty_bars: boolean;
+  has_no_volume: boolean;
+  volume_precision: number;
 }
 
 export interface UdfConfiguration {
