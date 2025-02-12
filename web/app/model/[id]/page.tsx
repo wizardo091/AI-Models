@@ -470,7 +470,11 @@ export default function Home({ params }: { params: { id: string } }) {
                         </span>
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
-                        $185.21m
+                        $
+                        {tokenInfo.data &&
+                          (
+                            Number(tokenInfo.data[4]["marketCap"]) / 1e18
+                          ).toFixed(2)}
                       </div>
                     </div>
                     <div className="flex flex-col items-center">
@@ -480,7 +484,14 @@ export default function Home({ params }: { params: { id: string } }) {
                         </span>
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center text-[#6FCFB2] gap-2 font-Ubuntu text-sm md:text-base">
-                        +21.73%
+                        {tokenInfo.data &&
+                          (
+                            ((Number(tokenInfo.data[4]["price"]) -
+                              Number(tokenInfo.data[4]["prevPrice"])) /
+                              Number(tokenInfo.data[4]["prevPrice"])) *
+                            100
+                          ).toFixed(2)}
+                        %
                       </div>
                     </div>
                     <div className="flex flex-col items-center">
@@ -490,7 +501,11 @@ export default function Home({ params }: { params: { id: string } }) {
                         </span>
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
-                        $15.63m
+                        $
+                        {tokenInfo.data &&
+                          (
+                            Number(tokenInfo.data[4]["liquidity"]) / 1e18
+                          ).toFixed(2)}
                       </div>
                     </div>
                     <div className="flex flex-col items-center">
