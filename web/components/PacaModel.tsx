@@ -9,7 +9,7 @@ import { DataTable } from "./data-table";
 import HowWorksPopup from "./Popup/HowWorksPopup";
 
 export default function PacaModel() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
 
   return (
     <div
