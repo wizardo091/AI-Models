@@ -56,17 +56,20 @@ export default function Navbar() {
           </div>
           <div
             className="md:w-1/5 w-[31%] px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
-            onClick={() => setIsOpen(true)}
+            onClick={() => {
+              //  setIsOpen(true)
+            }}
           >
             <div className="    bg-transparent">
               <img src="/search.svg" />
             </div>
             <Input
               type="text"
+              disabled={true}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Search..."
-              className="flex-1  placeholder:text-[#FFFFFF] border-none    p-4"
+              className="flex-1  placeholder:text-[#FFFFFF] border-none cursor-not-allowed   p-4"
             />
 
             <div className=" border-[#fff]  rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-2">
