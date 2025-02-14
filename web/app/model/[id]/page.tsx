@@ -39,7 +39,6 @@ interface TokenInfo {
     volume24H: string;
     prevPrice: string;
     lastUpdated: string;
-    website?: string;
   };
   description: string;
   cores: number[];
@@ -57,16 +56,12 @@ interface ModelData {
   downloads?: number;
   lastModified?: string;
   likes?: number;
-  name?: string;
-  ticker?: string;
 }
 
 interface HuggingFaceApiResponse {
   downloads?: number;
   lastModified?: string;
   likes?: number;
-  name?: string;
-  ticker?: string;
 }
 
 interface TradingViewChartProps {
@@ -189,7 +184,7 @@ export default function Home({ params }: { params: { id: string } }) {
       console.log("Website from token info:", website);
 
       if (website?.includes("huggingface.co")) {
-        const modelId = website.split("huggingface.co/")[1]?.split("/")[0];
+        const modelId = website.split("huggingface.co/")[1];
         console.log("Extracted model ID:", modelId);
 
         if (modelId) {
@@ -221,15 +216,13 @@ export default function Home({ params }: { params: { id: string } }) {
         throw new Error("Failed to fetch model data");
       }
 
-      const data = (await response.json()) as HuggingFaceApiResponse;
+      const data = (await response.json()).model as HuggingFaceApiResponse;
       console.log("Fetched model data:", data);
 
       setModelData({
         downloads: data.downloads,
         lastModified: data.lastModified,
         likes: data.likes,
-        name: data.name,
-        ticker: data.ticker,
       });
     } catch (error) {
       console.error("Error fetching model data:", error);
