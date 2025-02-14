@@ -556,6 +556,38 @@ export default function Home({ params }: { params: { id: string } }) {
                       {modelData?.repoType ?? "No data available"}
                     </div>
                   </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Private
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.private.toString() ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Widget Output Urls
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.widgetOutputUrls.toString() ??
+                        "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Available Inference Providers
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.availableInferenceProviders.toString() ??
+                        "No data available"}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Tabs Section */}
