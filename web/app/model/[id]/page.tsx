@@ -52,16 +52,36 @@ interface TokenInfo {
   [key: number]: any; // Allow numeric indexing
 }
 
-interface ModelData {
-  downloads?: number;
-  lastModified?: string;
-  likes?: number;
+interface AuthorData {
+  avatarUrl: string;
+  fullname: string;
+  name: string;
+  type: string;
+  isHf: boolean;
+  isMod: boolean;
+  isEnterprise: boolean;
+  followerCount: number;
 }
 
-interface HuggingFaceApiResponse {
-  downloads?: number;
-  lastModified?: string;
-  likes?: number;
+interface InferenceProvider {
+  name: string;
+  status: string;
+}
+
+interface Model {
+  author: string;
+  authorData: AuthorData;
+  downloads: number;
+  gated: string;
+  id: string;
+  availableInferenceProviders: InferenceProvider[];
+  lastModified: string;
+  likes: number;
+  pipeline_tag: string;
+  private: boolean;
+  repoType: string;
+  isLikedByUser: boolean;
+  widgetOutputUrls: string[];
 }
 
 interface TradingViewChartProps {
@@ -85,7 +105,7 @@ export default function Home({ params }: { params: { id: string } }) {
     "biography" | "holders" | "models"
   >("biography");
 
-  const [modelData, setModelData] = useState<ModelData | null>(null);
+  const [modelData, setModelData] = useState<Model | null>(null);
   const [actualTokenAddress, setActualTokenAddress] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [isModelDataLoading, setIsModelDataLoading] = useState(false);
@@ -216,13 +236,11 @@ export default function Home({ params }: { params: { id: string } }) {
         throw new Error("Failed to fetch model data");
       }
 
-      const data = (await response.json()).model as HuggingFaceApiResponse;
+      const data = (await response.json()).model as Model;
       console.log("Fetched model data:", data);
 
       setModelData({
-        downloads: data.downloads,
-        lastModified: data.lastModified,
-        likes: data.likes,
+        ...data,
       });
     } catch (error) {
       console.error("Error fetching model data:", error);
