@@ -563,7 +563,9 @@ export default function Home({ params }: { params: { id: string } }) {
                       </span>
                     </div>
                     <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
-                      {modelData?.private.toString() ?? "No data available"}
+                      {modelData?.private
+                        ? modelData.private.toString()
+                        : "No data available"}
                     </div>
                   </div>
                   <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
@@ -573,8 +575,9 @@ export default function Home({ params }: { params: { id: string } }) {
                       </span>
                     </div>
                     <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
-                      {modelData?.widgetOutputUrls.toString() ??
-                        "No data available"}
+                      {modelData?.widgetOutputUrls
+                        ? JSON.stringify(modelData.widgetOutputUrls)
+                        : "No data available"}
                     </div>
                   </div>
                   <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
@@ -584,8 +587,9 @@ export default function Home({ params }: { params: { id: string } }) {
                       </span>
                     </div>
                     <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
-                      {modelData?.availableInferenceProviders.toString() ??
-                        "No data available"}
+                      {modelData?.availableInferenceProviders
+                        ? JSON.stringify(modelData.availableInferenceProviders)
+                        : "No data available"}
                     </div>
                   </div>
                 </div>
