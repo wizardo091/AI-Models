@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     }
 
     const data = await response.json();
-    return new Response(JSON.stringify({ models: [data] }), {
+    return new Response(JSON.stringify({ model: data.models[0] }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });

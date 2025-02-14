@@ -39,7 +39,6 @@ interface TokenInfo {
     volume24H: string;
     prevPrice: string;
     lastUpdated: string;
-    website?: string;
   };
   description: string;
   cores: number[];
@@ -53,20 +52,35 @@ interface TokenInfo {
   [key: number]: any; // Allow numeric indexing
 }
 
-interface ModelData {
-  downloads?: number;
-  lastModified?: string;
-  likes?: number;
-  name?: string;
-  ticker?: string;
+interface AuthorData {
+  avatarUrl: string;
+  fullname: string;
+  name: string;
+  type: string;
+  isHf: boolean;
+  isMod: boolean;
+  isEnterprise: boolean;
+  followerCount: number;
 }
 
-interface HuggingFaceApiResponse {
-  downloads?: number;
-  lastModified?: string;
-  likes?: number;
-  name?: string;
-  ticker?: string;
+interface InferenceProvider {
+  name: string;
+  status: string;
+}
+
+interface Model {
+  author: string;
+  authorData: AuthorData;
+  downloads: number;
+  gated: string;
+  id: string;
+  availableInferenceProviders: InferenceProvider[];
+  lastModified: string;
+  likes: number;
+  pipeline_tag: string;
+  private: boolean;
+  repoType: string;
+  widgetOutputUrls: string[];
 }
 
 interface TradingViewChartProps {
@@ -90,7 +104,7 @@ export default function Home({ params }: { params: { id: string } }) {
     "biography" | "holders" | "models"
   >("biography");
 
-  const [modelData, setModelData] = useState<ModelData | null>(null);
+  const [modelData, setModelData] = useState<Model | null>(null);
   const [actualTokenAddress, setActualTokenAddress] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [isModelDataLoading, setIsModelDataLoading] = useState(false);
@@ -189,7 +203,7 @@ export default function Home({ params }: { params: { id: string } }) {
       console.log("Website from token info:", website);
 
       if (website?.includes("huggingface.co")) {
-        const modelId = website.split("huggingface.co/")[1]?.split("/")[0];
+        const modelId = website.split("huggingface.co/")[1];
         console.log("Extracted model ID:", modelId);
 
         if (modelId) {
@@ -221,15 +235,11 @@ export default function Home({ params }: { params: { id: string } }) {
         throw new Error("Failed to fetch model data");
       }
 
-      const data = (await response.json()) as HuggingFaceApiResponse;
+      const data = (await response.json()).model as Model;
       console.log("Fetched model data:", data);
 
       setModelData({
-        downloads: data.downloads,
-        lastModified: data.lastModified,
-        likes: data.likes,
-        name: data.name,
-        ticker: data.ticker,
+        ...data,
       });
     } catch (error) {
       console.error("Error fetching model data:", error);
@@ -494,6 +504,92 @@ export default function Home({ params }: { params: { id: string } }) {
                     </div>
                     <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
                       {modelData?.likes ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Author
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.author ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Id
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.id ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Gated
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.gated ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Pipeline Tag
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.pipeline_tag ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Repo Type
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.repoType ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Private
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.private
+                        ? modelData.private.toString()
+                        : "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Widget Output Urls
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.widgetOutputUrls
+                        ? JSON.stringify(modelData.widgetOutputUrls)
+                        : "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Available Inference Providers
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.availableInferenceProviders
+                        ? JSON.stringify(modelData.availableInferenceProviders)
+                        : "No data available"}
                     </div>
                   </div>
                 </div>
