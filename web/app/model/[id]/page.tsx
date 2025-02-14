@@ -80,7 +80,6 @@ interface Model {
   pipeline_tag: string;
   private: boolean;
   repoType: string;
-  isLikedByUser: boolean;
   widgetOutputUrls: string[];
 }
 
@@ -505,6 +504,56 @@ export default function Home({ params }: { params: { id: string } }) {
                     </div>
                     <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
                       {modelData?.likes ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Author
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.author ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Id
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.id ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Gated
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.gated ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Pipeline Tag
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.pipeline_tag ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
+                    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                        Repo Type
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+                      {modelData?.repoType ?? "No data available"}
                     </div>
                   </div>
                 </div>
