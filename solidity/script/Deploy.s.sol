@@ -20,6 +20,8 @@ import "@openzeppelin/contracts/proxy/transparent/TransparentUpgradeableProxy.so
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
+import "forge-std/console.sol";
+
 
 contract DeployScript is Script {
     function run() external {
@@ -29,7 +31,7 @@ contract DeployScript is Script {
         address twoPiSupplyReceiver = vm.envAddress("TWO_PI_SUPPLY_RECEIVER");
         address deployer = vm.addr(deployerPrivateKey);
         address treasury = vm.envAddress("TREASURY");
-        address tbaRegistry = vm.envAddress("TBA_REGISTRY");
+        address tbaRegistry = 0x000000006551c19487814612e58FE06813775758; // value taken from virtual's agentfactory
         address uniswapRouter = vm.envAddress("UNISWAP_ROUTER");
 
         console.log("Proxy Admin Owner:", proxyAdminOwner);
@@ -74,10 +76,10 @@ contract DeployScript is Script {
 
         ServiceNft serviceNftImpl = new ServiceNft();
         bytes memory serviceNftInitData = abi.encodeWithSignature(
-            "initialize(address,address,uint256)",
+            "initialize(address,address,uint16)",
             agentNftV2ProxyAddr,
             contributionNftProxyAddr,
-            7000 // dataset impact weight // value taken from virtual's serviceNft
+            uint16(7000) // dataset impact weight // value taken from virtual's serviceNft
         );
         TransparentUpgradeableProxy serviceNftProxy = new TransparentUpgradeableProxy(
             address(serviceNftImpl),
@@ -144,6 +146,7 @@ contract DeployScript is Script {
 
         bytes32 adminRoleFFactory = FFactory(fFactoryProxyAddr).ADMIN_ROLE();
         FFactory(fFactoryProxyAddr).grantRole(adminRoleFFactory, proxyAdminOwner);
+        FFactory(fFactoryProxyAddr).grantRole(adminRoleFFactory, deployer);
 
         FRouter fRouterImpl = new FRouter();
         bytes memory fRouterInitData = abi.encodeWithSignature(
@@ -164,7 +167,7 @@ contract DeployScript is Script {
 
         Bonding bondingImpl = new Bonding();
         bytes memory bondingInitData = abi.encodeWithSignature(
-            "initialize(address,address,address,uint256,string,uint256,uint256,address,uint256)",
+            "initialize(address,address,address,uint256,uint256,uint256,uint256,address,uint256)",
             fFactoryProxyAddr,
             fRouterProxyAddr,
             treasury,
@@ -197,6 +200,15 @@ contract DeployScript is Script {
         AgentFactoryV3(agentFactoryV3ProxyAddr).setUniswapRouter(uniswapRouter);
         AgentFactoryV3(agentFactoryV3ProxyAddr).setTokenAdmin(deployer);
         AgentFactoryV3(agentFactoryV3ProxyAddr).setTokenTaxParams(100, 100, 1, treasury); // value taken from virtual's agentfactory
+
+        Bonding.DeployParams memory deployParams = Bonding.DeployParams({
+            tbaSalt: bytes32(0xa7647ac9429fdce477ebd9a95510385b756c757c26149e740abbab0ad1be2f16),
+            tbaImplementation: address(0x55266d75D1a14E4572138116aF39863Ed6596E7F),
+            daoVotingPeriod: 259200,
+            daoThreshold: 0
+        });
+
+        Bonding(bondingProxyAddr).setDeployParams(deployParams);
 
         vm.stopBroadcast();
     }
