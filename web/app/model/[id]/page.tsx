@@ -391,9 +391,9 @@ export default function Home({ params }: { params: { id: string } }) {
           ) : (
             <>
               {/* Left Column */}
-              <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12">
+              <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12 bg-[#ffffff]/[0.06] backdrop-blur-[12px]">
                 {/* Header Section */}
-                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex  flex-col md:flex-row items-center justify-between gap-4">
                   {/* Logo */}
                   <div className="flex justify-center md:justify-start w-full md:w-auto">
                     <img
@@ -475,7 +475,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   Hugging Face Metrics
                 </span>
 
-                <div className="flex flex-col md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
+                <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
                   <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
                     <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                       <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
@@ -631,7 +631,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   </div>
 
                   {/* Tab Content */}
-                  <div className="mt-6 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
+                  <div className="mt-6 border-opacity-20 bg-[#151515] border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
                     {activeSection === "biography" && (
                       <div className="">
                         <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
@@ -662,15 +662,15 @@ export default function Home({ params }: { params: { id: string } }) {
               </div>
 
               {/* Right Column - Swap Section */}
-              <div className="flex flex-col gap-4 w-full lg:w-3/12">
-                <div className="flex flex-col w-full items-start p-4 gap-3 justify-between border-[#fff] border-opacity-20 rounded-[8px] border">
+              <div className="flex flex-col gap-4 w-full  lg:w-3/12">
+                <div className="flex flex-col w-full bg-[#ffffff]/[0.06] backdrop-blur-[12px] items-start p-4 gap-3 justify-between border-[#fff] border-opacity-20 rounded-[8px] border">
                   <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl">
                     Swap
                   </span>
-                  <div className="flex flex-col w-full items-center justify-between border-t border-[#FFFFFF50] border-opacity-20 rounded-[8px] gap-4 backdrop-blur-[12px] p-4">
+                  <div className="flex flex-col w-full items-center justify-between border-t border-[#FFFFFF50] border-opacity-20 rounded-[8px] gap-4  p-4">
                     <div className="flex flex-col w-full items-center gap-4 justify-between relative">
                       {/* From Token */}
-                      <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
+                      <div className="flex  flex-col w-full gap-4 border border-[#FFFFFF50] bg-[#151515] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
                         <div className="flex flex-row w-full items-center gap-2">
                           <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                             From
@@ -719,7 +719,7 @@ export default function Home({ params }: { params: { id: string } }) {
                       </div>
 
                       {/* To Token */}
-                      <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
+                      <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] bg-[#151515] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4 items-center justify-between">
                         <div className="flex flex-row w-full items-center gap-2">
                           <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                             To
@@ -759,16 +759,18 @@ export default function Home({ params }: { params: { id: string } }) {
                     </div>
 
                     {/* Connect Wallet Button */}
-                    <div className="flex flex-row w-full items-center justify-center">
+                    <div className="grid w-full">
                       {isWalletDisconnected ? (
                         <CustomButton />
                       ) : (
-                        <PrimaryButton
-                          name={`${isBuyMode ? "Buy" : "Sell"}`}
-                          onClick={() => {
-                            handleSwap();
-                          }}
-                        />
+                        <div className="grid w-full">
+                          <PrimaryButton
+                            name={`${isBuyMode ? "Buy" : "Sell"}`}
+                            onClick={() => {
+                              handleSwap();
+                            }}
+                          />
+                        </div>
                       )}
                     </div>
                   </div>
@@ -777,7 +779,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
                     Token Data
                   </span>
-                  <div className="flex flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
+                  <div className="flex flex-row justify-between bg-[#151515] items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
                     <div className="flex flex-col items-center">
                       <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                         <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
@@ -835,7 +837,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
                     Developer
                   </span>
-                  <div className="flex flex-col border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
+                  <div className="flex flex-col border bg-[#151515] border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
                     <Link
                       href={`/user`}
                       className="flex flex-row items-center justify-start gap-2"
