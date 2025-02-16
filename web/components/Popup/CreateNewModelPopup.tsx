@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import BuyTokenPopup from "./BuyTokenPopup";
+import SecondaryButton from "../SecondaryButton";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -69,10 +70,21 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
       }
 
       const data = await response.json();
-      if (data.models.length > 0) {
+      if (data.model) {
+        console.log(data.model);
         setFormData((prev) => ({
           ...prev,
-          profilePhoto: data.models[0].authorData.avatarUrl,
+          profilePhoto: data.model.authorData.avatarUrl,
+        }));
+        let ModelName = data.model.id.split("/")[1];
+
+        setFormData((prev) => ({
+          ...prev,
+          modelName: ModelName,
+        }));
+        setFormData((prev) => ({
+          ...prev,
+          modelType: data.model.pipeline_tag,
         }));
       }
     } catch (error) {
@@ -180,10 +192,11 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         </div>
 
         <div className="flex flex-col  p-3 md:p-6">
-          <div className="p-3 md:p-4 flex justify-between  items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
-            <div className="p-3 md:p-4 flex justify-between w-full items-center flex-row overflow-y-auto">
+          <div className="p-3 md:p-4 lg:p-0 flex justify-between  items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
+            <div className="p-3 md:p-4 lg:p-0 mb-5 flex justify-between w-full items-center flex-row overflow-y-auto">
               <div className="flex flex-row gap-2">
                 <PrimaryButton name="Model Details" />
+                <SecondaryButton name="Ticker" buttonDisabled={true} />
               </div>
               <div className="flex flex-row gap-2">
                 Base Network
@@ -191,9 +204,26 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
               </div>
             </div>
           </div>
+          <div className="mb-10">
+            <div className="flex flex-row justify-center items-center ">
+              Hugging Face Profile Link *
+            </div>
+            <Input
+              placeholder="Enter Hugging Face profile URL"
+              onChange={(e) =>
+                handleInputChange("huggingFaceLink", e.target.value)
+              }
+              className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+            />
+            {errors.huggingFaceLink && (
+              <div className="text-red-500">{errors.huggingFaceLink}</div>
+            )}
+          </div>
+          <div className="flex flex-row justify-center items-center ">
+            Hugging Face Details
+          </div>
           <div className="flex flex-col min-h-[40vh] gap-4 w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
-            <div>
-              <div>AI Model Profile Photo *</div>
+            <div className="flex flex-row justify-center gap-3 items-center">
               {formData.profilePhoto && (
                 <img
                   src={formData.profilePhoto}
@@ -201,6 +231,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                   className="w-20 h-20 rounded-full border border-white"
                 />
               )}
+              <div className="text-[35px] font-bold">{formData.modelName}</div>
               {errors.profilePhoto && (
                 <div className="text-red-500">{errors.profilePhoto}</div>
               )}
@@ -209,55 +240,45 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <div>AI Model Name *</div>
-                <Input
-                  placeholder="Enter model name"
-                  onChange={(e) =>
-                    handleInputChange("modelName", e.target.value)
-                  }
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                />
+                {formData.modelName && (
+                  <Input
+                    placeholder="Enter model name"
+                    onChange={(e) =>
+                      handleInputChange("modelName", e.target.value)
+                    }
+                    value={formData.modelName}
+                    className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+                  />
+                )}
                 {errors.modelName && (
                   <div className="text-red-500">{errors.modelName}</div>
                 )}
               </div>
-              <div>
+              {/* <div>
                 <div>Ticker *</div>
                 <Input
                   placeholder="Enter ticker symbol"
                   onChange={(e) => handleInputChange("ticker", e.target.value)}
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
                 />
                 {errors.ticker && (
                   <div className="text-red-500">{errors.ticker}</div>
                 )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+              </div> */}
               <div>
                 <div>AI Model Type *</div>
-                <Input
-                  placeholder="Enter model type"
-                  onChange={(e) =>
-                    handleInputChange("modelType", e.target.value)
-                  }
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                />
+                {formData.modelType && (
+                  <Input
+                    placeholder="Enter model type"
+                    onChange={(e) =>
+                      handleInputChange("modelType", e.target.value)
+                    }
+                    value={formData.modelType}
+                    className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+                  />
+                )}
                 {errors.modelType && (
                   <div className="text-red-500">{errors.modelType}</div>
-                )}
-              </div>
-              <div>
-                <div>Hugging Face Profile Link *</div>
-                <Input
-                  placeholder="Enter Hugging Face profile URL"
-                  onChange={(e) =>
-                    handleInputChange("huggingFaceLink", e.target.value)
-                  }
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                />
-                {errors.huggingFaceLink && (
-                  <div className="text-red-500">{errors.huggingFaceLink}</div>
                 )}
               </div>
             </div>
@@ -269,7 +290,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                 onChange={(e) =>
                   handleInputChange("description", e.target.value)
                 }
-                className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
               />
               {errors.description && (
                 <div className="text-red-500">{errors.description}</div>
