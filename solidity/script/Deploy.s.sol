@@ -132,8 +132,8 @@ contract DeployScript is Script {
         bytes memory fFactoryInitData = abi.encodeWithSignature(
             "initialize(address,uint256,uint256)",
             treasury,
-            100, // buy tax as 1%
-            100 // sell tax as 1%
+            1, // buy tax as 1%
+            1 // sell tax as 1%
         );
         TransparentUpgradeableProxy fFactoryProxy = new TransparentUpgradeableProxy(
             address(fFactoryImpl),
@@ -171,7 +171,7 @@ contract DeployScript is Script {
             fFactoryProxyAddr,
             fRouterProxyAddr,
             treasury,
-            100000000000000000000, // taken from virtual's bonding
+            100000, // taken from virtual's bonding
             1000000000, // taken from virtual's bonding
             5000, // taken from virtual's bonding
             100, // taken from virtual's bonding
