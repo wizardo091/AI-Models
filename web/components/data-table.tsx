@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState, useEffect } from "react";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -26,19 +26,15 @@ import {
 } from "@/components/ui/table";
 import Link from "next/link";
 
-const data: Data[] = [
-  {
-    Token: "DeepSeek",
-    MarketCap: "$170.10m",
-    hrChg24: "+34.17%",
-    imgurl: "./Deepseek.png",
-    TVL: "$70.50m",
-    Holders: "167,409",
-    contractAddress: "0x12....67890",
-  },
-];
+import { readContract } from "@wagmi/core";
+import { Abi, type Address } from "viem";
+import Bonding from "@/abi/Bonding.json";
+import { ENVS } from "@/configuration";
+import { config } from "@/app/client-layout";
+import { ITokenInfo } from "@/lib/interface";
+import { extractTokenData } from "@/lib/helper";
 
-export type Data = {
+type Item = {
   Token: string;
   MarketCap: string;
   hrChg24: string;
@@ -48,7 +44,7 @@ export type Data = {
   contractAddress: string;
 };
 
-export const columns: ColumnDef<Data>[] = [
+const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "Token",
     header: "Token",
@@ -127,19 +123,82 @@ export const columns: ColumnDef<Data>[] = [
 
 export function DataTable() {
   const router = useRouter();
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({
-      imgurl: false,
-      contractAddress: false,
-    });
-  const [rowSelection, setRowSelection] = React.useState({});
+  const [tokenList, setTokenList] = useState<Item[]>([]);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    imgurl: false,
+    contractAddress: false,
+  });
+  const [rowSelection, setRowSelection] = useState({});
+
+  const fetchTokenList = async () => {
+    let id = 0;
+    const tokens: Item[] = [];
+
+    // Helper function to read contract data
+    const fetchTokenInfo = async (index: number) => {
+      try {
+        const tokenAddress = await readContract(config, {
+          abi: Bonding.abi as Abi,
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          functionName: "tokenInfos",
+          args: [BigInt(index)],
+        });
+
+        const tokenInfo = await readContract(config, {
+          abi: Bonding.abi as Abi,
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          functionName: "tokenInfo",
+          args: [tokenAddress as Address],
+        });
+
+        return tokenInfo as ITokenInfo | undefined;
+      } catch (error) {
+        return undefined; // Stop fetching on error
+      }
+    };
+
+    // Fetch tokens in a loop
+    while (true) {
+      const tokenInfo = await fetchTokenInfo(id);
+      if (!tokenInfo) break; // Stop if no token is found
+
+      tokens.push({
+        Token: extractTokenData(tokenInfo, "name") as string,
+        MarketCap: extractTokenData(tokenInfo, "marketCap")
+          ? `$${(Number(extractTokenData(tokenInfo, "marketCap")) / 1e18).toFixed(2)}`
+          : "$0",
+        hrChg24:
+          extractTokenData(tokenInfo, "price") &&
+          extractTokenData(tokenInfo, "prevPrice")
+            ? `$${(
+                ((Number(extractTokenData(tokenInfo, "price")) -
+                  Number(extractTokenData(tokenInfo, "prevPrice"))) /
+                  Number(extractTokenData(tokenInfo, "prevPrice"))) *
+                100
+              ).toFixed(2)}%`
+            : "N/A",
+        imgurl: extractTokenData(tokenInfo, "image") as string,
+        TVL: extractTokenData(tokenInfo, "liquidity")
+          ? `$${(Number(extractTokenData(tokenInfo, "liquidity")) / 1e18).toFixed(2)}`
+          : "$0",
+        Holders: "167,409", // Static placeholder; consider fetching real data if available
+        contractAddress: extractTokenData(tokenInfo, "token") as string,
+      });
+
+      id++;
+    }
+
+    setTokenList(tokens);
+  };
+
+  useEffect(() => {
+    fetchTokenList();
+  }, []);
 
   const table = useReactTable({
-    data,
+    data: tokenList,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
