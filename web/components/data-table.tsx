@@ -28,34 +28,32 @@ import Link from "next/link";
 
 const data: Data[] = [
   {
-    AiModelOrganisation: "DeepSeek",
+    Token: "DeepSeek",
     MarketCap: "$170.10m",
     hrChg24: "+34.17%",
     imgurl: "./Deepseek.png",
     TVL: "$70.50m",
     Holders: "167,409",
     Downloads: "1,300,750",
-    Models: "",
     contractAddress: "0x12....67890",
   },
 ];
 
 export type Data = {
-  AiModelOrganisation: string;
+  Token: string;
   MarketCap: string;
   hrChg24: string;
   imgurl: string;
   TVL: string;
   Holders: string;
   Downloads: string;
-  Models: string;
   contractAddress: string;
 };
 
 export const columns: ColumnDef<Data>[] = [
   {
-    accessorKey: "AiModelOrganisation",
-    header: "AI Model Organisation",
+    accessorKey: "Token",
+    header: "Token",
     cell: ({ row }) => (
       <Link href={`/model/${row.index}`} className="flex items-center gap-2">
         <img
@@ -65,7 +63,7 @@ export const columns: ColumnDef<Data>[] = [
         />
         <div className="flex flex-col">
           <p className="text-[21px]  font-bold  font-Ubuntu">
-            {row.getValue("AiModelOrganisation")}
+            {row.getValue("Token")}
           </p>
           <p className="text-[14px] font-regular   font-Ubuntu">
             {row.getValue("contractAddress")}
@@ -134,35 +132,6 @@ export const columns: ColumnDef<Data>[] = [
     cell: ({ row }) => (
       <div className="capitalize  font-bold  font-Ubuntu">
         {row.getValue("Downloads")}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "Models",
-    header: "Models",
-    cell: ({ row }) => (
-      <div className="capitalize flex items-center ">
-        {" "}
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
       </div>
     ),
   },
