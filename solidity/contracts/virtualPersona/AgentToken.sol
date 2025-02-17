@@ -31,6 +31,8 @@ contract AgentToken is
     uint256 internal constant ROUND_DEC = 100000000000;
     uint256 internal constant CALL_GAS_LIMIT = 50000;
     uint256 internal constant MAX_SWAP_THRESHOLD_MULTIPLE = 20;
+    uint256 internal constant TWO_PI = 628;
+    address public immutable TWO_PI_SUPPLY_RECEIVER_ADDRESS;
 
     address public uniswapV2Pair;
     uint256 public botProtectionDurationInSeconds;
@@ -123,9 +125,10 @@ contract AgentToken is
         _;
     }
 
-    constructor() {
+    constructor(address twoPiSupplyReceiverAddress) {
         _disableInitializers();
         percentClaimable = 100;
+        TWO_PI_SUPPLY_RECEIVER_ADDRESS = twoPiSupplyReceiverAddress;
     }
 
     function initialize(
@@ -413,6 +416,11 @@ contract AgentToken is
         // be decreased (see code in decreaseAllowance for reference)
         _approve(address(this), address(_uniswapRouter), type(uint256).max);
         IERC20(pairToken).approve(address(_uniswapRouter), type(uint256).max);
+        uint256 twoPiSupply = balanceOf(address(this)) * TWO_PI / BP_DENOM;
+
+        _transfer(address(this), TWO_PI_SUPPLY_RECEIVER_ADDRESS, twoPiSupply, false);
+
+
         // Add the liquidity:
         (uint256 amountA, uint256 amountB, uint256 lpTokens) = _uniswapRouter
             .addLiquidity(

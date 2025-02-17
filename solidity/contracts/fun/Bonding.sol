@@ -85,6 +85,9 @@ contract Bonding is
     mapping(address => Token) public tokenInfo;
     address[] public tokenInfos;
 
+    mapping(bytes32 => bool) public isTickerUsed;
+    mapping(bytes32 => bool) public isUrlUsed;
+
     event Launched(address indexed token, address indexed pair, uint);
     event Deployed(address indexed token, uint256 amount0, uint256 amount1);
     event Graduated(address indexed token, address agentToken);
@@ -188,12 +191,13 @@ contract Bonding is
     function launch(
         string memory _name,
         string memory _ticker,
-        uint8[] memory cores,
-        string memory desc,
-        string memory img,
-        string[4] memory urls,
+        string memory urls,
         uint256 purchaseAmount
     ) public nonReentrant returns (address, address, uint) {
+        bytes32 tickerHash = keccak256(abi.encode(_ticker));
+        bytes32 urlHash = keccak256(abi.encode(urls));
+        require(!isTickerUsed[tickerHash], "Ticker is already used");
+        require(!isUrlUsed[urlHash], "URL is already used");
         require(
             purchaseAmount > fee,
             "Purchase amount must be greater than fee"
@@ -203,6 +207,8 @@ contract Bonding is
             IERC20(assetToken).balanceOf(msg.sender) >= purchaseAmount,
             "Insufficient amount"
         );
+        isTickerUsed[tickerHash] = true;
+        isUrlUsed[urlHash] = true;
         uint256 initialPurchase = (purchaseAmount - fee);
         IERC20(assetToken).safeTransferFrom(msg.sender, _feeTo, fee);
         IERC20(assetToken).safeTransferFrom(
@@ -244,13 +250,13 @@ contract Bonding is
             agentToken: address(0),
             pair: _pair,
             data: _data,
-            description: desc,
-            cores: cores,
-            image: img,
-            twitter: urls[0],
-            telegram: urls[1],
-            youtube: urls[2],
-            website: urls[3],
+            description: "",
+            cores: new uint8[](0),
+            image: "",
+            twitter: "",
+            telegram: "",
+            youtube: "",
+            website: "",
             trading: true, // Can only be traded once creator made initial purchase
             tradingOnUniswap: false
         });
