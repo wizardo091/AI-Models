@@ -132,37 +132,50 @@ export function DataTable() {
   });
   const [rowSelection, setRowSelection] = useState({});
 
+  // Helper function to read contract data
+  const fetchTokenInfo = async (index: number) => {
+    try {
+      const tokenAddress = await readContract(config, {
+        abi: Bonding.abi as Abi,
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: "tokenInfos",
+        args: [BigInt(index)],
+      });
+
+      const tokenInfo = await readContract(config, {
+        abi: Bonding.abi as Abi,
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: "tokenInfo",
+        args: [tokenAddress as Address],
+      });
+
+      return tokenInfo as ITokenInfo | undefined;
+    } catch (error) {
+      return undefined; // Stop fetching on error
+    }
+  };
+
   const fetchTokenList = async () => {
     let id = 0;
     const tokens: Item[] = [];
-
-    // Helper function to read contract data
-    const fetchTokenInfo = async (index: number) => {
-      try {
-        const tokenAddress = await readContract(config, {
-          abi: Bonding.abi as Abi,
-          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-          functionName: "tokenInfos",
-          args: [BigInt(index)],
-        });
-
-        const tokenInfo = await readContract(config, {
-          abi: Bonding.abi as Abi,
-          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-          functionName: "tokenInfo",
-          args: [tokenAddress as Address],
-        });
-
-        return tokenInfo as ITokenInfo | undefined;
-      } catch (error) {
-        return undefined; // Stop fetching on error
-      }
-    };
 
     // Fetch tokens in a loop
     while (true) {
       const tokenInfo = await fetchTokenInfo(id);
       if (!tokenInfo) break; // Stop if no token is found
+
+      const url = `/api/holdercount?tokenAddress=${extractTokenData(tokenInfo, "token")}`;
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        console.error(
+          "Failed to fetch token holder stats:",
+          response.statusText
+        );
+        throw new Error("Failed to fetch token holder stats");
+      }
+
+      const holderCount = (await response.json()).holderCount;
 
       tokens.push({
         Token: extractTokenData(tokenInfo, "name") as string,
@@ -172,7 +185,7 @@ export function DataTable() {
         hrChg24:
           extractTokenData(tokenInfo, "price") &&
           extractTokenData(tokenInfo, "prevPrice")
-            ? `$${(
+            ? `${(
                 ((Number(extractTokenData(tokenInfo, "price")) -
                   Number(extractTokenData(tokenInfo, "prevPrice"))) /
                   Number(extractTokenData(tokenInfo, "prevPrice"))) *
@@ -183,7 +196,7 @@ export function DataTable() {
         TVL: extractTokenData(tokenInfo, "liquidity")
           ? `$${(Number(extractTokenData(tokenInfo, "liquidity")) / 1e18).toFixed(2)}`
           : "$0",
-        Holders: "167,409", // Static placeholder; consider fetching real data if available
+        Holders: holderCount,
         contractAddress: extractTokenData(tokenInfo, "token") as string,
       });
 
