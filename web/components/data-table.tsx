@@ -34,7 +34,6 @@ const data: Data[] = [
     imgurl: "./Deepseek.png",
     TVL: "$70.50m",
     Holders: "167,409",
-    Downloads: "1,300,750",
     contractAddress: "0x12....67890",
   },
 ];
@@ -46,7 +45,6 @@ export type Data = {
   imgurl: string;
   TVL: string;
   Holders: string;
-  Downloads: string;
   contractAddress: string;
 };
 
@@ -122,16 +120,6 @@ export const columns: ColumnDef<Data>[] = [
     cell: ({ row }) => (
       <div className="capitalize  font-bold  font-Ubuntu">
         {row.getValue("Holders")}
-      </div>
-    ),
-  },
-
-  {
-    accessorKey: "Downloads",
-    header: "Downloads",
-    cell: ({ row }) => (
-      <div className="capitalize  font-bold  font-Ubuntu">
-        {row.getValue("Downloads")}
       </div>
     ),
   },
