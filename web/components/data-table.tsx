@@ -78,11 +78,18 @@ const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "hrChg24",
     header: "24hr Change",
-    cell: ({ row }) => (
-      <div className="capitalize text-[#6FCFB2] font-bold  font-Ubuntu">
-        {row.getValue("hrChg24")}
-      </div>
-    ),
+    cell: ({ row }) => {
+      const change = row.getValue("hrChg24") as string;
+      const isPositive = parseFloat(change.replace("%", "")) > 0; // Remove '%' and check if it's positive
+
+      return (
+        <div
+          className={`capitalize font-bold font-Ubuntu ${isPositive ? "text-green-500" : "text-red-500"}`}
+        >
+          {change}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "imgurl",
