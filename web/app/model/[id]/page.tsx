@@ -21,10 +21,11 @@ import { Abi, type Address, parseEther, zeroAddress } from "viem";
 
 import { CustomButton } from "@/components/CustomButton";
 import { ITokenInfo, IModel } from "@/lib/interface";
+import { extractTokenData } from "@/lib/helper";
 
 export default function Home({ params }: { params: { id: string } }) {
-  const { address, chain } = useAccount();
-  const { data: hash, writeContract } = useWriteContract();
+  const { chain } = useAccount();
+  const { writeContract } = useWriteContract();
   const [error, setError] = useState<string | null>(null);
 
   const [isOpen, setIsOpen] = useState(false);
@@ -37,9 +38,9 @@ export default function Home({ params }: { params: { id: string } }) {
   >("biography");
 
   const [modelData, setModelData] = useState<IModel | null>(null);
-  const [actualTokenAddress, setActualTokenAddress] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [isModelDataLoading, setIsModelDataLoading] = useState(false);
+  const [holderCount, setHolderCount] = useState(0);
   const hasFetchedRef = useRef(false);
 
   const { data: tokenAddress, error: tokenAddressError } = useReadContract({
@@ -131,7 +132,7 @@ export default function Home({ params }: { params: { id: string } }) {
       console.log("Token info:", typedTokenInfo);
 
       // Extract website from token info
-      const website = getTokenData("website");
+      const website = extractTokenData(typedTokenInfo, "website");
       console.log("Website from token info:", website);
 
       if (website?.includes("huggingface.co")) {
@@ -154,6 +155,24 @@ export default function Home({ params }: { params: { id: string } }) {
 
     fetchData();
   }, [typedTokenInfo]);
+
+  useEffect(() => {
+    if (!tokenAddress || tokenAddress === zeroAddress) return;
+    fetchHolderCount();
+  }, [tokenAddress]);
+
+  const fetchHolderCount = async () => {
+    const url = `/api/holdercount?tokenAddress=${tokenAddress}`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      console.error("Failed to fetch token holder stats:", response.statusText);
+      throw new Error("Failed to fetch token holder stats");
+    }
+
+    const count = (await response.json()).holderCount;
+    setHolderCount(count);
+  };
 
   const fetchModelData = async (modelId: string) => {
     try {
@@ -179,60 +198,10 @@ export default function Home({ params }: { params: { id: string } }) {
     }
   };
 
-  const getTokenData = (
-    field: keyof ITokenInfo | keyof ITokenInfo["data"]
-  ): string | undefined => {
-    if (!typedTokenInfo) return undefined;
-
-    // Handle array structure
-    if (Array.isArray(typedTokenInfo)) {
-      // Map fields to their correct array indices based on the actual data structure
-      const fieldMap: {
-        [key: string]: number | { index: number; subfield?: string };
-      } = {
-        token: { index: 4, subfield: "token" },
-        name: { index: 4, subfield: "name" },
-        ticker: { index: 4, subfield: "ticker" },
-        price: { index: 4, subfield: "price" },
-        marketCap: { index: 4, subfield: "marketCap" },
-        liquidity: { index: 4, subfield: "liquidity" },
-        volume: { index: 4, subfield: "volume" },
-        prevPrice: { index: 4, subfield: "prevPrice" },
-        description: 5, // "John's third model"
-        image: 6, // CDN avatar URL
-        twitter: 7, // "twitter"
-        telegram: 8, // "telegram"
-        youtube: 9, // "youtube"
-        website: 10, // Huggingface URL
-      };
-
-      const mapping = fieldMap[field];
-      if (mapping !== undefined) {
-        if (typeof mapping === "number") {
-          return typedTokenInfo[mapping]?.toString();
-        } else {
-          const { index, subfield } = mapping;
-          const data = typedTokenInfo[index];
-          return subfield && typeof data === "object"
-            ? data[subfield]?.toString()
-            : undefined;
-        }
-      }
-    }
-
-    return undefined;
-  };
-
   const getTokenAddress = (): string | undefined => {
     if (!tokenAddress || tokenAddress === zeroAddress) return undefined;
     return tokenAddress as string;
   };
-
-  useEffect(() => {
-    if (tokenAddress) {
-      setActualTokenAddress(tokenAddress as string);
-    }
-  }, [tokenAddress]);
 
   const handleSwapTokens = () => {
     const tempAmount = fromAmount;
@@ -329,7 +298,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   {/* Logo */}
                   <div className="flex justify-center md:justify-start w-full md:w-auto">
                     <img
-                      src={getTokenData("image")}
+                      src={extractTokenData(typedTokenInfo, "image")}
                       className="w-16 h-16 md:w-32 md:h-32 rounded-full"
                     />
                   </div>
@@ -337,13 +306,13 @@ export default function Home({ params }: { params: { id: string } }) {
                   {/* Title and Links */}
                   <div className="flex flex-col items-center md:items-start w-full md:w-auto">
                     <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                      {getTokenData("name")}
+                      {extractTokenData(typedTokenInfo, "name")}
                       <span className="text-[#FFFFFF50] text-lg md:text-xl">
-                        ${getTokenData("ticker")}
+                        ${extractTokenData(typedTokenInfo, "ticker")}
                       </span>
                     </div>
                     <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
-                      {getTokenData("ticker")}
+                      {extractTokenData(typedTokenInfo, "ticker")}
                       <div className="flex flex-row gap-2">
                         <img
                           src="../web.svg"
@@ -394,8 +363,8 @@ export default function Home({ params }: { params: { id: string } }) {
                     <TradingViewChart
                       tokenAddress={walletAddress}
                       tokenSymbol={
-                        getTokenData("ticker") ||
-                        getTokenData("name") ||
+                        extractTokenData(typedTokenInfo, "ticker") ||
+                        extractTokenData(typedTokenInfo, "name") ||
                         "UNKNOWN"
                       }
                     />
@@ -535,7 +504,7 @@ export default function Home({ params }: { params: { id: string } }) {
                           key={section}
                           name={
                             section === "holders"
-                              ? "Holders (130,012)"
+                              ? `Holders (${holderCount})`
                               : section === "models"
                                 ? "Models"
                                 : "Biography"
@@ -552,7 +521,7 @@ export default function Home({ params }: { params: { id: string } }) {
                           }
                           name={
                             section === "holders"
-                              ? "Holders (130,012)"
+                              ? `Holders (${holderCount})`
                               : section === "models"
                                 ? "Models"
                                 : "Biography"
@@ -567,10 +536,10 @@ export default function Home({ params }: { params: { id: string } }) {
                     {activeSection === "biography" && (
                       <div className="">
                         <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                          {getTokenData("name")} Biography
+                          {extractTokenData(typedTokenInfo, "name")} Biography
                         </span>
                         <p className="text-[#FFFFFF] font-regular text-sm md:text-base">
-                          {getTokenData("description")}
+                          {extractTokenData(typedTokenInfo, "description")}
                         </p>
                       </div>
                     )}
@@ -621,12 +590,14 @@ export default function Home({ params }: { params: { id: string } }) {
                               />
                             ) : (
                               <img
-                                src={getTokenData("image")}
+                                src={extractTokenData(typedTokenInfo, "image")}
                                 className="w-6 h-6 md:w-8 md:h-8"
                               />
                             )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
-                              {isBuyMode ? "PACA " : getTokenData("ticker")}
+                              {isBuyMode
+                                ? "PACA "
+                                : extractTokenData(typedTokenInfo, "ticker")}
                             </span>
                           </div>
                           <input
@@ -671,12 +642,14 @@ export default function Home({ params }: { params: { id: string } }) {
                               />
                             ) : (
                               <img
-                                src={getTokenData("image")}
+                                src={extractTokenData(typedTokenInfo, "image")}
                                 className="w-6 h-6 md:w-8 md:h-8"
                               />
                             )}
                             <span className="text-[#FFFFFF] font-bold text-sm md:text-base">
-                              {!isBuyMode ? "PACA " : getTokenData("ticker")}
+                              {!isBuyMode
+                                ? "PACA "
+                                : extractTokenData(typedTokenInfo, "ticker")}
                             </span>
                           </div>
                           <input
@@ -720,8 +693,12 @@ export default function Home({ params }: { params: { id: string } }) {
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
                         $
-                        {getTokenData("marketCap") &&
-                          (Number(getTokenData("marketCap")) / 1e18).toFixed(2)}
+                        {extractTokenData(typedTokenInfo, "marketCap") &&
+                          (
+                            Number(
+                              extractTokenData(typedTokenInfo, "marketCap")
+                            ) / 1e18
+                          ).toFixed(2)}
                       </div>
                     </div>
                     <div className="flex flex-col items-center">
@@ -731,11 +708,17 @@ export default function Home({ params }: { params: { id: string } }) {
                         </span>
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center text-[#6FCFB2] gap-2 font-Ubuntu text-sm md:text-base">
-                        {getTokenData("price") &&
+                        {extractTokenData(typedTokenInfo, "price") &&
                           (
-                            ((Number(getTokenData("price")) -
-                              Number(getTokenData("prevPrice"))) /
-                              Number(getTokenData("prevPrice"))) *
+                            ((Number(
+                              extractTokenData(typedTokenInfo, "price")
+                            ) -
+                              Number(
+                                extractTokenData(typedTokenInfo, "prevPrice")
+                              )) /
+                              Number(
+                                extractTokenData(typedTokenInfo, "prevPrice")
+                              )) *
                             100
                           ).toFixed(2)}
                         %
@@ -749,8 +732,12 @@ export default function Home({ params }: { params: { id: string } }) {
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
                         $
-                        {getTokenData("liquidity") &&
-                          (Number(getTokenData("liquidity")) / 1e18).toFixed(2)}
+                        {extractTokenData(typedTokenInfo, "liquidity") &&
+                          (
+                            Number(
+                              extractTokenData(typedTokenInfo, "liquidity")
+                            ) / 1e18
+                          ).toFixed(2)}
                       </div>
                     </div>
                     <div className="flex flex-col items-center">
@@ -760,7 +747,7 @@ export default function Home({ params }: { params: { id: string } }) {
                         </span>
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
-                        130,047
+                        {holderCount}
                       </div>
                     </div>
                   </div>
@@ -775,15 +762,15 @@ export default function Home({ params }: { params: { id: string } }) {
                       className="flex flex-row items-center justify-start gap-2"
                     >
                       <img
-                        src={getTokenData("image")}
+                        src={extractTokenData(typedTokenInfo, "image")}
                         className="w-8 h-8 md:w-10 md:h-10 rounded-full"
                       />
                       <div className="flex flex-col items-start justify-center">
                         <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-lg md:text-xl">
-                          {getTokenData("name")}
+                          {extractTokenData(typedTokenInfo, "name")}
                         </div>
                         <span className="text-[#FFFFFF50] text-xs md:text-sm">
-                          {getTokenData("ticker")}
+                          {extractTokenData(typedTokenInfo, "ticker")}
                         </span>
                       </div>
                     </Link>
