@@ -17,78 +17,10 @@ import FERC20 from "@/abi/FERC20.json";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
-import { Abi, type Address, parseEther } from "viem";
+import { Abi, type Address, parseEther, zeroAddress } from "viem";
 
 import { CustomButton } from "@/components/CustomButton";
-
-interface TokenInfo {
-  creator: string;
-  token: string;
-  pair: string;
-  agentToken: string;
-  data: {
-    token: string;
-    name: string;
-    _name: string;
-    ticker: string;
-    supply: string;
-    price: string;
-    marketCap: string;
-    liquidity: string;
-    volume: string;
-    volume24H: string;
-    prevPrice: string;
-    lastUpdated: string;
-  };
-  description: string;
-  cores: number[];
-  image: string;
-  twitter: string;
-  telegram: string;
-  youtube: string;
-  website: string;
-  trading: boolean;
-  tradingOnUniswap: boolean;
-  [key: number]: any; // Allow numeric indexing
-}
-
-interface AuthorData {
-  avatarUrl: string;
-  fullname: string;
-  name: string;
-  type: string;
-  isHf: boolean;
-  isMod: boolean;
-  isEnterprise: boolean;
-  followerCount: number;
-}
-
-interface InferenceProvider {
-  name: string;
-  status: string;
-}
-
-interface Model {
-  author: string;
-  authorData: AuthorData;
-  downloads: number;
-  gated: string;
-  id: string;
-  availableInferenceProviders: InferenceProvider[];
-  lastModified: string;
-  likes: number;
-  pipeline_tag: string;
-  private: boolean;
-  repoType: string;
-  widgetOutputUrls: string[];
-}
-
-interface TradingViewChartProps {
-  tokenAddress: string;
-  tokenSymbol?: string;
-}
-
-const zeroAddress = "0x0000000000000000000000000000000000000000" as const;
+import { ITokenInfo, IModel } from "@/lib/interface";
 
 export default function Home({ params }: { params: { id: string } }) {
   const { address, chain } = useAccount();
@@ -104,7 +36,7 @@ export default function Home({ params }: { params: { id: string } }) {
     "biography" | "holders" | "models"
   >("biography");
 
-  const [modelData, setModelData] = useState<Model | null>(null);
+  const [modelData, setModelData] = useState<IModel | null>(null);
   const [actualTokenAddress, setActualTokenAddress] = useState<string>("");
   const [isLoading, setIsLoading] = useState(true);
   const [isModelDataLoading, setIsModelDataLoading] = useState(false);
@@ -127,7 +59,7 @@ export default function Home({ params }: { params: { id: string } }) {
         : undefined,
   });
 
-  const typedTokenInfo = tokenInfo as TokenInfo | undefined;
+  const typedTokenInfo = tokenInfo as ITokenInfo | undefined;
 
   // Add detailed logging
   console.log("Component render with:", {
@@ -235,7 +167,7 @@ export default function Home({ params }: { params: { id: string } }) {
         throw new Error("Failed to fetch model data");
       }
 
-      const data = (await response.json()).model as Model;
+      const data = (await response.json()).model as IModel;
       console.log("Fetched model data:", data);
 
       setModelData({
@@ -248,7 +180,7 @@ export default function Home({ params }: { params: { id: string } }) {
   };
 
   const getTokenData = (
-    field: keyof TokenInfo | keyof TokenInfo["data"]
+    field: keyof ITokenInfo | keyof ITokenInfo["data"]
   ): string | undefined => {
     if (!typedTokenInfo) return undefined;
 
