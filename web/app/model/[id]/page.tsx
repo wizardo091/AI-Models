@@ -23,6 +23,14 @@ import { CustomButton } from "@/components/CustomButton";
 import { ITokenInfo, IModel } from "@/lib/interface";
 import { extractTokenData } from "@/lib/helper";
 
+type TokenDetail = {
+  Price: number;
+  MarketCap: number;
+  hrChg24: number;
+  TVL: number;
+  Volume: number;
+};
+
 export default function Home({ params }: { params: { id: string } }) {
   const { chain } = useAccount();
   const { writeContract } = useWriteContract();
@@ -41,6 +49,7 @@ export default function Home({ params }: { params: { id: string } }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isModelDataLoading, setIsModelDataLoading] = useState(false);
   const [holderCount, setHolderCount] = useState(0);
+  const [tokenDetail, setTokenDetail] = useState<TokenDetail>();
   const hasFetchedRef = useRef(false);
 
   const { data: tokenAddress, error: tokenAddressError } = useReadContract({
@@ -125,6 +134,8 @@ export default function Home({ params }: { params: { id: string } }) {
   ]);
 
   useEffect(() => {
+    if (!typedTokenInfo) return;
+
     const fetchData = async () => {
       if (!typedTokenInfo || hasFetchedRef.current) return;
 
@@ -154,6 +165,18 @@ export default function Home({ params }: { params: { id: string } }) {
     };
 
     fetchData();
+
+    setTokenDetail({
+      Price: Number(extractTokenData(typedTokenInfo, "price")) / 1e18,
+      MarketCap: Number(extractTokenData(typedTokenInfo, "marketCap")) / 1e18,
+      hrChg24:
+        ((Number(extractTokenData(typedTokenInfo, "price")) -
+          Number(extractTokenData(typedTokenInfo, "prevPrice"))) /
+          Number(extractTokenData(typedTokenInfo, "prevPrice"))) *
+        100,
+      TVL: Number(extractTokenData(typedTokenInfo, "liquidity")) / 1e18,
+      Volume: Number(extractTokenData(typedTokenInfo, "volume")) / 1e18,
+    });
   }, [typedTokenInfo]);
 
   useEffect(() => {
@@ -688,42 +711,38 @@ export default function Home({ params }: { params: { id: string } }) {
                     <div className="flex flex-col items-center">
                       <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                         <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                          Price
+                        </span>
+                      </div>
+                      <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
+                        ${tokenDetail?.Price.toFixed(5)}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center">
+                      <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                        <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                           MC
                         </span>
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
-                        $
-                        {extractTokenData(typedTokenInfo, "marketCap") &&
-                          (
-                            Number(
-                              extractTokenData(typedTokenInfo, "marketCap")
-                            ) / 1e18
-                          ).toFixed(2)}
+                        ${tokenDetail?.MarketCap.toFixed(2)}
                       </div>
                     </div>
+
                     <div className="flex flex-col items-center">
                       <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                         <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
                           24h Chg
                         </span>
                       </div>
-                      <div className="flex flex-row w-full font-bold justify-center text-[#6FCFB2] gap-2 font-Ubuntu text-sm md:text-base">
-                        {extractTokenData(typedTokenInfo, "price") &&
-                          (
-                            ((Number(
-                              extractTokenData(typedTokenInfo, "price")
-                            ) -
-                              Number(
-                                extractTokenData(typedTokenInfo, "prevPrice")
-                              )) /
-                              Number(
-                                extractTokenData(typedTokenInfo, "prevPrice")
-                              )) *
-                            100
-                          ).toFixed(2)}
-                        %
+                      <div
+                        className={`flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base ${tokenDetail && tokenDetail?.hrChg24 >= 0 ? "text-[#6FCFB2]" : "text-[#FF6B6B]"}`}
+                      >
+                        {tokenDetail?.hrChg24.toFixed(2)}%
                       </div>
                     </div>
+
                     <div className="flex flex-col items-center">
                       <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                         <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
@@ -731,15 +750,21 @@ export default function Home({ params }: { params: { id: string } }) {
                         </span>
                       </div>
                       <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
-                        $
-                        {extractTokenData(typedTokenInfo, "liquidity") &&
-                          (
-                            Number(
-                              extractTokenData(typedTokenInfo, "liquidity")
-                            ) / 1e18
-                          ).toFixed(2)}
+                        ${tokenDetail?.TVL.toFixed(2)}
                       </div>
                     </div>
+
+                    <div className="flex flex-col items-center">
+                      <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
+                        <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+                          Volume
+                        </span>
+                      </div>
+                      <div className="flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base">
+                        ${tokenDetail?.Volume.toFixed(2)}
+                      </div>
+                    </div>
+
                     <div className="flex flex-col items-center">
                       <div className="flex flex-row w-full items-end justify-center gap-2 font-bold text-Ubuntu text-lg md:text-xl">
                         <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
