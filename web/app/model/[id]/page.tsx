@@ -395,63 +395,69 @@ export default function Home({ params }: { params: { id: string } }) {
                 {/* Header Section */}
                 <div className="flex  flex-col md:flex-row items-center justify-between gap-4">
                   {/* Logo */}
-                  <div className="flex justify-center md:justify-start w-full md:w-auto">
+                  <div className="flex justify-center gap-[20px] md:justify-start w-full md:w-auto">
                     <img
                       src={getTokenData("image")}
-                      className="w-16 h-16 md:w-32 md:h-32 rounded-full"
+                      className="w-[128px] h-[128px] md:w-32 md:h-32 rounded-full"
                     />
-                  </div>
-
-                  {/* Title and Links */}
-                  <div className="flex flex-col items-center md:items-start w-full md:w-auto">
-                    <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                      {getTokenData("name")}
-                      <span className="text-[#FFFFFF50] text-lg md:text-xl">
-                        ${getTokenData("ticker")}
-                      </span>
-                    </div>
-                    <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
-                      {getTokenData("ticker")}
-                      <div className="flex flex-row gap-2">
-                        <img
-                          src="../web.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
-                        <img
-                          src="../x-icon-white.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
-                        <img
-                          src="../huggingface.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
+                    {/* Title and Links */}
+                    <div className="flex flex-col items-center justify-center  md:items-start w-full md:w-auto">
+                      <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                        {getTokenData("name")}
+                        <span className="text-[#FFFFFF50] text-lg md:text-xl">
+                          ${getTokenData("ticker")}
+                        </span>
+                      </div>
+                      <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
+                        {getTokenData("ticker")}
+                        <div className="flex flex-row gap-2">
+                          <img
+                            src="../web.svg"
+                            alt="Copy"
+                            className="w-4 h-4 md:w-5 md:h-5"
+                          />
+                          <img
+                            src="../x-icon-white.svg"
+                            alt="Copy"
+                            className="w-4 h-4 md:w-5 md:h-5"
+                          />
+                          <img
+                            src="../huggingface.svg"
+                            alt="Copy"
+                            className="w-4 h-4 md:w-5 md:h-5"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Market Cap and Created Date */}
-                  <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                    <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                      <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                        Market Cap
-                      </span>
+                  <div className="flex flex-row gap-4 items-center md:items-end w-full md:w-auto">
+                    {/* Market Cap and Created Date */}
+                    <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                      <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                        <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
+                          Market Cap
+                        </span>
+                      </div>
+                      <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
+                        120.31m
+                      </div>
                     </div>
-                    <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                      120.31m
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                    <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                      <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                        Created
-                      </span>
-                    </div>
-                    <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                      3 months ago
+                    <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                      <div>
+                        <span className="font-Ubuntu font-bold text-[30px]">
+                          $0.00046{" "}
+                        </span>
+                      </div>
+                      {/* price */}
+                      <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                        <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
+                          Created
+                        </span>
+                      </div>
+                      <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
+                        3 months ago
+                      </div>
                     </div>
                   </div>
                 </div>
