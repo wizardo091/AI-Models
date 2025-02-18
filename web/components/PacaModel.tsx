@@ -24,7 +24,7 @@ export default function PacaModel() {
 
       {/* Main Content */}
       <main
-        className="flex flex-col w-full h-full items-start mx-auto gap-4 lg:gap-5 mt-16 lg:mt-28 px-4 md:px-6 lg:px-0"
+        className="flex flex-col w-full h-full items-start mx-auto gap-4 lg:gap-5 mt-20 lg:mt-40 px-4 md:px-6 lg:px-0"
         style={{ zIndex: 1 }}
       >
         {/* Button Group */}
