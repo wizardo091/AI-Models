@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import BuyTokenPopup from "./BuyTokenPopup";
+import { IModel } from "@/lib/interface";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -68,13 +69,11 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         return;
       }
 
-      const data = await response.json();
-      if (data.models.length > 0) {
-        setFormData((prev) => ({
-          ...prev,
-          profilePhoto: data.models[0].authorData.avatarUrl,
-        }));
-      }
+      const data = (await response.json()).model as IModel;
+      setFormData((prev) => ({
+        ...prev,
+        profilePhoto: data.authorData.avatarUrl,
+      }));
     } catch (error) {
       console.error("Error fetching model data:", error);
     }

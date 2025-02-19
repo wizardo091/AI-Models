@@ -13,12 +13,9 @@ interface HowWorksPopupProps {
   isOpen: boolean;
   onClose: () => void;
   modelData: {
-    profilePhoto: string;
     modelName: string;
     ticker: string;
-    modelType: string;
     huggingFaceLink: string;
-    description: string;
   };
 }
 
@@ -28,7 +25,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   modelData,
 }) => {
   const account = useAccount();
-  const { data: hash, writeContract } = useWriteContract();
+  const { writeContract } = useWriteContract();
 
   const popupRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
@@ -119,9 +116,6 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       args: [
         modelData.modelName,
         modelData.ticker,
-        [0, 1, 2],
-        modelData.description,
-        modelData.profilePhoto,
         ["twitter", "telegram", "youtube", modelData.huggingFaceLink],
         parseEther(formData.paca.toString()),
       ],
