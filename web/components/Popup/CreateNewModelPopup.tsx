@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import BuyTokenPopup from "./BuyTokenPopup";
 import { IModel } from "@/lib/interface";
+import SecondaryButton from "../SecondaryButton";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -16,6 +17,8 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
   onClose,
 }) => {
   const [isBuyTokenOpen, setIsBuyTokenOpen] = useState(false);
+  const [isTickerOpen, setIsTickerOpen] = useState(false);
+  const [openHuggingFaceDetails, setOpenHuggingFaceDetails] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState({
@@ -36,6 +39,25 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     description: "",
   });
 
+  function clearErrors() {
+    setIsTickerOpen(false);
+    setFormData({
+      profilePhoto: "",
+      modelName: "",
+      ticker: "",
+      modelType: "",
+      huggingFaceLink: "",
+      description: "",
+    });
+    setErrors({
+      profilePhoto: "",
+      modelName: "",
+      ticker: "",
+      modelType: "",
+      huggingFaceLink: "",
+      description: "",
+    });
+  }
   const handleInputChange = (name: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -51,10 +73,17 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     // If input is the Hugging Face profile link, fetch model data
     if (name === "huggingFaceLink" && value.includes("huggingface.co")) {
       fetchModelData(value);
+    } else if (name === "huggingFaceLink") {
+      setErrors((prev) => ({
+        ...prev,
+        huggingFaceLink: "Please enter valid hugging face link",
+      }));
+      setOpenHuggingFaceDetails(false);
     }
   };
 
   const fetchModelData = async (huggingFaceLink: string) => {
+    setOpenHuggingFaceDetails(false);
     const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
     if (!match || match.length < 2) return;
 
@@ -75,6 +104,10 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         profilePhoto: data.authorData.avatarUrl,
       }));
     } catch (error) {
+      setErrors((prev) => ({
+        ...prev,
+        huggingFaceLink: "Please enter valid hugging face link",
+      }));
       console.error("Error fetching model data:", error);
     }
   };
@@ -99,10 +132,10 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
       newErrors.modelName = "Model name is required";
       isValid = false;
     }
-    if (!formData.ticker) {
-      newErrors.ticker = "Ticker is required";
-      isValid = false;
-    }
+    // if (!formData.ticker) {
+    //   newErrors.ticker = "Ticker is required";
+    //   isValid = false;
+    // }
     if (!formData.modelType) {
       newErrors.modelType = "Model type is required";
       isValid = false;
@@ -119,9 +152,35 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     setErrors(newErrors);
     return isValid;
   };
+  const validateTicker = () => {
+    const newErrors = {
+      profilePhoto: "",
+      modelName: "",
+      ticker: "",
+      modelType: "",
+      huggingFaceLink: "",
+      description: "",
+    };
+
+    let isValid = true;
+
+    if (!formData.ticker) {
+      newErrors.ticker = "Ticker is required";
+      isValid = false;
+    }
+
+    setErrors(newErrors);
+    return isValid;
+  };
 
   const handleSubmit = () => {
     if (validateForm()) {
+      // console.log(formData);
+      setIsTickerOpen(true);
+    }
+  };
+  const handleTickerSubmit = () => {
+    if (validateTicker()) {
       console.log(formData);
       setIsBuyTokenOpen(true);
     }
@@ -133,6 +192,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         popupRef.current &&
         !popupRef.current.contains(event.target as Node)
       ) {
+        clearErrors();
         onClose();
       }
     };
@@ -157,7 +217,10 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         <div className="flex items-center justify-between gap-2 border-opacity-20 p-2 md:p-4 border-b border-[#FFF] text-[21px] font-bold font-Ubuntu">
           Create New AI Model Token
           <button
-            onClick={onClose}
+            onClick={() => {
+              clearErrors();
+              onClose();
+            }}
             className="text-white hover:text-gray-300"
             aria-label="Close"
           >
@@ -179,10 +242,30 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         </div>
 
         <div className="flex flex-col  p-3 md:p-6">
-          <div className="p-3 md:p-4 flex justify-between  items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
-            <div className="p-3 md:p-4 flex justify-between w-full items-center flex-row overflow-y-auto">
+          <div className="p-3 md:p-4 lg:p-0 flex justify-between  items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
+            <div className="p-3 md:p-4 lg:p-0 mb-5 flex justify-between w-full items-center flex-row overflow-y-auto">
               <div className="flex flex-row gap-2">
-                <PrimaryButton name="Model Details" />
+                {!isTickerOpen && (
+                  <div className="flex flex-row items-center gap-3">
+                    <PrimaryButton
+                      name="Model Details"
+                      onClick={() => setIsTickerOpen(false)}
+                    />
+                    <SecondaryButton name="Ticker" buttonDisabled={false} />
+                  </div>
+                )}
+                {isTickerOpen && (
+                  <div className="flex flex-row items-center gap-3">
+                    <SecondaryButton
+                      name="Model Details"
+                      onClick={() => setIsTickerOpen(false)}
+                    />
+                    <PrimaryButton
+                      name="Ticker"
+                      onClick={() => setIsTickerOpen(true)}
+                    />
+                  </div>
+                )}
               </div>
               <div className="flex flex-row gap-2">
                 Base Network
@@ -190,93 +273,148 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
               </div>
             </div>
           </div>
-          <div className="flex flex-col min-h-[40vh] gap-4 w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
+          {isTickerOpen && (
             <div>
-              <div>AI Model Profile Photo *</div>
-              {formData.profilePhoto && (
-                <img
-                  src={formData.profilePhoto}
-                  alt="Model Avatar"
-                  className="w-20 h-20 rounded-full border border-white"
-                />
-              )}
-              {errors.profilePhoto && (
-                <div className="text-red-500">{errors.profilePhoto}</div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div>AI Model Name *</div>
+              <div className="mb-10">
+                <div className="flex flex-row justify-center items-center ">
+                  Token Ticker *
+                </div>
                 <Input
-                  placeholder="Enter model name"
-                  onChange={(e) =>
-                    handleInputChange("modelName", e.target.value)
-                  }
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-                />
-                {errors.modelName && (
-                  <div className="text-red-500">{errors.modelName}</div>
-                )}
-              </div>
-              <div>
-                <div>Ticker *</div>
-                <Input
-                  placeholder="Enter ticker symbol"
+                  placeholder="$DEEP"
                   onChange={(e) => handleInputChange("ticker", e.target.value)}
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
                 />
                 {errors.ticker && (
                   <div className="text-red-500">{errors.ticker}</div>
                 )}
               </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div>AI Model Type *</div>
-                <Input
-                  placeholder="Enter model type"
-                  onChange={(e) =>
-                    handleInputChange("modelType", e.target.value)
-                  }
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+              <p className="items-center text-center">
+                Disclaimer: Avoid using third-party token lockers during the
+                bonding stage, as it may lead to token loss. Instead, send
+                tokens to Virtuals wallet
+                0xdAd686299FB562f89e55DA05F1D96FaBEb2A2E32 for a secure,
+                immediate 6-month lock.
+              </p>
+              <div className="grid mt-10">
+                <PrimaryButton
+                  name="Create AI Model Token"
+                  onClick={handleTickerSubmit}
                 />
-                {errors.modelType && (
-                  <div className="text-red-500">{errors.modelType}</div>
-                )}
               </div>
-              <div>
-                <div>Hugging Face Profile Link *</div>
+            </div>
+          )}
+          {!isTickerOpen && (
+            <div>
+              <div className="mb-10">
+                <div className="flex flex-row justify-center items-center ">
+                  Hugging Face Profile Link *
+                </div>
                 <Input
                   placeholder="Enter Hugging Face profile URL"
                   onChange={(e) =>
                     handleInputChange("huggingFaceLink", e.target.value)
                   }
-                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
+                  value={formData.huggingFaceLink}
+                  className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
                 />
                 {errors.huggingFaceLink && (
                   <div className="text-red-500">{errors.huggingFaceLink}</div>
                 )}
               </div>
-            </div>
+              {openHuggingFaceDetails && (
+                <div>
+                  <div className="flex flex-row justify-center items-center ">
+                    Hugging Face Details
+                  </div>
+                  <div className="flex flex-col min-h-[40vh] gap-4 w-full p-4 md:p-6 mb-10 justify-center bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px]">
+                    <div className="flex flex-row justify-center gap-3 items-center">
+                      {formData.profilePhoto && (
+                        <img
+                          src={formData.profilePhoto}
+                          alt="Model Avatar"
+                          className="w-20 h-20 rounded-full border border-white"
+                        />
+                      )}
+                      <div className="text-[35px] font-bold">
+                        {formData.modelName}
+                      </div>
+                      {errors.profilePhoto && (
+                        <div className="text-red-500">
+                          {errors.profilePhoto}
+                        </div>
+                      )}
+                    </div>
 
-            <div>
-              <div>AI Model Description *</div>
-              <textarea
-                placeholder="Enter model description"
-                onChange={(e) =>
-                  handleInputChange("description", e.target.value)
-                }
-                className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF]"
-              />
-              {errors.description && (
-                <div className="text-red-500">{errors.description}</div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div>AI Model Name *</div>
+                        {formData.modelName && (
+                          <Input
+                            placeholder="Enter model name"
+                            // onChange={(e) =>
+                            //   handleInputChange("modelName", e.target.value)
+                            // }
+                            contentEditable={false}
+                            value={formData.modelName}
+                            className="bg-[#0B0B0B] cursor-not-allowed border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+                          />
+                        )}
+                        {errors.modelName && (
+                          <div className="text-red-500">{errors.modelName}</div>
+                        )}
+                      </div>
+                      <div>
+                        <div>AI Model Type *</div>
+                        {formData.modelType && (
+                          <Input
+                            placeholder="Enter model type"
+                            // onChange={(e) =>
+                            //   handleInputChange("modelType", e.target.value)
+                            // }
+                            value={formData.modelType}
+                            contentEditable={false}
+                            className="bg-[#0B0B0B] cursor-not-allowed border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+                          />
+                        )}
+                        {errors.modelType && (
+                          <div className="text-red-500">{errors.modelType}</div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div>AI Model Description *</div>
+                      <textarea
+                        placeholder="Enter model description"
+                        onChange={(e) =>
+                          handleInputChange("description", e.target.value)
+                        }
+                        value={formData.description}
+                        className="min-h-[120px] w-full bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+                      />
+                      {errors.description && (
+                        <div className="text-red-500">{errors.description}</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               )}
+              <div className=" w-full flex gap-2 items-center justify-center">
+                <div className="w-1/2">
+                  <SecondaryButton
+                    name="Discard"
+                    onClick={() => {
+                      clearErrors();
+                      onClose();
+                    }}
+                  />
+                </div>
+                <div className="w-1/2 grid">
+                  <PrimaryButton name="Continue" onClick={handleSubmit} />
+                </div>
+              </div>
             </div>
-          </div>
-
-          <PrimaryButton name="Create AI Model Token" onClick={handleSubmit} />
+          )}
           <BuyTokenPopup
             isOpen={isBuyTokenOpen}
             onClose={() => setIsBuyTokenOpen(false)}
