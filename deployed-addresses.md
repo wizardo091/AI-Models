@@ -18,5 +18,5 @@
   FFactory proxy deployed to: 0x010bD849A3EA16eAdCd1aBf7289a4416cA25067e
   FRouter implementation deployed to: 0x40a1D433aC0F7B0Ee42112FD1aED5E1cA57F891e
   FRouter proxy deployed to: 0x72013F56cE23cA0A33F7E855994580E290EC7088
-  Bonding implementation deployed to: 0x66681C4cdd82a03df3Eef063a06866e2Bf0fe250
+  Bonding implementation deployed to: 0x6844C2a93108611AeAB293EAa8FAbd0E4a2ad227
   Bonding proxy deployed to: 0x9Bc047c25217a384E2DCA33B9036754b78e94E7C

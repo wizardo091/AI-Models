@@ -85,8 +85,9 @@ contract Bonding is
     mapping(address => Token) public tokenInfo;
     address[] public tokenInfos;
 
-    mapping(bytes32 => bool) public isTickerUsed;
-    mapping(bytes32 => bool) public isUrlUsed;
+    mapping(bytes32 => bool) private isTickerUsed;
+    mapping(bytes32 => bool) private isUrlUsed;
+    mapping(bytes32 => string) private urlToTicker;
 
     event Launched(address indexed token, address indexed pair, uint);
     event Deployed(address indexed token, uint256 amount0, uint256 amount1);
@@ -209,6 +210,7 @@ contract Bonding is
         );
         isTickerUsed[tickerHash] = true;
         isUrlUsed[urlHash] = true;
+        urlToTicker[urlHash] = _ticker;
         uint256 initialPurchase = (purchaseAmount - fee);
         IERC20(assetToken).safeTransferFrom(msg.sender, _feeTo, fee);
         IERC20(assetToken).safeTransferFrom(
@@ -487,5 +489,20 @@ contract Bonding is
                 agentToken.transferFrom(pairAddress, acc, balance);
             }
         }
+    }
+
+    function checkIfTickerIsUsed(string memory ticker) public view returns (bool) {
+        bytes32 tickerHash = keccak256(abi.encode(ticker));
+        return isTickerUsed[tickerHash];
+    }
+
+    function checkIfUrlIsUsed(string memory url) public view returns (bool) {
+        bytes32 urlHash = keccak256(abi.encode(url));
+        return isUrlUsed[urlHash];
+    }
+
+    function getTickerFromUrl(string memory url) public view returns (string memory) {
+        bytes32 urlHash = keccak256(abi.encode(url));
+        return urlToTicker[urlHash];
     }
 }
