@@ -369,11 +369,12 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                         {formData.modelName && (
                           <Input
                             placeholder="Enter model name"
-                            onChange={(e) =>
-                              handleInputChange("modelName", e.target.value)
-                            }
+                            // onChange={(e) =>
+                            //   handleInputChange("modelName", e.target.value)
+                            // }
+                            contentEditable={false}
                             value={formData.modelName}
-                            className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+                            className="bg-[#0B0B0B] cursor-not-allowed border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
                           />
                         )}
                         {errors.modelName && (
@@ -385,11 +386,12 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                         {formData.modelType && (
                           <Input
                             placeholder="Enter model type"
-                            onChange={(e) =>
-                              handleInputChange("modelType", e.target.value)
-                            }
+                            // onChange={(e) =>
+                            //   handleInputChange("modelType", e.target.value)
+                            // }
                             value={formData.modelType}
-                            className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
+                            contentEditable={false}
+                            className="bg-[#0B0B0B] cursor-not-allowed border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
                           />
                         )}
                         {errors.modelType && (
