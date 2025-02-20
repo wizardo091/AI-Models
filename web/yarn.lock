@@ -655,6 +655,18 @@
   resolved "https://registry.npmjs.org/@hookform/resolvers/-/resolvers-3.10.0.tgz"
   integrity sha512-79Dv+3mDF7i+2ajj7SkypSKHhl1cbln1OGavqrsF7p6mbUv11xpqpacPsGDCTRvCSjEEIez2ef1NveSVL3b0Ag==
 
+"@huggingface/hub@^1.0.1":
+  version "1.0.1"
+  resolved "https://registry.npmjs.org/@huggingface/hub/-/hub-1.0.1.tgz"
+  integrity sha512-wogGVETaNUV/wYBkny0uQD48L0rK9cttVtbaA1Rw/pGCuSYoZ8YlvTV6zymsGJfXaxQU8zup0aOR2XLIf6HVfg==
+  dependencies:
+    "@huggingface/tasks" "^0.15.9"
+
+"@huggingface/tasks@^0.15.9":
+  version "0.15.9"
+  resolved "https://registry.npmjs.org/@huggingface/tasks/-/tasks-0.15.9.tgz"
+  integrity sha512-cbnZcpMHKdhURWIplVP4obHxAZcxjyRm0zI7peTPksZN4CtIOMmJC4ZqGEymo0lk+0VNkXD7ULwFJ3JjT/VpkQ==
+
 "@humanwhocodes/config-array@^0.13.0":
   version "0.13.0"
   resolved "https://registry.npmjs.org/@humanwhocodes/config-array/-/config-array-0.13.0.tgz"
