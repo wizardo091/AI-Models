@@ -2,21 +2,21 @@
   Deployer: 0x61bD6bDd535AfEd1e31AE72e75CfF202a895628f
   Treasury: 0x61bD6bDd535AfEd1e31AE72e75CfF202a895628f
   TBA Registry: 0x000000006551c19487814612e58FE06813775758
-  TestPacaToken deployed to: 0x374e76F90de7E9025a94F81075CfeeBb6b466a71
-  AgentNftV2 implementation deployed to: 0x4d6874ffD4709D943332C2E75EA6FBDb8fD15A67
-  AgentNftV2 proxy deployed to: 0x6c0dde8AF4D8FaDb94F075bD057b0E28b2910225
-  ContributionNft implementation deployed to: 0x0958c63cB2554139371C642E7A25cD35897ef8C0
-  ContributionNft proxy deployed to: 0x956114B5661832466131572C75a3df2Ec359dbCD
-  ServiceNft implementation deployed to: 0x5676c76f4d2Ffde3fc406EfbC68763e0F7B449A4
-  ServiceNft proxy deployed to: 0xda3943467a86DE72D8dAF9D0e299C4b5c0db8904
-  AgentToken deployed to: 0xf7deDa01bC4157d054A40660d3b9764F1c82bAaD
-  AgentDAO deployed to: 0x813d0A007C4234c994C8AAe6B1253F26eC6550fb
-  AgentVeToken deployed to: 0xcb6DC120d6FD296196a4E05431c5f91852815365
-  AgentFactoryV3 implementation deployed to: 0xD3a5759C0Bd80f83DE220977Ef0aaF8c9aE94362
-  AgentFactoryV3 proxy deployed to: 0xa93A446b81C2979Ff823CF07858b228DebedbD68
-  FFactory implementation deployed to: 0x62bc2694cB7DAd2027aCE886638d9Bc990b2bB62
-  FFactory proxy deployed to: 0x010bD849A3EA16eAdCd1aBf7289a4416cA25067e
-  FRouter implementation deployed to: 0x40a1D433aC0F7B0Ee42112FD1aED5E1cA57F891e
-  FRouter proxy deployed to: 0x72013F56cE23cA0A33F7E855994580E290EC7088
-  Bonding implementation deployed to: 0x6844C2a93108611AeAB293EAa8FAbd0E4a2ad227
-  Bonding proxy deployed to: 0x9Bc047c25217a384E2DCA33B9036754b78e94E7C
+  TestPacaToken deployed to: 0x8fAD3Ac01D9885e9B885b172b4A18D198811efde 
+  AgentNftV2 implementation deployed to: 0xe773353d85EaBf2256D845AD5eC44b09AC704aF6 
+  AgentNftV2 proxy deployed to: 0x12D56f5249B5a00a4245D8D82D9f0d5e8274f713
+  ContributionNft implementation deployed to: 0x755D5798DCF702852B46f7D0e41Fc0Ce2a46E33e 
+  ContributionNft proxy deployed to: 0xc41fC8AB8480D9A37816069854de638a517077F0
+  ServiceNft implementation deployed to: 0x2237A7b28b05C3D417b4af299a05984B4E98f0f4 
+  ServiceNft proxy deployed to: 0xA6b82050A2c7a0A004331a7E6A5aAb730fE64aCD
+  AgentToken deployed to: 0x584B5B5388404f21E917A8F3F35EE483C8dfdC7d 
+  AgentDAO deployed to: 0xDC611840500C2579637242cf013F1F08c5F37c2d 
+  AgentVeToken deployed to: 0x5f31bfd7565dfaccaa0706c16b4edc77b4d81a72
+  AgentFactoryV3 implementation deployed to: 0x29033EE7862Df4C0d84f174cd012A42f9680bBcd 
+  AgentFactoryV3 proxy deployed to: 0x861b2E24Ffe96381C65A7ACC45686b707ef85564
+  FFactory implementation deployed to: 0x6BDb7861371009776AA9B3DbDC812D5a4cfF9c42 
+  FFactory proxy deployed to: 0x49Cbad9953767aeF8239aAd7836382eE162A6740
+  FRouter implementation deployed to: 0x469ea079634F594D7B4f827a56969b52F5D44D8D 
+  FRouter proxy deployed to: 0x6aA0e6429433bEd65CA4df51e384dF9565af03B1
+  Bonding implementation deployed to: 0xCDb282F156896a0F36379b57Bb2E51c29bea294d 
+  Bonding proxy deployed to: 0x98A27F70e867d77ad8647528Cb6dD3e17C465441

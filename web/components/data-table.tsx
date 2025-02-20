@@ -32,7 +32,7 @@ import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 import { config } from "@/app/client-layout";
 import { ITokenInfo } from "@/lib/interface";
-import { extractTokenData } from "@/lib/helper";
+import { extractTokenData, fetchModelData } from "@/lib/helper";
 
 type Item = {
   Token: string;
@@ -183,6 +183,9 @@ export function DataTable() {
       }
 
       const holderCount = (await response.json()).holderCount;
+      const modelData = await fetchModelData(
+        extractTokenData(tokenInfo, "website") as string
+      );
 
       tokens.push({
         Token: extractTokenData(tokenInfo, "name") as string,
@@ -199,7 +202,7 @@ export function DataTable() {
                 100
               ).toFixed(2)}%`
             : "N/A",
-        imgurl: extractTokenData(tokenInfo, "image") as string,
+        imgurl: modelData.authorData.avatarUrl,
         TVL: extractTokenData(tokenInfo, "liquidity")
           ? `$${(Number(extractTokenData(tokenInfo, "liquidity")) / 1e18).toFixed(2)}`
           : "$0",
