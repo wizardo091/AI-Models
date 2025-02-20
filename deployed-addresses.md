@@ -9,8 +9,8 @@
   ContributionNft proxy deployed to: 0x956114B5661832466131572C75a3df2Ec359dbCD
   ServiceNft implementation deployed to: 0x5676c76f4d2Ffde3fc406EfbC68763e0F7B449A4
   ServiceNft proxy deployed to: 0xda3943467a86DE72D8dAF9D0e299C4b5c0db8904
-  AgentToken deployed to: 0xf7deDa01bC4157d054A40660d3b9764F1c82bAaD
-  AgentDAO deployed to: 0x813d0A007C4234c994C8AAe6B1253F26eC6550fb
+  AgentToken deployed to: 0x584B5B5388404f21E917A8F3F35EE483C8dfdC7d 
+  AgentDAO deployed to: 0xDC611840500C2579637242cf013F1F08c5F37c2d 
   AgentVeToken deployed to: 0xcb6DC120d6FD296196a4E05431c5f91852815365
   AgentFactoryV3 implementation deployed to: 0x29033EE7862Df4C0d84f174cd012A42f9680bBcd 
   AgentFactoryV3 proxy deployed to: 0x861b2E24Ffe96381C65A7ACC45686b707ef85564
