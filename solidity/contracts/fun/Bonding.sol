@@ -217,7 +217,12 @@ contract Bonding is
             initialPurchase
         );
 
-        FERC20 token = new FERC20(string.concat("fun ", _name), _ticker, initialSupply, maxTx);
+        FERC20 token = new FERC20(
+            _name,
+            _ticker,
+            initialSupply,
+            maxTx
+        );
         uint256 supply = token.totalSupply();
 
         address _pair = factory.createPair(address(token), assetToken);
@@ -232,7 +237,7 @@ contract Bonding is
 
         Data memory _data = Data({
             token: address(token),
-            name: string.concat("fun ", _name),
+            name: string.concat("model ", _name),
             _name: _name,
             ticker: _ticker,
             supply: supply,
@@ -256,7 +261,7 @@ contract Bonding is
             twitter: "",
             telegram: "",
             youtube: "",
-            website: "",
+            website: urls[3], // hugging face link
             trading: true, // Can only be traded once creator made initial purchase
             tradingOnUniswap: false
         });
