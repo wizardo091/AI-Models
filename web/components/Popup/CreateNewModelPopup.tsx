@@ -6,9 +6,6 @@ import PrimaryButton from "../PrimaryButton";
 import BuyTokenPopup from "./BuyTokenPopup";
 import SecondaryButton from "../SecondaryButton";
 
-import { IModel } from "@/lib/interface";
-import { fetchModelData } from "@/lib/helper";
-
 interface HowWorksPopupProps {
   isOpen: boolean;
   onClose: () => void;
