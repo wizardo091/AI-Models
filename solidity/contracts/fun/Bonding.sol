@@ -192,11 +192,11 @@ contract Bonding is
     function launch(
         string memory _name,
         string memory _ticker,
-        string memory urls,
+        string memory url, // hugging face link
         uint256 purchaseAmount
     ) public nonReentrant returns (address, address, uint) {
         bytes32 tickerHash = keccak256(abi.encode(_ticker));
-        bytes32 urlHash = keccak256(abi.encode(urls));
+        bytes32 urlHash = keccak256(abi.encode(url));
         require(!isTickerUsed[tickerHash], "Ticker is already used");
         require(!isUrlUsed[urlHash], "URL is already used");
         require(
@@ -219,12 +219,7 @@ contract Bonding is
             initialPurchase
         );
 
-        FERC20 token = new FERC20(
-            _name,
-            _ticker,
-            initialSupply,
-            maxTx
-        );
+        FERC20 token = new FERC20(_name, _ticker, initialSupply, maxTx);
         uint256 supply = token.totalSupply();
 
         address _pair = factory.createPair(address(token), assetToken);
@@ -263,7 +258,7 @@ contract Bonding is
             twitter: "",
             telegram: "",
             youtube: "",
-            website: urls[3], // hugging face link
+            website: url, // hugging face link
             trading: true, // Can only be traded once creator made initial purchase
             tradingOnUniswap: false
         });
