@@ -14,8 +14,8 @@
   AgentVeToken deployed to: 0xcb6DC120d6FD296196a4E05431c5f91852815365
   AgentFactoryV3 implementation deployed to: 0xD3a5759C0Bd80f83DE220977Ef0aaF8c9aE94362
   AgentFactoryV3 proxy deployed to: 0xa93A446b81C2979Ff823CF07858b228DebedbD68
-  FFactory implementation deployed to: 0x62bc2694cB7DAd2027aCE886638d9Bc990b2bB62
-  FFactory proxy deployed to: 0x010bD849A3EA16eAdCd1aBf7289a4416cA25067e
+  FFactory implementation deployed to: 0x6BDb7861371009776AA9B3DbDC812D5a4cfF9c42 
+  FFactory proxy deployed to: 0x49Cbad9953767aeF8239aAd7836382eE162A6740
   FRouter implementation deployed to: 0x469ea079634F594D7B4f827a56969b52F5D44D8D 
   FRouter proxy deployed to: 0x6aA0e6429433bEd65CA4df51e384dF9565af03B1
   Bonding implementation deployed to: 0xCDb282F156896a0F36379b57Bb2E51c29bea294d 
