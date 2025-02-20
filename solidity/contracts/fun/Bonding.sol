@@ -218,7 +218,7 @@ contract Bonding is
         );
 
         FERC20 token = new FERC20(
-            string.concat("fun ", _name),
+            _name,
             _ticker,
             initialSupply,
             maxTx
@@ -237,7 +237,7 @@ contract Bonding is
 
         Data memory _data = Data({
             token: address(token),
-            name: string.concat("fun ", _name),
+            name: string.concat("model ", _name),
             _name: _name,
             ticker: _ticker,
             supply: supply,
