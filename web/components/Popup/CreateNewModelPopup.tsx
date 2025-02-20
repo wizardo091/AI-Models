@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import BuyTokenPopup from "./BuyTokenPopup";
-import { IModel } from "@/lib/interface";
 import SecondaryButton from "../SecondaryButton";
 
 interface HowWorksPopupProps {
@@ -98,11 +97,30 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         return;
       }
 
-      const data = (await response.json()).model as IModel;
-      setFormData((prev) => ({
-        ...prev,
-        profilePhoto: data.authorData.avatarUrl,
-      }));
+      const data = await response.json();
+      if (data.model) {
+        console.log(data.model);
+        setFormData((prev) => ({
+          ...prev,
+          profilePhoto: data.model.authorData.avatarUrl,
+        }));
+        let ModelName = data.model.id.split("/")[1];
+
+        setFormData((prev) => ({
+          ...prev,
+          modelName: ModelName,
+        }));
+        setFormData((prev) => ({
+          ...prev,
+          modelType: data.model.pipeline_tag,
+        }));
+        setOpenHuggingFaceDetails(true);
+      } else {
+        setErrors((prev) => ({
+          ...prev,
+          huggingFaceLink: "Please enter valid hugging face link",
+        }));
+      }
     } catch (error) {
       setErrors((prev) => ({
         ...prev,
