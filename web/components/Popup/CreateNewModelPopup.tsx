@@ -72,16 +72,17 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     // If input is the Hugging Face profile link, fetch model data
     if (name === "huggingFaceLink" && value.includes("huggingface.co")) {
       fetchModelData(value);
-      setOpenHuggingFaceDetails(true);
     } else if (name === "huggingFaceLink") {
       setErrors((prev) => ({
         ...prev,
         huggingFaceLink: "Please enter valid hugging face link",
       }));
+      setOpenHuggingFaceDetails(false);
     }
   };
 
   const fetchModelData = async (huggingFaceLink: string) => {
+    setOpenHuggingFaceDetails(false);
     const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
     if (!match || match.length < 2) return;
 
@@ -113,8 +114,18 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
           ...prev,
           modelType: data.model.pipeline_tag,
         }));
+        setOpenHuggingFaceDetails(true);
+      } else {
+        setErrors((prev) => ({
+          ...prev,
+          huggingFaceLink: "Please enter valid hugging face link",
+        }));
       }
     } catch (error) {
+      setErrors((prev) => ({
+        ...prev,
+        huggingFaceLink: "Please enter valid hugging face link",
+      }));
       console.error("Error fetching model data:", error);
     }
   };
