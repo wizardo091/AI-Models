@@ -1,4 +1,4 @@
-import { ITokenInfo } from "./interface";
+import { ITokenInfo, IModel } from "./interface";
 
 // Helper function to extract token data
 export const extractTokenData = (
@@ -40,4 +40,35 @@ export const extractTokenData = (
     }
   }
   return undefined;
+};
+
+export const fetchModelData = async (
+  website: string // Hugging Face model link (e.g., https://huggingface.co/deepseek-ai/DeepSeek-R1)
+): Promise<IModel> => {
+  if (!website?.includes("huggingface.co")) {
+    throw new Error("Invalid Hugging Face model URL");
+  }
+
+  const modelId = website.split("huggingface.co/")[1];
+  if (!modelId) {
+    throw new Error("Failed to extract model ID from URL");
+  }
+
+  console.log("Fetching model data for:", modelId);
+
+  try {
+    const response = await fetch(
+      `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
+    );
+    if (!response.ok) {
+      throw new Error(`Failed to fetch model data: ${response.statusText}`);
+    }
+
+    const { model } = await response.json();
+    console.log("Model data fetched successfully:", model);
+    return model;
+  } catch (error) {
+    console.error("Error fetching model data:", error);
+    throw error;
+  }
 };
