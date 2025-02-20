@@ -5,8 +5,8 @@
   TestPacaToken deployed to: 0x374e76F90de7E9025a94F81075CfeeBb6b466a71
   AgentNftV2 implementation deployed to: 0x4d6874ffD4709D943332C2E75EA6FBDb8fD15A67
   AgentNftV2 proxy deployed to: 0x6c0dde8AF4D8FaDb94F075bD057b0E28b2910225
-  ContributionNft implementation deployed to: 0x0958c63cB2554139371C642E7A25cD35897ef8C0
-  ContributionNft proxy deployed to: 0x956114B5661832466131572C75a3df2Ec359dbCD
+  ContributionNft implementation deployed to: 0x755D5798DCF702852B46f7D0e41Fc0Ce2a46E33e 
+  ContributionNft proxy deployed to: 0xc41fC8AB8480D9A37816069854de638a517077F0
   ServiceNft implementation deployed to: 0x2237A7b28b05C3D417b4af299a05984B4E98f0f4 
   ServiceNft proxy deployed to: 0xA6b82050A2c7a0A004331a7E6A5aAb730fE64aCD
   AgentToken deployed to: 0x584B5B5388404f21E917A8F3F35EE483C8dfdC7d 
