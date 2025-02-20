@@ -116,7 +116,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       args: [
         modelData.modelName,
         modelData.ticker,
-        ["twitter", "telegram", "youtube", modelData.huggingFaceLink],
+        modelData.huggingFaceLink,
         parseEther(formData.paca.toString()),
       ],
     });
