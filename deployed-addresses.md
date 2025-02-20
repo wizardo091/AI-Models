@@ -3,8 +3,8 @@
   Treasury: 0x61bD6bDd535AfEd1e31AE72e75CfF202a895628f
   TBA Registry: 0x000000006551c19487814612e58FE06813775758
   TestPacaToken deployed to: 0x374e76F90de7E9025a94F81075CfeeBb6b466a71
-  AgentNftV2 implementation deployed to: 0x4d6874ffD4709D943332C2E75EA6FBDb8fD15A67
-  AgentNftV2 proxy deployed to: 0x6c0dde8AF4D8FaDb94F075bD057b0E28b2910225
+  AgentNftV2 implementation deployed to: 0xe773353d85EaBf2256D845AD5eC44b09AC704aF6 
+  AgentNftV2 proxy deployed to: 0x12D56f5249B5a00a4245D8D82D9f0d5e8274f713
   ContributionNft implementation deployed to: 0x755D5798DCF702852B46f7D0e41Fc0Ce2a46E33e 
   ContributionNft proxy deployed to: 0xc41fC8AB8480D9A37816069854de638a517077F0
   ServiceNft implementation deployed to: 0x2237A7b28b05C3D417b4af299a05984B4E98f0f4 
