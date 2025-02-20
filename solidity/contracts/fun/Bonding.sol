@@ -191,7 +191,7 @@ contract Bonding is
     function launch(
         string memory _name,
         string memory _ticker,
-        string memory urls,
+        string[4] memory urls,
         uint256 purchaseAmount
     ) public nonReentrant returns (address, address, uint) {
         bytes32 tickerHash = keccak256(abi.encode(_ticker));
@@ -217,12 +217,7 @@ contract Bonding is
             initialPurchase
         );
 
-        FERC20 token = new FERC20(
-            _name,
-            _ticker,
-            initialSupply,
-            maxTx
-        );
+        FERC20 token = new FERC20(_name, _ticker, initialSupply, maxTx);
         uint256 supply = token.totalSupply();
 
         address _pair = factory.createPair(address(token), assetToken);
