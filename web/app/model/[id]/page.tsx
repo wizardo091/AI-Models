@@ -21,7 +21,7 @@ import { Abi, type Address, parseEther, zeroAddress } from "viem";
 
 import { CustomButton } from "@/components/CustomButton";
 import { ITokenInfo, IModel } from "@/lib/interface";
-import { extractTokenData } from "@/lib/helper";
+import { extractTokenData, fetchModelData } from "@/lib/helper";
 
 type TokenDetail = {
   Price: number;
@@ -70,20 +70,6 @@ export default function Home({ params }: { params: { id: string } }) {
   });
 
   const typedTokenInfo = tokenInfo as ITokenInfo | undefined;
-
-  // Add detailed logging
-  console.log("Component render with:", {
-    params: params.id,
-    tokenAddress,
-    tokenAddressError,
-    tokenInfo,
-    tokenInfoError,
-    isLoading,
-    isModelDataLoading,
-    error,
-    modelData,
-    typedTokenInfo,
-  });
 
   useEffect(() => {
     if (!chain) {
@@ -142,23 +128,13 @@ export default function Home({ params }: { params: { id: string } }) {
       setIsModelDataLoading(true);
       console.log("Token info:", typedTokenInfo);
 
-      // Extract website from token info
-      const website = extractTokenData(typedTokenInfo, "website");
-      console.log("Website from token info:", website);
+      const data = await fetchModelData(
+        extractTokenData(typedTokenInfo, "website") as string
+      );
 
-      if (website?.includes("huggingface.co")) {
-        const modelId = website.split("huggingface.co/")[1];
-        console.log("Extracted model ID:", modelId);
-
-        if (modelId) {
-          try {
-            await fetchModelData(modelId);
-          } catch (error) {
-            console.error("Error fetching model data:", error);
-            setError("Failed to fetch model data. Please try again.");
-          }
-        }
-      }
+      setModelData({
+        ...data,
+      });
 
       hasFetchedRef.current = true;
       setIsModelDataLoading(false);
@@ -195,30 +171,6 @@ export default function Home({ params }: { params: { id: string } }) {
 
     const count = (await response.json()).holderCount;
     setHolderCount(count);
-  };
-
-  const fetchModelData = async (modelId: string) => {
-    try {
-      console.log("Starting model data fetch for model ID:", modelId);
-
-      const url = `/api/huggingface?modelId=${encodeURIComponent(modelId)}`;
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        console.error("Failed to fetch model data:", response.statusText);
-        throw new Error("Failed to fetch model data");
-      }
-
-      const data = (await response.json()).model as IModel;
-      console.log("Fetched model data:", data);
-
-      setModelData({
-        ...data,
-      });
-    } catch (error) {
-      console.error("Error fetching model data:", error);
-      throw error;
-    }
   };
 
   const getTokenAddress = (): string | undefined => {
@@ -321,7 +273,7 @@ export default function Home({ params }: { params: { id: string } }) {
                   {/* Logo */}
                   <div className="flex justify-center md:justify-start w-full md:w-auto">
                     <img
-                      src={extractTokenData(typedTokenInfo, "image")}
+                      src={modelData?.authorData.avatarUrl}
                       className="w-16 h-16 md:w-32 md:h-32 rounded-full"
                     />
                   </div>
@@ -613,7 +565,7 @@ export default function Home({ params }: { params: { id: string } }) {
                               />
                             ) : (
                               <img
-                                src={extractTokenData(typedTokenInfo, "image")}
+                                src={modelData?.authorData.avatarUrl}
                                 className="w-6 h-6 md:w-8 md:h-8"
                               />
                             )}
@@ -665,7 +617,7 @@ export default function Home({ params }: { params: { id: string } }) {
                               />
                             ) : (
                               <img
-                                src={extractTokenData(typedTokenInfo, "image")}
+                                src={modelData?.authorData.avatarUrl}
                                 className="w-6 h-6 md:w-8 md:h-8"
                               />
                             )}
@@ -787,7 +739,7 @@ export default function Home({ params }: { params: { id: string } }) {
                       className="flex flex-row items-center justify-start gap-2"
                     >
                       <img
-                        src={extractTokenData(typedTokenInfo, "image")}
+                        src={modelData?.authorData.avatarUrl}
                         className="w-8 h-8 md:w-10 md:h-10 rounded-full"
                       />
                       <div className="flex flex-col items-start justify-center">
