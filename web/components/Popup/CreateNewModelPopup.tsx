@@ -107,7 +107,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
 
       const data = await response.json();
       if (data.model) {
-        console.log(data.model);
+        // console.log(data.model);
         setFormData((prev) => ({
           ...prev,
           profilePhoto: data.model.authorData.avatarUrl,
@@ -117,6 +117,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         setFormData((prev) => ({
           ...prev,
           modelName: ModelName,
+          ticker: `$${ModelName}`,
         }));
         setFormData((prev) => ({
           ...prev,
@@ -308,6 +309,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                 <Input
                   placeholder="$DEEP"
                   onChange={(e) => handleInputChange("ticker", e.target.value)}
+                  value={formData.ticker}
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
                 />
                 {errors.ticker && (
