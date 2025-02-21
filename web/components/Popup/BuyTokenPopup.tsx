@@ -31,7 +31,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
 
   const popupRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
-    paca: 0,
+    paca: 1000,
   });
 
   const balance = useBalance({
