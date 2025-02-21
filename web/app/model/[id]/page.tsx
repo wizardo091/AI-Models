@@ -11,8 +11,10 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-import { useReadContract, useWriteContract, useAccount } from "wagmi";
+import { useReadContract, useAccount } from "wagmi";
+import { writeContract } from "@wagmi/core";
 import { base } from "wagmi/chains";
+import { config } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
@@ -33,7 +35,6 @@ type TokenDetail = {
 
 export default function Home({ params }: { params: { id: string } }) {
   const { chain } = useAccount();
-  const { writeContract } = useWriteContract();
   const [error, setError] = useState<string | null>(null);
 
   const [isOpen, setIsOpen] = useState(false);
@@ -190,14 +191,14 @@ export default function Home({ params }: { params: { id: string } }) {
     try {
       if (isBuyMode) {
         // Handle buy
-        await writeContract({
+        await writeContract(config, {
           address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
           abi: PacaAI.abi as Abi,
           functionName: "approve",
           args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
         });
 
-        await writeContract({
+        await writeContract(config, {
           address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
           abi: Bonding.abi as Abi,
           functionName: "buy",
@@ -207,14 +208,14 @@ export default function Home({ params }: { params: { id: string } }) {
         // Handle sell
         if (!tokenAddress) return;
 
-        await writeContract({
+        await writeContract(config, {
           address: tokenAddress as `0x${string}`,
           abi: FERC20.abi as Abi,
           functionName: "approve",
           args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
         });
 
-        await writeContract({
+        await writeContract(config, {
           address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
           abi: Bonding.abi as Abi,
           functionName: "sell",

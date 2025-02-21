@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useAccount, useWriteContract, useBalance } from "wagmi";
+import { useAccount, useBalance } from "wagmi";
+import { writeContract } from "@wagmi/core";
+import { config } from "@/app/client-layout";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import PacaAI from "@/abi/PacaAI.json";
@@ -25,7 +27,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   modelData,
 }) => {
   const account = useAccount();
-  const { writeContract } = useWriteContract();
+  // const { writeContract } = useWriteContract();
 
   const popupRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
@@ -98,7 +100,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       message: "",
     }));
     // Approve PacaAI token to Bonding Contract
-    writeContract({
+    await writeContract(config, {
       address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
       abi: PacaAI.abi,
       functionName: "approve",
@@ -109,7 +111,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     });
 
     // Launch Agent
-    writeContract({
+    await writeContract(config, {
       address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
       abi: Bonding.abi,
       functionName: "launch",
