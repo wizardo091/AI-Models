@@ -19,6 +19,7 @@ import SearchPopup from "../Popup/SearchPopup";
 import NewModel from "../Popup/CreateNewModelPopup";
 import { CustomButton } from "../CustomButton";
 import { useRouter } from "next/navigation";
+import BetaLabel from "../beta-release";
 
 export default function Navbar() {
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
@@ -45,7 +46,7 @@ export default function Navbar() {
     <nav className={"fixed inset-x-0 top-0 z-50 shadow-sm text-white"}>
       <div className="w-full px-4 py-2">
         <div
-          className="flex justify-between items-center rounded-[8px] py-[15px] px-[30px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-[#FFF]"
+          className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[30px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
           <div className="flex items-center">
@@ -134,6 +135,7 @@ export default function Navbar() {
             </div>
           </div>
         </div>
+        <BetaLabel />
       </div>
       <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
       <NewModel

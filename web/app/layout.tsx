@@ -30,12 +30,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-Ubuntu bg-black text-white`}
       >
-        <ClientLayout>
-        <a className="relative">
-          {/* <BetaLabel /> */}
-            </a>{children}
-                <BetaLabel />
-          </ClientLayout>
+        <ClientLayout>{children}</ClientLayout>
       </body>
     </html>
   );
