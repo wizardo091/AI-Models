@@ -14,7 +14,7 @@ export default function PacaModel() {
   return (
     <div
       style={{ zoom: 0.9 }}
-      className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] h-[130vh] items-center justify-items-center min-h-screen p-4 md:p-8 mx-auto w-full"
+      className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] h-[130vh] items-center justify-items-center min-h-screen p-4 mt-5 mx-auto w-full"
     >
       {/* Navbar */}
       <Navbar />
