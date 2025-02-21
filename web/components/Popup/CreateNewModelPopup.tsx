@@ -82,6 +82,14 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
   };
 
   const fetchModelData = async (huggingFaceLink: string) => {
+    setErrors({
+      profilePhoto: "",
+      modelName: "",
+      ticker: "",
+      modelType: "",
+      huggingFaceLink: "",
+      description: "",
+    });
     setOpenHuggingFaceDetails(false);
     const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
     if (!match || match.length < 2) return;
