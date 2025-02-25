@@ -321,34 +321,34 @@ export default function Home({ params }: { params: { id: string } }) {
                       src={modelData?.authorData.avatarUrl}
                       className="w-[128px] h-[128px] md:w-32 md:h-32 rounded-full"
                     />
-                  </div>
 
-                  {/* Title and Links */}
-                  <div className="flex flex-col items-center justify-center  md:items-start w-full md:w-auto">
-                    <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                      {extractTokenData(typedTokenInfo, "name")}
-                      <span className="text-[#FFFFFF50] text-lg md:text-xl">
-                        ${extractTokenData(typedTokenInfo, "ticker")}
-                      </span>
-                    </div>
-                    <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
-                      {extractTokenData(typedTokenInfo, "ticker")}
-                      <div className="flex flex-row gap-2">
-                        <img
-                          src="../web.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
-                        <img
-                          src="../x-icon-white.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
-                        <img
-                          src="../huggingface.svg"
-                          alt="Copy"
-                          className="w-4 h-4 md:w-5 md:h-5"
-                        />
+                    {/* Title and Links */}
+                    <div className="flex flex-col items-center justify-center  md:items-start w-full md:w-auto">
+                      <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                        {extractTokenData(typedTokenInfo, "name")}
+                        <span className="text-[#FFFFFF50] text-lg md:text-xl">
+                          ${extractTokenData(typedTokenInfo, "ticker")}
+                        </span>
+                      </div>
+                      <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
+                        {extractTokenData(typedTokenInfo, "ticker")}
+                        <div className="flex flex-row gap-2">
+                          <img
+                            src="../web.svg"
+                            alt="Copy"
+                            className="w-4 h-4 md:w-5 md:h-5"
+                          />
+                          <img
+                            src="../x-icon-white.svg"
+                            alt="Copy"
+                            className="w-4 h-4 md:w-5 md:h-5"
+                          />
+                          <img
+                            src="../huggingface.svg"
+                            alt="Copy"
+                            className="w-4 h-4 md:w-5 md:h-5"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -708,7 +708,7 @@ export default function Home({ params }: { params: { id: string } }) {
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-col w-full items-start p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
+                <div className="flex flex-col w-full items-start p-4 gap-3 justify-between  border-[#fff] border-opacity-20 rounded-[8px] border">
                   <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
                     Token Data
                   </span>
