@@ -12,14 +12,24 @@ import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
 import { useReadContract, useAccount } from "wagmi";
-import { writeContract } from "@wagmi/core";
+import { writeContract, readContract } from "@wagmi/core";
 import { base } from "wagmi/chains";
 import { config } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
+import FRouter from "@/abi/FRouter.json";
+import FFactory from "@/abi/FFactory.json";
+
 import { ENVS } from "@/configuration";
-import { Abi, type Address, parseEther, zeroAddress } from "viem";
+import {
+  Abi,
+  type Address,
+  formatEther,
+  parseEther,
+  parseUnits,
+  zeroAddress,
+} from "viem";
 
 import { CustomButton } from "@/components/CustomButton";
 import { ITokenInfo, IModel } from "@/lib/interface";
@@ -180,14 +190,50 @@ export default function Home({ params }: { params: { id: string } }) {
   };
 
   const handleSwapTokens = () => {
-    const tempAmount = fromAmount;
-    setFromAmount(toAmount);
-    setToAmount(tempAmount);
+    setFromAmount("");
+    setToAmount("");
+  };
+
+  const setEstimateAmount = async () => {
+    if (isBuyMode) {
+      const fee = (await readContract(config, {
+        address: ENVS.FACTORY_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FFactory.abi as Abi,
+        functionName: "buyTax",
+        args: [],
+      })) as bigint;
+      console.log(fee);
+
+      const txFee = (fee * parseEther(fromAmount)) / BigInt(100);
+      console.log(txFee);
+
+      const amountIn = parseEther(fromAmount) - txFee;
+      console.log(amountIn);
+      const amountOut = (await readContract(config, {
+        address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FRouter.abi as Abi,
+        functionName: "getAmountsOut",
+        args: [tokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS, amountIn],
+      })) as bigint;
+
+      console.log(amountOut);
+      setToAmount(formatEther(amountOut));
+    } else {
+      console.log(fromAmount);
+      const amountOut = (await readContract(config, {
+        address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FRouter.abi as Abi,
+        functionName: "getAmountsOut",
+        args: [tokenAddress, zeroAddress, parseEther(fromAmount)],
+      })) as bigint;
+
+      console.log(amountOut);
+      setToAmount(formatEther(amountOut));
+    }
   };
 
   const handleSwap = async () => {
-    if (!writeContract) return;
-
+    if (!tokenAddress) return;
     try {
       if (isBuyMode) {
         // Handle buy
@@ -206,8 +252,6 @@ export default function Home({ params }: { params: { id: string } }) {
         });
       } else {
         // Handle sell
-        if (!tokenAddress) return;
-
         await writeContract(config, {
           address: tokenAddress as `0x${string}`,
           abi: FERC20.abi as Abi,
@@ -582,6 +626,7 @@ export default function Home({ params }: { params: { id: string } }) {
                             className="bg-transparent text-[#FFFFFF] font-bold text-sm md:text-base text-right w-[120px] focus:outline-none"
                             value={fromAmount}
                             onChange={(e) => setFromAmount(e.target.value)}
+                            onBlur={(e) => setEstimateAmount()}
                           />
                         </div>
                       </div>
