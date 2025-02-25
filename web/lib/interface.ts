@@ -3,6 +3,7 @@ export interface ITokenInfo {
   token: string;
   pair: string;
   agentToken: string;
+  holders: string;
   data: {
     token: string;
     name: string;
@@ -46,15 +47,20 @@ export interface IInferenceProvider {
 }
 
 export interface IModel {
-  author: string;
-  authorData: IAuthorData;
-  downloads: number;
-  gated: string;
   id: string;
-  availableInferenceProviders: IInferenceProvider[];
+  author: string;
   lastModified: string;
-  likes: number;
   pipeline_tag: string;
+  downloads: number;
+  likes: number;
+  description: string;
+  authorData: {
+    avatarUrl: string;
+    name: string;
+    fullname: string;
+  };
+  gated: string;
+  availableInferenceProviders: IInferenceProvider[];
   private: boolean;
   repoType: string;
   widgetOutputUrls: string[];
