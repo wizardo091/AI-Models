@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import ClientLayout from "./client-layout";
+import BetaLabel from "@/components/beta-release";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",

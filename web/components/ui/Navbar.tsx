@@ -18,6 +18,8 @@ import { Button } from "./button";
 import SearchPopup from "../Popup/SearchPopup";
 import NewModel from "../Popup/CreateNewModelPopup";
 import { CustomButton } from "../CustomButton";
+import { useRouter } from "next/navigation";
+import BetaLabel from "../beta-release";
 
 export default function Navbar() {
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
@@ -39,41 +41,46 @@ export default function Navbar() {
   ListItem.displayName = "ListItem";
   const [isOpen, setIsOpen] = useState(false);
   const [isOpenNewModel, setIsOpenNewModel] = useState(false);
+  const navigate = useRouter();
   return (
-    <nav className={"fixed inset-x-0 top-0 z-50     shadow-sm  text-white "}>
-      <div className="w-full  px-4  py-2 ">
+    <nav className={"fixed inset-x-0 top-0 z-50 shadow-sm text-white"}>
+      <div className="w-full px-4 py-2">
         <div
-          className="flex    justify-between h-16 items-center  rounded-tl-[8px] rounded-tr-[8px] px-4 backdrop-blur-[12px] bg-[#FFFFFF20]  border-opacity-20	border border-[#FFF]"
+          className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[30px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
-          <div className="md:w-1/3 lg:w-1/4 w-1/2">
-            <div className={`    `}>
-              <div className="flex h-[35px] flex-row items-center gap-3  md:h-[46px]  lg:h-[46px] text-[14px] md:text-[18px] font-bold  justify-start   rounded-[8px]">
-                <img src="/alpaca-icon.svg" className="w-[36px]" />
-                ALPACA NETWORK
-              </div>
+          <div className="flex items-center">
+            <div
+              onClick={() => {
+                navigate.push("/");
+              }}
+              className={`flex h-[35px] cursor-pointer flex-row items-center gap-3 md:h-[46px] lg:h-[46px] text-[14px] md:text-[18px] font-bold justify-start rounded-[8px]`}
+            >
+              <img src="/alpaca-icon.svg" className="w-auto h-[50px]" />
+              ALPACA NETWORK
             </div>
           </div>
-          <div
-            className="md:w-1/5 w-[31%] px-4 lg:w-[350px] rounded-[8px] h-12  flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
-            onClick={() => {
-              //  setIsOpen(true)
-            }}
-          >
-            <div className="    bg-transparent">
-              <img src="/search.svg" />
-            </div>
-            <Input
-              type="text"
-              disabled={true}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Search..."
-              className="flex-1  placeholder:text-[#FFFFFF] border-none cursor-not-allowed   p-4"
-            />
-
-            <div className=" border-[#fff]  rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-2">
-              /
+          <div className="flex-1 flex justify-center mx-4">
+            <div
+              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+              onClick={() => {
+                // setIsOpen(true)
+              }}
+            >
+              <div className="bg-transparent">
+                <img src="/search.svg" />
+              </div>
+              <Input
+                type="text"
+                disabled={true}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Search..."
+                className="flex-1 p-0 placeholder:text-[#FFFFFF] border-none cursor-not-allowed"
+              />
+              <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
+                /
+              </div>
             </div>
           </div>
           <NavigationMenu className="flex md:hidden lg:hidden">
@@ -83,8 +90,8 @@ export default function Navbar() {
                   <div
                     className={
                       hoveredNav === "dropdown"
-                        ? ` bg-custom-gradient rounded-[8px] cursor-pointer p-[2px]`
-                        : ` rounded-[8px]  border-[#FFFFFF33] border-[1px] p-[2px]`
+                        ? `bg-custom-gradient rounded-[8px] cursor-pointer p-[2px]`
+                        : `rounded-[8px] border-[#FFFFFF33] border-[1px] p-[2px]`
                     }
                     onMouseEnter={() => handleMouseEnter("dropdown")}
                     onMouseLeave={handleMouseLeave}
@@ -96,11 +103,11 @@ export default function Navbar() {
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <ul
-                    className="grid gap-3 p-4 bg-[#000] border-opacity-20	border border-[#FFF]  "
+                    className="grid gap-3 p-4 bg-[#000] border-opacity-20 border border-[#FFF]"
                     onMouseEnter={() => handleMouseEnter("dropdown")}
                     onMouseLeave={handleMouseLeave}
                   >
-                    <li className="row-span-3 ">
+                    <li className="row-span-3">
                       <NavigationMenuLink asChild>
                         <PrimaryButton
                           className="w-fit"
@@ -117,7 +124,7 @@ export default function Navbar() {
               </NavigationMenuItem>
             </NavigationMenuList>
           </NavigationMenu>
-          <div className="w-1/4 md:w-1/3 hidden md:flex lg:flex flex-row justify-end items-center">
+          <div className="hidden md:flex lg:flex flex-row justify-end items-center">
             <div className="flex items-center md:gap-1 lg:gap-4 gap-2">
               <PrimaryButton
                 className=""
@@ -128,6 +135,7 @@ export default function Navbar() {
             </div>
           </div>
         </div>
+        <BetaLabel />
       </div>
       <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
       <NewModel

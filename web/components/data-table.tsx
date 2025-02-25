@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState, useEffect } from "react";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -26,36 +26,28 @@ import {
 } from "@/components/ui/table";
 import Link from "next/link";
 
-const data: Data[] = [
-  {
-    AiModelOrganisation: "DeepSeek",
-    MarketCap: "$170.10m",
-    hrChg24: "+34.17%",
-    imgurl: "./Deepseek.png",
-    TVL: "$70.50m",
-    Holders: "167,409",
-    Downloads: "1,300,750",
-    Models: "",
-    contractAddress: "0x12....67890",
-  },
-];
+import { readContract } from "@wagmi/core";
+import { Abi, type Address } from "viem";
+import Bonding from "@/abi/Bonding.json";
+import { ENVS } from "@/configuration";
+import { config } from "@/app/client-layout";
+import { ITokenInfo } from "@/lib/interface";
+import { extractTokenData, fetchModelData } from "@/lib/helper";
 
-export type Data = {
-  AiModelOrganisation: string;
+type Item = {
+  Token: string;
   MarketCap: string;
   hrChg24: string;
   imgurl: string;
   TVL: string;
   Holders: string;
-  Downloads: string;
-  Models: string;
   contractAddress: string;
 };
 
-export const columns: ColumnDef<Data>[] = [
+const columns: ColumnDef<Item>[] = [
   {
-    accessorKey: "AiModelOrganisation",
-    header: "AI Model Organisation",
+    accessorKey: "Token",
+    header: "Token",
     cell: ({ row }) => (
       <Link href={`/model/${row.index}`} className="flex items-center gap-2">
         <img
@@ -65,7 +57,7 @@ export const columns: ColumnDef<Data>[] = [
         />
         <div className="flex flex-col">
           <p className="text-[21px]  font-bold  font-Ubuntu">
-            {row.getValue("AiModelOrganisation")}
+            {row.getValue("Token")}
           </p>
           <p className="text-[14px] font-regular   font-Ubuntu">
             {row.getValue("contractAddress")}
@@ -86,11 +78,18 @@ export const columns: ColumnDef<Data>[] = [
   {
     accessorKey: "hrChg24",
     header: "24hr Change",
-    cell: ({ row }) => (
-      <div className="capitalize text-[#6FCFB2] font-bold  font-Ubuntu">
-        {row.getValue("hrChg24")}
-      </div>
-    ),
+    cell: ({ row }) => {
+      const change = row.getValue("hrChg24") as string;
+      const isPositive = parseFloat(change.replace("%", "")) > 0; // Remove '%' and check if it's positive
+
+      return (
+        <div
+          className={`capitalize font-bold font-Ubuntu ${isPositive ? "text-green-500" : "text-red-500"}`}
+        >
+          {change}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "imgurl",
@@ -127,62 +126,102 @@ export const columns: ColumnDef<Data>[] = [
       </div>
     ),
   },
-
-  {
-    accessorKey: "Downloads",
-    header: "Downloads",
-    cell: ({ row }) => (
-      <div className="capitalize  font-bold  font-Ubuntu">
-        {row.getValue("Downloads")}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "Models",
-    header: "Models",
-    cell: ({ row }) => (
-      <div className="capitalize flex items-center ">
-        {" "}
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-5 h-5 rounded-full"
-        />
-      </div>
-    ),
-  },
 ];
 
 export function DataTable() {
   const router = useRouter();
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({
-      imgurl: false,
-      contractAddress: false,
-    });
-  const [rowSelection, setRowSelection] = React.useState({});
+  const [tokenList, setTokenList] = useState<Item[]>([]);
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    imgurl: false,
+    contractAddress: false,
+  });
+  const [rowSelection, setRowSelection] = useState({});
+
+  // Helper function to read contract data
+  const fetchTokenInfo = async (index: number) => {
+    try {
+      const tokenAddress = await readContract(config, {
+        abi: Bonding.abi as Abi,
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: "tokenInfos",
+        args: [BigInt(index)],
+      });
+
+      const tokenInfo = await readContract(config, {
+        abi: Bonding.abi as Abi,
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        functionName: "tokenInfo",
+        args: [tokenAddress as Address],
+      });
+
+      return tokenInfo as ITokenInfo | undefined;
+    } catch (error) {
+      return undefined; // Stop fetching on error
+    }
+  };
+
+  const fetchTokenList = async () => {
+    let id = 0;
+    const tokens: Item[] = [];
+
+    // Fetch tokens in a loop
+    while (true) {
+      const tokenInfo = await fetchTokenInfo(id);
+      if (!tokenInfo) break; // Stop if no token is found
+
+      const url = `/api/holdercount?tokenAddress=${extractTokenData(tokenInfo, "token")}`;
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        console.error(
+          "Failed to fetch token holder stats:",
+          response.statusText
+        );
+        throw new Error("Failed to fetch token holder stats");
+      }
+
+      const holderCount = (await response.json()).holderCount;
+      const modelData = await fetchModelData(
+        extractTokenData(tokenInfo, "website") as string
+      );
+
+      tokens.push({
+        Token: extractTokenData(tokenInfo, "name") as string,
+        MarketCap: extractTokenData(tokenInfo, "marketCap")
+          ? `$${(Number(extractTokenData(tokenInfo, "marketCap")) / 1e18).toFixed(2)}`
+          : "$0",
+        hrChg24:
+          extractTokenData(tokenInfo, "price") &&
+          extractTokenData(tokenInfo, "prevPrice")
+            ? `${(
+                ((Number(extractTokenData(tokenInfo, "price")) -
+                  Number(extractTokenData(tokenInfo, "prevPrice"))) /
+                  Number(extractTokenData(tokenInfo, "prevPrice"))) *
+                100
+              ).toFixed(2)}%`
+            : "N/A",
+        imgurl: modelData.authorData.avatarUrl,
+        TVL: extractTokenData(tokenInfo, "liquidity")
+          ? `$${(Number(extractTokenData(tokenInfo, "liquidity")) / 1e18).toFixed(2)}`
+          : "$0",
+        Holders: holderCount,
+        contractAddress: extractTokenData(tokenInfo, "token") as string,
+      });
+
+      id++;
+    }
+
+    setTokenList(tokens);
+  };
+
+  useEffect(() => {
+    fetchTokenList();
+  }, []);
 
   const table = useReactTable({
-    data,
+    data: tokenList,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,

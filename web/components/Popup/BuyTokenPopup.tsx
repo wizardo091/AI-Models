@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useAccount, useWriteContract, useBalance } from "wagmi";
+import { useAccount, useBalance } from "wagmi";
+import { writeContract } from "@wagmi/core";
+import { config } from "@/app/client-layout";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import PacaAI from "@/abi/PacaAI.json";
@@ -13,12 +15,9 @@ interface HowWorksPopupProps {
   isOpen: boolean;
   onClose: () => void;
   modelData: {
-    profilePhoto: string;
     modelName: string;
     ticker: string;
-    modelType: string;
     huggingFaceLink: string;
-    description: string;
   };
 }
 
@@ -28,11 +27,11 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   modelData,
 }) => {
   const account = useAccount();
-  const { data: hash, writeContract } = useWriteContract();
+  // const { writeContract } = useWriteContract();
 
   const popupRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
-    paca: 0,
+    paca: 1000,
   });
 
   const balance = useBalance({
@@ -67,13 +66,13 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     const errors: string[] = [];
 
     // Check PACA token input
-    if (formData.paca <= 0) {
-      setErrors((prev) => ({
-        ...prev,
-        message: "PACA amount must be greater than 0",
-      }));
-      return;
-    }
+    // if (formData.paca <= 0) {
+    //   setErrors((prev) => ({
+    //     ...prev,
+    //     message: "PACA amount must be greater than 0",
+    //   }));
+    //   return;
+    // }
 
     // Check user's balance
     const maxBalance = balance.data?.formatted
@@ -101,7 +100,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       message: "",
     }));
     // Approve PacaAI token to Bonding Contract
-    writeContract({
+    await writeContract(config, {
       address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
       abi: PacaAI.abi,
       functionName: "approve",
@@ -112,17 +111,14 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     });
 
     // Launch Agent
-    writeContract({
+    await writeContract(config, {
       address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
       abi: Bonding.abi,
       functionName: "launch",
       args: [
         modelData.modelName,
         modelData.ticker,
-        [0, 1, 2],
-        modelData.description,
-        modelData.profilePhoto,
-        ["twitter", "telegram", "youtube", modelData.huggingFaceLink],
+        modelData.huggingFaceLink,
         parseEther(formData.paca.toString()),
       ],
     });
@@ -156,7 +152,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
         className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[567px] pt-1 backdrop-blur-lg relative"
       >
         <div className="flex items-center justify-between gap-2 border-opacity-20 p-2 border-b border-[#FFF] text-[21px] font-bold font-Ubuntu">
-          Choose How Much $DEEP To Buy
+          Choose How Much {modelData.ticker} To Buy
           <button
             onClick={onClose}
             className="text-white hover:text-gray-300"

@@ -14,7 +14,7 @@ export default function PacaModel() {
   return (
     <div
       style={{ zoom: 0.9 }}
-      className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] h-[130vh] items-center justify-items-center min-h-screen p-4 md:p-8 mx-auto w-full"
+      className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] h-[130vh] items-center justify-items-center min-h-screen p-4 mt-5 mx-auto w-full"
     >
       {/* Navbar */}
       <Navbar />
@@ -24,7 +24,7 @@ export default function PacaModel() {
 
       {/* Main Content */}
       <main
-        className="flex flex-col w-full h-full items-start mx-auto gap-4 lg:gap-5 mt-16 lg:mt-28 px-4 md:px-6 lg:px-0"
+        className="flex flex-col w-full h-full items-start mx-auto gap-4 lg:gap-5 mt-32 lg:mt-56 px-4 md:px-6 lg:px-0"
         style={{ zIndex: 1 }}
       >
         {/* Button Group */}

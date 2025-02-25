@@ -85,8 +85,9 @@ contract Bonding is
     mapping(address => Token) public tokenInfo;
     address[] public tokenInfos;
 
-    mapping(bytes32 => bool) public isTickerUsed;
-    mapping(bytes32 => bool) public isUrlUsed;
+    mapping(bytes32 => bool) private isTickerUsed;
+    mapping(bytes32 => bool) private isUrlUsed;
+    mapping(bytes32 => string) private urlToTicker;
 
     event Launched(address indexed token, address indexed pair, uint);
     event Deployed(address indexed token, uint256 amount0, uint256 amount1);
@@ -191,11 +192,11 @@ contract Bonding is
     function launch(
         string memory _name,
         string memory _ticker,
-        string memory urls,
+        string memory url, // hugging face link
         uint256 purchaseAmount
     ) public nonReentrant returns (address, address, uint) {
         bytes32 tickerHash = keccak256(abi.encode(_ticker));
-        bytes32 urlHash = keccak256(abi.encode(urls));
+        bytes32 urlHash = keccak256(abi.encode(url));
         require(!isTickerUsed[tickerHash], "Ticker is already used");
         require(!isUrlUsed[urlHash], "URL is already used");
         require(
@@ -209,6 +210,7 @@ contract Bonding is
         );
         isTickerUsed[tickerHash] = true;
         isUrlUsed[urlHash] = true;
+        urlToTicker[urlHash] = _ticker;
         uint256 initialPurchase = (purchaseAmount - fee);
         IERC20(assetToken).safeTransferFrom(msg.sender, _feeTo, fee);
         IERC20(assetToken).safeTransferFrom(
@@ -217,7 +219,7 @@ contract Bonding is
             initialPurchase
         );
 
-        FERC20 token = new FERC20(string.concat("fun ", _name), _ticker, initialSupply, maxTx);
+        FERC20 token = new FERC20(_name, _ticker, initialSupply, maxTx);
         uint256 supply = token.totalSupply();
 
         address _pair = factory.createPair(address(token), assetToken);
@@ -232,7 +234,7 @@ contract Bonding is
 
         Data memory _data = Data({
             token: address(token),
-            name: string.concat("fun ", _name),
+            name: string.concat("model ", _name),
             _name: _name,
             ticker: _ticker,
             supply: supply,
@@ -256,7 +258,7 @@ contract Bonding is
             twitter: "",
             telegram: "",
             youtube: "",
-            website: "",
+            website: url, // hugging face link
             trading: true, // Can only be traded once creator made initial purchase
             tradingOnUniswap: false
         });
@@ -482,5 +484,20 @@ contract Bonding is
                 agentToken.transferFrom(pairAddress, acc, balance);
             }
         }
+    }
+
+    function checkIfTickerIsUsed(string memory ticker) public view returns (bool) {
+        bytes32 tickerHash = keccak256(abi.encode(ticker));
+        return isTickerUsed[tickerHash];
+    }
+
+    function checkIfUrlIsUsed(string memory url) public view returns (bool) {
+        bytes32 urlHash = keccak256(abi.encode(url));
+        return isUrlUsed[urlHash];
+    }
+
+    function getTickerFromUrl(string memory url) public view returns (string memory) {
+        bytes32 urlHash = keccak256(abi.encode(url));
+        return urlToTicker[urlHash];
     }
 }
