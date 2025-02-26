@@ -69,7 +69,28 @@ const BoostedProject = ({ project = "Deepseek", change = "+30%" }) => (
     </div>
   </div>
 );
+// Modify your export to include this functionality:
+const HowWorksPopupWithFirstTimeCheck = () => {
+  const [showPopup, setShowPopup] = useState(false);
 
+  useEffect(() => {
+    // Check if popup has been shown before
+    const hasPopupBeenShown = localStorage.getItem("howWorksPopupShown");
+
+    if (!hasPopupBeenShown) {
+      // If popup hasn't been shown, show it now
+      setShowPopup(true);
+      // Set flag in localStorage to remember that it's been shown
+      localStorage.setItem("howWorksPopupShown", "true");
+    }
+  }, []);
+
+  const handleClose = () => {
+    setShowPopup(false);
+  };
+
+  return <HowWorksPopup isOpen={showPopup} onClose={handleClose} />;
+};
 const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
   const popupRef = useRef<HTMLDivElement>(null);
 
@@ -242,4 +263,4 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
   );
 };
 
-export default HowWorksPopup;
+export { HowWorksPopupWithFirstTimeCheck as default, HowWorksPopup };
