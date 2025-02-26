@@ -192,14 +192,79 @@ export default function CreatorModelPage({ params }: { params: { creator: string
   };
 
   const setEstimateAmount = async () => {
-    // Mock implementation for now
-    setToAmount((Number(fromAmount) * 0.95).toString()); // Assuming 5% slippage
+    if (isBuyMode) {
+      const fee = (await readContract(config, {
+        address: ENVS.FACTORY_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FFactory.abi as Abi,
+        functionName: "buyTax",
+        args: [],
+      })) as bigint;
+      console.log(fee);
+
+      const txFee = (fee * parseEther(fromAmount)) / BigInt(100);
+      console.log(txFee);
+
+      const amountIn = parseEther(fromAmount) - txFee;
+      console.log(amountIn);
+      const amountOut = (await readContract(config, {
+        address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FRouter.abi as Abi,
+        functionName: "getAmountsOut",
+        args: [tokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS, amountIn],
+      })) as bigint;
+
+      console.log(amountOut);
+      setToAmount(formatEther(amountOut));
+    } else {
+      console.log(fromAmount);
+      const amountOut = (await readContract(config, {
+        address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FRouter.abi as Abi,
+        functionName: "getAmountsOut",
+        args: [tokenAddress, zeroAddress, parseEther(fromAmount)],
+      })) as bigint;
+
+      console.log(amountOut);
+      setToAmount(formatEther(amountOut));
+    }
   };
 
   const handleSwap = async () => {
+    if (!tokenAddress) return;
     try {
-      // Mock implementation for now
-      console.log("Swap executed:", { fromAmount, toAmount, isBuyMode });
+      if (isBuyMode) {
+        // Handle buy
+        const result = await writeContract(config, {
+          address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+          abi: PacaAI.abi as Abi,
+          functionName: "approve",
+          args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
+        });
+
+        console.log(result);
+
+        await writeContract(config, {
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          abi: Bonding.abi as Abi,
+          functionName: "buy",
+          args: [parseEther(fromAmount), tokenAddress as Address],
+        });
+      } else {
+        // Handle sell
+        await writeContract(config, {
+          address: tokenAddress as `0x${string}`,
+          abi: FERC20.abi as Abi,
+          functionName: "approve",
+          args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
+        });
+
+        await writeContract(config, {
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          abi: Bonding.abi as Abi,
+          functionName: "sell",
+          args: [parseEther(fromAmount), tokenAddress as Address],
+        });
+      }
     } catch (error) {
       console.error("Swap error:", error);
       setError("Failed to execute swap. Please try again.");
@@ -489,8 +554,8 @@ const SwapInterface = ({
           value={fromAmount}
           onChange={(e) => {
             setFromAmount(e.target.value);
-            onEstimate();
           }}
+          onBlur={(e) => onEstimate()}
         />
       </div>
     </div>
