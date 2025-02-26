@@ -20,7 +20,7 @@ export default function PacaModel() {
       <Navbar />
 
       {/* Popup */}
-      <HowWorksPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      <HowWorksPopup />
 
       {/* Main Content */}
       <main

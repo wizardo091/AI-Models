@@ -43,11 +43,14 @@ type TokenDetail = {
   Volume: number;
 };
 
-export default function CreatorModelPage({ params }: { params: { creator: string; model: string } }) {
+export default function CreatorModelPage({
+  params,
+}: {
+  params: { creator: string; model: string };
+}) {
   const { chain } = useAccount();
   const [error, setError] = useState<string | null>(null);
 
-  const [isOpen, setIsOpen] = useState(false);
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [fromAmount, setFromAmount] = useState("");
   const [toAmount, setToAmount] = useState("");
@@ -68,25 +71,27 @@ export default function CreatorModelPage({ params }: { params: { creator: string
       try {
         setIsLoading(true);
         setError(null);
-        
+
         // Clean the model parameter
         const cleanModel = params.model.replace("model ", "");
         const modelId = `${params.creator}/${cleanModel}`;
         console.log("Fetching model data for:", modelId);
-        
-        const response = await fetch(`/api/huggingface?modelId=${encodeURIComponent(modelId)}`);
-        
+
+        const response = await fetch(
+          `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
+        );
+
         if (!response.ok) {
           throw new Error(`Failed to fetch model data: ${response.status}`);
         }
-        
+
         const data = await response.json();
         if (!data.model) {
           throw new Error("Model not found");
         }
 
         setModelData(data.model);
-        
+
         // Set mock token details for demonstration
         setTokenDetail({
           Price: 0.5,
@@ -95,14 +100,18 @@ export default function CreatorModelPage({ params }: { params: { creator: string
           TVL: 500000,
           Volume: 100000,
         });
-        
+
         // Fetch holder count
-        const holderResponse = await fetch(`/api/holdercount?tokenAddress=${modelId}`);
+        const holderResponse = await fetch(
+          `/api/holdercount?tokenAddress=${modelId}`
+        );
         const holderData = await holderResponse.json();
         setHolderCount(holderData.holderCount || 0);
       } catch (error) {
         console.error("Error fetching model data:", error);
-        setError(error instanceof Error ? error.message : "Failed to fetch model data");
+        setError(
+          error instanceof Error ? error.message : "Failed to fetch model data"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -183,9 +192,21 @@ export default function CreatorModelPage({ params }: { params: { creator: string
                 <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
                   {modelData.author}
                   <div className="flex flex-row gap-2">
-                    <img src="/web.svg" alt="Web" className="w-4 h-4 md:w-5 md:h-5" />
-                    <img src="/x-icon-white.svg" alt="Twitter" className="w-4 h-4 md:w-5 md:h-5" />
-                    <img src="/huggingface.svg" alt="Hugging Face" className="w-4 h-4 md:w-5 md:h-5" />
+                    <img
+                      src="/web.svg"
+                      alt="Web"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/x-icon-white.svg"
+                      alt="Twitter"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/huggingface.svg"
+                      alt="Hugging Face"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
                   </div>
                 </div>
               </div>
@@ -198,9 +219,9 @@ export default function CreatorModelPage({ params }: { params: { creator: string
                   </span>
                 </div>
                 <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                  {tokenDetail?.MarketCap.toLocaleString('en-US', {
-                    style: 'currency',
-                    currency: 'USD',
+                  {tokenDetail?.MarketCap.toLocaleString("en-US", {
+                    style: "currency",
+                    currency: "USD",
                     minimumFractionDigits: 0,
                     maximumFractionDigits: 0,
                   })}
@@ -221,7 +242,10 @@ export default function CreatorModelPage({ params }: { params: { creator: string
 
             {/* Chart Section */}
             <div className="flex flex-row w-full mt-4">
-              <TradingViewChart tokenAddress={params.model} tokenSymbol={modelData.id} />
+              <TradingViewChart
+                tokenAddress={params.model}
+                tokenSymbol={modelData.id}
+              />
             </div>
 
             {/* Metrics Section */}
@@ -231,31 +255,52 @@ export default function CreatorModelPage({ params }: { params: { creator: string
 
             <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
               <MetricItem label="Downloads" value={modelData.downloads} />
-              <MetricItem label="Last Modified" value={new Date(modelData.lastModified).toLocaleDateString()} />
+              <MetricItem
+                label="Last Modified"
+                value={new Date(modelData.lastModified).toLocaleDateString()}
+              />
               <MetricItem label="Likes" value={modelData.likes} />
               <MetricItem label="Author" value={modelData.author} />
               <MetricItem label="Id" value={modelData.id} />
-              <MetricItem label="Pipeline Tag" value={modelData.pipeline_tag || 'N/A'} />
-              <MetricItem label="Private" value={modelData.private ? 'Yes' : 'No'} />
+              <MetricItem
+                label="Pipeline Tag"
+                value={modelData.pipeline_tag || "N/A"}
+              />
+              <MetricItem
+                label="Private"
+                value={modelData.private ? "Yes" : "No"}
+              />
             </div>
 
             {/* Tabs Section */}
             <div className="flex flex-col mt-5 w-full">
               <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto">
-                {["biography", "holders", "models"].map((section) => (
+                {["biography", "holders", "models"].map((section) =>
                   section === activeSection ? (
                     <PrimaryButton
                       key={section}
-                      name={section === "holders" ? `Holders (${holderCount})` : section}
+                      name={
+                        section === "holders"
+                          ? `Holders (${holderCount})`
+                          : section
+                      }
                     />
                   ) : (
                     <SecondaryButton
                       key={section}
-                      onClick={() => setActiveSection(section as "biography" | "holders" | "models")}
-                      name={section === "holders" ? `Holders (${holderCount})` : section}
+                      onClick={() =>
+                        setActiveSection(
+                          section as "biography" | "holders" | "models"
+                        )
+                      }
+                      name={
+                        section === "holders"
+                          ? `Holders (${holderCount})`
+                          : section
+                      }
                     />
                   )
-                ))}
+                )}
               </div>
 
               {/* Tab Content */}
@@ -275,9 +320,16 @@ export default function CreatorModelPage({ params }: { params: { creator: string
                     <div className="flex flex-col gap-2">
                       {[...Array(10)].map((_, index) => (
                         <div key={index} className="flex justify-between">
-                          <span>{index + 1}. 0x{Math.random().toString(16).slice(2, 10)}...{Math.random().toString(16).slice(2, 10)}</span>
+                          <span>
+                            {index + 1}. 0x
+                            {Math.random().toString(16).slice(2, 10)}...
+                            {Math.random().toString(16).slice(2, 10)}
+                          </span>
                           <span className="text-[#FFFFFF50]">
-                            {Math.floor(Math.random() * 1000000).toLocaleString()} ({(Math.random() * 5).toFixed(2)}%)
+                            {Math.floor(
+                              Math.random() * 1000000
+                            ).toLocaleString()}{" "}
+                            ({(Math.random() * 5).toFixed(2)}%)
                           </span>
                         </div>
                       ))}
@@ -312,10 +364,7 @@ export default function CreatorModelPage({ params }: { params: { creator: string
             </div>
 
             {/* Token Data Box */}
-            <TokenDataBox
-              tokenDetail={tokenDetail}
-              holderCount={holderCount}
-            />
+            <TokenDataBox tokenDetail={tokenDetail} holderCount={holderCount} />
 
             {/* Developer Box */}
             <DeveloperBox modelData={modelData} />
@@ -323,7 +372,7 @@ export default function CreatorModelPage({ params }: { params: { creator: string
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
+        <HowWorksPopup />
         <Footer />
       </div>
     </main>
@@ -331,7 +380,13 @@ export default function CreatorModelPage({ params }: { params: { creator: string
 }
 
 // Helper Components
-const MetricItem = ({ label, value }: { label: string; value: string | number }) => (
+const MetricItem = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) => (
   <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
     <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
       <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
@@ -352,7 +407,7 @@ const SwapInterface = ({
   toAmount,
   modelData,
   onSwap,
-  onEstimate
+  onEstimate,
 }: any) => (
   <div className="flex flex-col w-full items-center gap-4 justify-between relative">
     {/* From Token */}
@@ -424,17 +479,16 @@ const SwapInterface = ({
 
     {/* Swap Button */}
     <div className="grid w-full">
-      <PrimaryButton
-        name={isBuyMode ? "Buy" : "Sell"}
-        onClick={onSwap}
-      />
+      <PrimaryButton name={isBuyMode ? "Buy" : "Sell"} onClick={onSwap} />
     </div>
   </div>
 );
 
 const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
   <div className="flex flex-col w-full items-start p-4 gap-3 justify-between border-[#fff] border-opacity-20 rounded-[8px] border">
-    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">Token Data</span>
+    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
+      Token Data
+    </span>
     <div className="flex flex-row justify-between bg-[#151515] items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
       <TokenMetric label="Price" value={`$${tokenDetail?.Price.toFixed(5)}`} />
       <TokenMetric label="MC" value={`$${tokenDetail?.MarketCap.toFixed(2)}`} />
@@ -444,7 +498,10 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
         isPositive={tokenDetail?.hrChg24 >= 0}
       />
       <TokenMetric label="TVL" value={`$${tokenDetail?.TVL.toFixed(2)}`} />
-      <TokenMetric label="Volume" value={`$${tokenDetail?.Volume.toFixed(2)}`} />
+      <TokenMetric
+        label="Volume"
+        value={`$${tokenDetail?.Volume.toFixed(2)}`}
+      />
       <TokenMetric label="Holders" value={holderCount} />
     </div>
   </div>
@@ -457,9 +514,15 @@ const TokenMetric = ({ label, value, isPositive }: any) => (
         {label}
       </span>
     </div>
-    <div className={`flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base ${
-      label === "24h Chg" ? (isPositive ? "text-[#6FCFB2]" : "text-[#FF6B6B]") : ""
-    }`}>
+    <div
+      className={`flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base ${
+        label === "24h Chg"
+          ? isPositive
+            ? "text-[#6FCFB2]"
+            : "text-[#FF6B6B]"
+          : ""
+      }`}
+    >
       {value}
     </div>
   </div>
@@ -467,9 +530,14 @@ const TokenMetric = ({ label, value, isPositive }: any) => (
 
 const DeveloperBox = ({ modelData }: any) => (
   <div className="flex flex-col w-full p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
-    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">Developer</span>
+    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
+      Developer
+    </span>
     <div className="flex flex-col border bg-[#151515] border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
-      <Link href={`/user/${modelData.author}`} className="flex flex-row items-center justify-start gap-2">
+      <Link
+        href={`/user/${modelData.author}`}
+        className="flex flex-row items-center justify-start gap-2"
+      >
         <img
           src={modelData.authorData.avatarUrl}
           className="w-8 h-8 md:w-10 md:h-10 rounded-full"
@@ -494,10 +562,18 @@ const DeveloperBox = ({ modelData }: any) => (
         </span>
         <div className="flex flex-row gap-2">
           <img src="/web.svg" alt="Web" className="w-4 h-4 md:w-5 md:h-5" />
-          <img src="/x-icon-white.svg" alt="Twitter" className="w-4 h-4 md:w-5 md:h-5" />
-          <img src="/huggingface.svg" alt="Hugging Face" className="w-4 h-4 md:w-5 md:h-5" />
+          <img
+            src="/x-icon-white.svg"
+            alt="Twitter"
+            className="w-4 h-4 md:w-5 md:h-5"
+          />
+          <img
+            src="/huggingface.svg"
+            alt="Hugging Face"
+            className="w-4 h-4 md:w-5 md:h-5"
+          />
         </div>
       </div>
     </div>
   </div>
-); 
+);

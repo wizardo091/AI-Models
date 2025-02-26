@@ -15,7 +15,7 @@ import { Clipboard, ClipboardCheck } from "lucide-react";
 
 export default function Home({ params }: { params: { id: string } }) {
   // State
-  const [isOpen, setIsOpen] = useState(false);
+
   const [activeSection, setActiveSection] = useState<
     "biography" | "holders" | "models"
   >("biography");
@@ -256,7 +256,7 @@ export default function Home({ params }: { params: { id: string } }) {
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
+        <HowWorksPopup />
         <Footer />
       </div>
     </main>
