@@ -5,6 +5,7 @@ import "@rainbow-me/rainbowkit/styles.css";
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider, createConfig, http } from "wagmi";
+import { createPublicClient } from 'viem';
 import { base } from "wagmi/chains";
 import { ENVS } from "../configuration";
 
@@ -13,6 +14,11 @@ export const config = createConfig({
   transports: {
     [base.id]: http(ENVS.BASE_RPC_URL),
   },
+});
+
+export const publicClient = createPublicClient({
+  chain: base,
+  transport: http(),
 });
 
 export default function ClientLayout({

@@ -12,7 +12,7 @@ import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
 import { writeContract, readContract } from "@wagmi/core";
-import { config } from "@/app/client-layout";
+import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
@@ -206,38 +206,39 @@ export default function CreatorModelPage({ params }: { params: { creator: string
     try {
       if (isBuyMode) {
         // Handle buy
-        await writeContract(config, {
+        const approveTx = await writeContract(config, {
           address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
           abi: PacaAI.abi as Abi,
           functionName: "approve",
           args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
         });
 
-        setTimeout(async () => {
-          await writeContract(config, {
-            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-            abi: Bonding.abi as Abi,
-            functionName: "buy",
-            args: [parseEther(fromAmount), tokenAddress as Address],
-          });
-        }, 5000);
+        await publicClient.waitForTransactionReceipt({ hash: approveTx });
+
+        await writeContract(config, {
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          abi: Bonding.abi as Abi,
+          functionName: "buy",
+          args: [parseEther(fromAmount), tokenAddress as Address],
+        });
+
       } else {
         // Handle sell
-        await writeContract(config, {
+        const approveTx = await writeContract(config, {
           address: tokenAddress as `0x${string}`,
           abi: FERC20.abi as Abi,
           functionName: "approve",
           args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
         });
 
-        setTimeout(async () => {
-          await writeContract(config, {
-            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-            abi: Bonding.abi as Abi,
-            functionName: "sell",
-            args: [parseEther(fromAmount), tokenAddress as Address],
-          });
-        }, 5000);
+        await publicClient.waitForTransactionReceipt({ hash: approveTx });
+        
+        await writeContract(config, {
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          abi: Bonding.abi as Abi,
+          functionName: "sell",
+          args: [parseEther(fromAmount), tokenAddress as Address],
+        });
       }
     } catch (error) {
       console.error("Swap error:", error);
