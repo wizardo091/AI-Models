@@ -220,7 +220,7 @@ export default function CreatorModelPage({ params }: { params: { creator: string
             functionName: "buy",
             args: [parseEther(fromAmount), tokenAddress as Address],
           });
-        }, 1000);
+        }, 5000);
       } else {
         // Handle sell
         await writeContract(config, {
@@ -237,7 +237,7 @@ export default function CreatorModelPage({ params }: { params: { creator: string
             functionName: "sell",
             args: [parseEther(fromAmount), tokenAddress as Address],
           });
-        }, 1000);
+        }, 5000);
       }
     } catch (error) {
       console.error("Swap error:", error);
