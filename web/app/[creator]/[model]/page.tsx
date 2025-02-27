@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
@@ -11,9 +11,7 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-import { useReadContract, useAccount } from "wagmi";
 import { writeContract, readContract } from "@wagmi/core";
-import { base } from "wagmi/chains";
 import { config } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import PacaAI from "@/abi/PacaAI.json";
@@ -27,13 +25,10 @@ import {
   type Address,
   formatEther,
   parseEther,
-  parseUnits,
   zeroAddress,
 } from "viem";
 
-import { CustomButton } from "@/components/CustomButton";
-import { ITokenInfo, IModel } from "@/lib/interface";
-import { extractTokenData, fetchModelData } from "@/lib/helper";
+import {IModel } from "@/lib/interface";
 
 type TokenDetail = {
   Price: number;
@@ -44,7 +39,6 @@ type TokenDetail = {
 };
 
 export default function CreatorModelPage({ params }: { params: { creator: string; model: string } }) {
-  const { chain } = useAccount();
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
 
@@ -59,23 +53,13 @@ export default function CreatorModelPage({ params }: { params: { creator: string
 
   const [modelData, setModelData] = useState<IModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isModelDataLoading, setIsModelDataLoading] = useState(false);
   const [holderCount, setHolderCount] = useState(0);
   const [tokenDetail, setTokenDetail] = useState<TokenDetail>();
-  const hasFetchedRef = useRef(false);
 
   // Get token address from model name
   useEffect(() => {
     const getTokenAddress = async () => {
       try {
-        // For DeepSeek-R1, we know the token address
-        if (params.creator === 'deepseek-ai' && params.model === 'DeepSeek-R1') {
-          const knownAddress = '0x97713736a5477bd02c38d80871ef864c0c442685';
-          console.log('Using known token address for DeepSeek-R1:', knownAddress);
-          setTokenAddress(knownAddress);
-          return;
-        }
-
         // For other models, continue with the existing logic
         console.log('Finding token for model:', params.creator, params.model);
         const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
@@ -186,11 +170,6 @@ export default function CreatorModelPage({ params }: { params: { creator: string
     fetchData();
   }, [params.creator, params.model, tokenAddress]);
 
-  const handleSwapTokens = () => {
-    setFromAmount("");
-    setToAmount("");
-  };
-
   const setEstimateAmount = async () => {
     if (isBuyMode) {
       const fee = (await readContract(config, {
@@ -199,13 +178,9 @@ export default function CreatorModelPage({ params }: { params: { creator: string
         functionName: "buyTax",
         args: [],
       })) as bigint;
-      console.log(fee);
 
       const txFee = (fee * parseEther(fromAmount)) / BigInt(100);
-      console.log(txFee);
-
       const amountIn = parseEther(fromAmount) - txFee;
-      console.log(amountIn);
       const amountOut = (await readContract(config, {
         address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
         abi: FRouter.abi as Abi,
@@ -213,10 +188,8 @@ export default function CreatorModelPage({ params }: { params: { creator: string
         args: [tokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS, amountIn],
       })) as bigint;
 
-      console.log(amountOut);
       setToAmount(formatEther(amountOut));
     } else {
-      console.log(fromAmount);
       const amountOut = (await readContract(config, {
         address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
         abi: FRouter.abi as Abi,
@@ -224,7 +197,6 @@ export default function CreatorModelPage({ params }: { params: { creator: string
         args: [tokenAddress, zeroAddress, parseEther(fromAmount)],
       })) as bigint;
 
-      console.log(amountOut);
       setToAmount(formatEther(amountOut));
     }
   };
@@ -234,21 +206,21 @@ export default function CreatorModelPage({ params }: { params: { creator: string
     try {
       if (isBuyMode) {
         // Handle buy
-        const result = await writeContract(config, {
+        await writeContract(config, {
           address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
           abi: PacaAI.abi as Abi,
           functionName: "approve",
           args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
         });
 
-        console.log(result);
-
-        await writeContract(config, {
-          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-          abi: Bonding.abi as Abi,
-          functionName: "buy",
-          args: [parseEther(fromAmount), tokenAddress as Address],
-        });
+        setTimeout(async () => {
+          await writeContract(config, {
+            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+            abi: Bonding.abi as Abi,
+            functionName: "buy",
+            args: [parseEther(fromAmount), tokenAddress as Address],
+          });
+        }, 1000);
       } else {
         // Handle sell
         await writeContract(config, {
@@ -258,12 +230,14 @@ export default function CreatorModelPage({ params }: { params: { creator: string
           args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
         });
 
-        await writeContract(config, {
-          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-          abi: Bonding.abi as Abi,
-          functionName: "sell",
-          args: [parseEther(fromAmount), tokenAddress as Address],
-        });
+        setTimeout(async () => {
+          await writeContract(config, {
+            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+            abi: Bonding.abi as Abi,
+            functionName: "sell",
+            args: [parseEther(fromAmount), tokenAddress as Address],
+          });
+        }, 1000);
       }
     } catch (error) {
       console.error("Swap error:", error);
