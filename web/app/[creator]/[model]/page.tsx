@@ -20,15 +20,9 @@ import FRouter from "@/abi/FRouter.json";
 import FFactory from "@/abi/FFactory.json";
 
 import { ENVS } from "@/configuration";
-import {
-  Abi,
-  type Address,
-  formatEther,
-  parseEther,
-  zeroAddress,
-} from "viem";
+import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
 
-import {IModel } from "@/lib/interface";
+import { IModel } from "@/lib/interface";
 
 type TokenDetail = {
   Price: number;
@@ -38,7 +32,11 @@ type TokenDetail = {
   Volume: number;
 };
 
-export default function CreatorModelPage({ params }: { params: { creator: string; model: string } }) {
+export default function CreatorModelPage({
+  params,
+}: {
+  params: { creator: string; model: string };
+}) {
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
 
@@ -61,35 +59,35 @@ export default function CreatorModelPage({ params }: { params: { creator: string
     const getTokenAddress = async () => {
       try {
         // For other models, continue with the existing logic
-        console.log('Finding token for model:', params.creator, params.model);
+        console.log("Finding token for model:", params.creator, params.model);
         const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
-        console.log('Looking for website:', modelUrl);
-        
+        console.log("Looking for website:", modelUrl);
+
         let id = 0;
         while (true) {
           try {
             // Get token address for this index
-            const tokenAddress = await readContract(config, {
+            const tokenAddress = (await readContract(config, {
               address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
               abi: Bonding.abi as Abi,
               functionName: "tokenInfos",
               args: [BigInt(id)],
-            }) as `0x${string}`;
+            })) as `0x${string}`;
 
             // Get token info for this address
-            const tokenInfo = await readContract(config, {
+            const tokenInfo = (await readContract(config, {
               address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
               abi: Bonding.abi as Abi,
               functionName: "tokenInfo",
               args: [tokenAddress],
-            }) as any[];
+            })) as any[];
 
             // Check if this token's website matches our model URL
             const website = tokenInfo[10]; // website field from Token struct
             console.log(`Token ${tokenAddress} website:`, website);
-            
+
             if (website.toLowerCase() === modelUrl.toLowerCase()) {
-              console.log('Found matching token:', tokenAddress);
+              console.log("Found matching token:", tokenAddress);
               setTokenAddress(tokenAddress);
               break;
             }
@@ -97,12 +95,12 @@ export default function CreatorModelPage({ params }: { params: { creator: string
             id++;
           } catch (err) {
             // If we get an error, we've likely reached the end of the token list
-            console.log('Reached end of token list or encountered error:', err);
+            console.log("Reached end of token list or encountered error:", err);
             break;
           }
         }
       } catch (err) {
-        console.error('Error getting token address:', err);
+        console.error("Error getting token address:", err);
       }
     };
 
@@ -114,33 +112,37 @@ export default function CreatorModelPage({ params }: { params: { creator: string
       try {
         setIsLoading(true);
         setError(null);
-        
+
         // Construct the model ID
         const modelId = `${params.creator}/${params.model}`;
         console.log("Fetching model data for:", modelId);
-        
+
         // Fetch model data
-        const response = await fetch(`/api/huggingface?modelId=${encodeURIComponent(modelId)}`);
-        
+        const response = await fetch(
+          `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
+        );
+
         if (!response.ok) {
           throw new Error(`Failed to fetch model data: ${response.status}`);
         }
-        
+
         const data = await response.json();
         if (!data.model) {
           throw new Error("Model not found");
         }
 
         setModelData(data.model);
-        
+
         // Only fetch token data if we have the token address
         if (tokenAddress) {
           try {
-            console.log('Fetching token data for address:', tokenAddress);
-            const tokenResponse = await fetch(`/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`);
+            console.log("Fetching token data for address:", tokenAddress);
+            const tokenResponse = await fetch(
+              `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
+            );
             if (tokenResponse.ok) {
               const tokenData = await tokenResponse.json();
-              console.log('Received token data:', tokenData);
+              console.log("Received token data:", tokenData);
               if (tokenData.success && tokenData.data) {
                 setTokenDetail({
                   Price: tokenData.data.price,
@@ -153,15 +155,16 @@ export default function CreatorModelPage({ params }: { params: { creator: string
               }
             }
           } catch (tokenError) {
-            console.error('Error fetching token data:', tokenError);
+            console.error("Error fetching token data:", tokenError);
           }
         } else {
-          console.log('No token address available yet');
+          console.log("No token address available yet");
         }
-
       } catch (error) {
         console.error("Error fetching data:", error);
-        setError(error instanceof Error ? error.message : "Failed to fetch data");
+        setError(
+          error instanceof Error ? error.message : "Failed to fetch data"
+        );
       } finally {
         setIsLoading(false);
       }
@@ -221,7 +224,6 @@ export default function CreatorModelPage({ params }: { params: { creator: string
           functionName: "buy",
           args: [parseEther(fromAmount), tokenAddress as Address],
         });
-
       } else {
         // Handle sell
         const approveTx = await writeContract(config, {
@@ -232,7 +234,7 @@ export default function CreatorModelPage({ params }: { params: { creator: string
         });
 
         await publicClient.waitForTransactionReceipt({ hash: approveTx });
-        
+
         await writeContract(config, {
           address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
           abi: Bonding.abi as Abi,
@@ -247,18 +249,22 @@ export default function CreatorModelPage({ params }: { params: { creator: string
   };
 
   if (isLoading) {
-    return <div className="h-screen w-full flex items-center justify-center">
-      <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
-    </div>;
+    return (
+      <div className="h-screen w-full flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="h-screen w-full flex items-center justify-center text-white">
-      <div className="text-center">
-        <h2 className="text-2xl font-bold mb-4">Error</h2>
-        <p>{error}</p>
+    return (
+      <div className="h-screen w-full flex items-center justify-center text-white">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Error</h2>
+          <p>{error}</p>
+        </div>
       </div>
-    </div>;
+    );
   }
 
   if (!modelData) {
@@ -288,23 +294,38 @@ export default function CreatorModelPage({ params }: { params: { creator: string
               {/* Logo */}
               <div className="flex justify-center md:justify-start w-full md:w-auto">
                 <img
-                  src={modelData?.authorData?.avatarUrl || '/default-avatar.png'}
+                  src={
+                    modelData?.authorData?.avatarUrl || "/default-avatar.png"
+                  }
                   className="w-16 h-16 md:w-32 md:h-32 rounded-full"
-                  alt={modelData?.id || 'Model'}
+                  alt={modelData?.id || "Model"}
                 />
               </div>
 
               {/* Title and Links */}
               <div className="flex flex-col items-center md:items-start w-full md:w-auto">
                 <div className="flex flex-row items-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                  {modelData?.id || 'Unknown Model'} <span className="text-[#FFFFFF80]">$deep</span>
+                  {modelData?.id || "Unknown Model"}{" "}
+                  <span className="text-[#FFFFFF80]">$deep</span>
                 </div>
                 <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base text-[#FFFFFF80]">
-                  {tokenAddress || 'Unknown Address'}
+                  {tokenAddress || "Unknown Address"}
                   <div className="flex flex-row gap-2">
-                    <img src="/web.svg" alt="Web" className="w-4 h-4 md:w-5 md:h-5" />
-                    <img src="/x-icon-white.svg" alt="Twitter" className="w-4 h-4 md:w-5 md:h-5" />
-                    <img src="/huggingface.svg" alt="Hugging Face" className="w-4 h-4 md:w-5 md:h-5" />
+                    <img
+                      src="/web.svg"
+                      alt="Web"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/x-icon-white.svg"
+                      alt="Twitter"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/huggingface.svg"
+                      alt="Hugging Face"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
                   </div>
                 </div>
               </div>
@@ -317,10 +338,12 @@ export default function CreatorModelPage({ params }: { params: { creator: string
                   </span>
                 </div>
                 <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                  {tokenDetail?.Price ? `$${Number(tokenDetail.Price).toLocaleString('en-US', {
-                    minimumFractionDigits: 5,
-                    maximumFractionDigits: 5
-                  })}` : '$0.00000'}
+                  {tokenDetail?.Price
+                    ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
+                        minimumFractionDigits: 5,
+                        maximumFractionDigits: 5,
+                      })}`
+                    : "$0.00000"}
                 </div>
               </div>
 
@@ -331,20 +354,25 @@ export default function CreatorModelPage({ params }: { params: { creator: string
                   </span>
                 </div>
                 <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                  {modelData?.lastModified ? new Date(modelData.lastModified).toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric'
-                  }) : 'Unknown'}
+                  {modelData?.lastModified
+                    ? new Date(modelData.lastModified).toLocaleDateString(
+                        "en-US",
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        }
+                      )
+                    : "Unknown"}
                 </div>
               </div>
             </div>
 
             {/* Chart Section */}
             <div className="flex flex-row w-full mt-4">
-              <TradingViewChart 
-                tokenAddress={params.model} 
-                tokenSymbol={modelData?.id || 'Unknown'} 
+              <TradingViewChart
+                tokenAddress={params.model}
+                tokenSymbol={modelData?.id || "Unknown"}
               />
             </div>
 
@@ -354,57 +382,73 @@ export default function CreatorModelPage({ params }: { params: { creator: string
             </span>
 
             <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
-              <MetricItem 
-                label="Downloads" 
-                value={modelData?.downloads?.toLocaleString() || '0'} 
+              <MetricItem
+                label="Downloads"
+                value={modelData?.downloads?.toLocaleString() || "0"}
               />
-              <MetricItem 
-                label="Last Modified" 
-                value={modelData?.lastModified ? new Date(modelData.lastModified).toLocaleDateString('en-US', {
-                  year: 'numeric',
-                  month: 'short',
-                  day: 'numeric'
-                }) : 'Unknown'} 
+              <MetricItem
+                label="Last Modified"
+                value={
+                  modelData?.lastModified
+                    ? new Date(modelData.lastModified).toLocaleDateString(
+                        "en-US",
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        }
+                      )
+                    : "Unknown"
+                }
               />
-              <MetricItem 
-                label="Likes" 
-                value={modelData?.likes?.toLocaleString() || '0'} 
+              <MetricItem
+                label="Likes"
+                value={modelData?.likes?.toLocaleString() || "0"}
               />
-              <MetricItem 
-                label="Author" 
-                value={modelData?.author || 'Unknown'} 
+              <MetricItem
+                label="Author"
+                value={modelData?.author || "Unknown"}
               />
-              <MetricItem 
-                label="Id" 
-                value={modelData?.id || 'Unknown'} 
+              <MetricItem label="Id" value={modelData?.id || "Unknown"} />
+              <MetricItem
+                label="Pipeline Tag"
+                value={modelData?.pipeline_tag || "N/A"}
               />
-              <MetricItem 
-                label="Pipeline Tag" 
-                value={modelData?.pipeline_tag || 'N/A'} 
-              />
-              <MetricItem 
-                label="Private" 
-                value={modelData?.private ? 'Yes' : 'No'} 
+              <MetricItem
+                label="Private"
+                value={modelData?.private ? "Yes" : "No"}
               />
             </div>
 
             {/* Tabs Section */}
             <div className="flex flex-col mt-5 w-full">
               <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto">
-                {["biography", "holders", "models"].map((section) => (
+                {["biography", "holders", "models"].map((section) =>
                   section === activeSection ? (
                     <PrimaryButton
                       key={section}
-                      name={section === "holders" ? `Holders (${holderCount})` : section}
+                      name={
+                        section === "holders"
+                          ? `Holders (${holderCount})`
+                          : section
+                      }
                     />
                   ) : (
                     <SecondaryButton
                       key={section}
-                      onClick={() => setActiveSection(section as "biography" | "holders" | "models")}
-                      name={section === "holders" ? `Holders (${holderCount})` : section}
+                      onClick={() =>
+                        setActiveSection(
+                          section as "biography" | "holders" | "models"
+                        )
+                      }
+                      name={
+                        section === "holders"
+                          ? `Holders (${holderCount})`
+                          : section
+                      }
                     />
                   )
-                ))}
+                )}
               </div>
 
               {/* Tab Content */}
@@ -424,9 +468,16 @@ export default function CreatorModelPage({ params }: { params: { creator: string
                     <div className="flex flex-col gap-2">
                       {[...Array(10)].map((_, index) => (
                         <div key={index} className="flex justify-between">
-                          <span>{index + 1}. 0x{Math.random().toString(16).slice(2, 10)}...{Math.random().toString(16).slice(2, 10)}</span>
+                          <span>
+                            {index + 1}. 0x
+                            {Math.random().toString(16).slice(2, 10)}...
+                            {Math.random().toString(16).slice(2, 10)}
+                          </span>
                           <span className="text-[#FFFFFF50]">
-                            {Math.floor(Math.random() * 1000000).toLocaleString()} ({(Math.random() * 5).toFixed(2)}%)
+                            {Math.floor(
+                              Math.random() * 1000000
+                            ).toLocaleString()}{" "}
+                            ({(Math.random() * 5).toFixed(2)}%)
                           </span>
                         </div>
                       ))}
@@ -461,10 +512,7 @@ export default function CreatorModelPage({ params }: { params: { creator: string
             </div>
 
             {/* Token Data Box */}
-            <TokenDataBox
-              tokenDetail={tokenDetail}
-              holderCount={holderCount}
-            />
+            <TokenDataBox tokenDetail={tokenDetail} holderCount={holderCount} />
 
             {/* Developer Box */}
             <DeveloperBox modelData={modelData} />
@@ -480,7 +528,13 @@ export default function CreatorModelPage({ params }: { params: { creator: string
 }
 
 // Helper Components
-const MetricItem = ({ label, value }: { label: string; value: string | number }) => (
+const MetricItem = ({
+  label,
+  value,
+}: {
+  label: string;
+  value: string | number;
+}) => (
   <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
     <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
       <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
@@ -501,7 +555,7 @@ const SwapInterface = ({
   toAmount,
   modelData,
   onSwap,
-  onEstimate
+  onEstimate,
 }: any) => (
   <div className="flex flex-col w-full items-center gap-4 justify-between relative">
     {/* From Token */}
@@ -553,12 +607,16 @@ const SwapInterface = ({
       <div className="flex flex-row w-full items-center justify-between gap-2">
         <div className="flex flex-row items-center gap-2">
           <img
-            src={!isBuyMode ? "/alpaca.png" : (modelData?.authorData?.avatarUrl || '/default-avatar.png')}
+            src={
+              !isBuyMode
+                ? "/alpaca.png"
+                : modelData?.authorData?.avatarUrl || "/default-avatar.png"
+            }
             className="w-6 h-6 md:w-8 md:h-8 rounded-full"
             alt="Token"
           />
           <span className="text-[#FFFFFF] font-bold">
-            {!isBuyMode ? "PACA" : (modelData?.id || 'Unknown')}
+            {!isBuyMode ? "PACA" : modelData?.id || "Unknown"}
           </span>
         </div>
         <input
@@ -573,54 +631,69 @@ const SwapInterface = ({
 
     {/* Swap Button */}
     <div className="grid w-full">
-      <PrimaryButton
-        name={isBuyMode ? "Buy" : "Sell"}
-        onClick={onSwap}
-      />
+      <PrimaryButton name={isBuyMode ? "Buy" : "Sell"} onClick={onSwap} />
     </div>
   </div>
 );
 
 const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
   <div className="flex flex-col w-full items-start p-4 gap-3 justify-between border-[#fff] border-opacity-20 rounded-[8px] border">
-    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">Token Data</span>
+    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
+      Token Data
+    </span>
     <div className="flex flex-row justify-between bg-[#151515] items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
-      <TokenMetric 
-        label="Price" 
-        value={tokenDetail?.Price ? `$${Number(tokenDetail.Price).toLocaleString('en-US', {
-          minimumFractionDigits: 5,
-          maximumFractionDigits: 5
-        })}` : '$0.00000'} 
+      <TokenMetric
+        label="Price"
+        value={
+          tokenDetail?.Price
+            ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
+                minimumFractionDigits: 5,
+                maximumFractionDigits: 5,
+              })}`
+            : "$0.00000"
+        }
       />
-      <TokenMetric 
-        label="MC" 
-        value={tokenDetail?.MarketCap ? `$${tokenDetail.MarketCap.toLocaleString('en-US', {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 0
-        })}` : '$0'} 
+      <TokenMetric
+        label="MC"
+        value={
+          tokenDetail?.MarketCap
+            ? `$${tokenDetail.MarketCap.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+              })}`
+            : "$0"
+        }
       />
       <TokenMetric
         label="24h Chg"
-        value={`${tokenDetail?.hrChg24?.toFixed(2) || '0.00'}%`}
+        value={`${tokenDetail?.hrChg24?.toFixed(2) || "0.00"}%`}
         isPositive={tokenDetail?.hrChg24 >= 0}
       />
-      <TokenMetric 
-        label="TVL" 
-        value={tokenDetail?.TVL ? `$${tokenDetail.TVL.toLocaleString('en-US', {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 0
-        })}` : '$0'} 
+      <TokenMetric
+        label="TVL"
+        value={
+          tokenDetail?.TVL
+            ? `$${tokenDetail.TVL.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+              })}`
+            : "$0"
+        }
       />
-      <TokenMetric 
-        label="Volume" 
-        value={tokenDetail?.Volume ? `$${tokenDetail.Volume.toLocaleString('en-US', {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 0
-        })}` : '$0'} 
+      <TokenMetric
+        label="Volume"
+        value={
+          tokenDetail?.Volume
+            ? `$${tokenDetail.Volume.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+              })}`
+            : "$0"
+        }
       />
-      <TokenMetric 
-        label="Holders" 
-        value={holderCount?.toLocaleString('en-US') || '0'} 
+      <TokenMetric
+        label="Holders"
+        value={holderCount?.toLocaleString("en-US") || "0"}
       />
     </div>
   </div>
@@ -633,9 +706,15 @@ const TokenMetric = ({ label, value, isPositive }: any) => (
         {label}
       </span>
     </div>
-    <div className={`flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base ${
-      label === "24h Chg" ? (isPositive ? "text-[#6FCFB2]" : "text-[#FF6B6B]") : ""
-    }`}>
+    <div
+      className={`flex flex-row w-full font-bold justify-center gap-2 font-Ubuntu text-sm md:text-base ${
+        label === "24h Chg"
+          ? isPositive
+            ? "text-[#6FCFB2]"
+            : "text-[#FF6B6B]"
+          : ""
+      }`}
+    >
       {value}
     </div>
   </div>
@@ -643,9 +722,14 @@ const TokenMetric = ({ label, value, isPositive }: any) => (
 
 const DeveloperBox = ({ modelData }: any) => (
   <div className="flex flex-col w-full p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
-    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">Developer</span>
+    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
+      Developer
+    </span>
     <div className="flex flex-col border bg-[#151515] border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
-      <Link href={`/user/${modelData.author}`} className="flex flex-row items-center justify-start gap-2">
+      <Link
+        href={`/user/${modelData.author}`}
+        className="flex flex-row items-center justify-start gap-2"
+      >
         <img
           src={modelData.authorData.avatarUrl}
           className="w-8 h-8 md:w-10 md:h-10 rounded-full"
@@ -670,10 +754,18 @@ const DeveloperBox = ({ modelData }: any) => (
         </span>
         <div className="flex flex-row gap-2">
           <img src="/web.svg" alt="Web" className="w-4 h-4 md:w-5 md:h-5" />
-          <img src="/x-icon-white.svg" alt="Twitter" className="w-4 h-4 md:w-5 md:h-5" />
-          <img src="/huggingface.svg" alt="Hugging Face" className="w-4 h-4 md:w-5 md:h-5" />
+          <img
+            src="/x-icon-white.svg"
+            alt="Twitter"
+            className="w-4 h-4 md:w-5 md:h-5"
+          />
+          <img
+            src="/huggingface.svg"
+            alt="Hugging Face"
+            className="w-4 h-4 md:w-5 md:h-5"
+          />
         </div>
       </div>
     </div>
   </div>
-); 
+);

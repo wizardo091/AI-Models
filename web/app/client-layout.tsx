@@ -5,7 +5,7 @@ import "@rainbow-me/rainbowkit/styles.css";
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider, createConfig, http } from "wagmi";
-import { createPublicClient } from 'viem';
+import { createPublicClient } from "viem";
 import { base } from "wagmi/chains";
 import { ENVS } from "../configuration";
 
