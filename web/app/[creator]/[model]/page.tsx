@@ -655,60 +655,64 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
     <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
       Token Data
     </span>
-    <div className="flex flex-row justify-between bg-[#151515] items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
-      <TokenMetric
-        label="Price"
-        value={
-          tokenDetail?.Price
-            ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
-                minimumFractionDigits: 5,
-                maximumFractionDigits: 5,
-              })}`
-            : "$0.00000"
-        }
-      />
-      <TokenMetric
-        label="MC"
-        value={
-          tokenDetail?.MarketCap
-            ? `$${tokenDetail.MarketCap.toLocaleString("en-US", {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              })}`
-            : "$0"
-        }
-      />
-      <TokenMetric
-        label="24h Chg"
-        value={`${tokenDetail?.hrChg24?.toFixed(2) || "0.00"}%`}
-        isPositive={tokenDetail?.hrChg24 >= 0}
-      />
-      <TokenMetric
-        label="TVL"
-        value={
-          tokenDetail?.TVL
-            ? `$${tokenDetail.TVL.toLocaleString("en-US", {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              })}`
-            : "$0"
-        }
-      />
-      <TokenMetric
-        label="Volume"
-        value={
-          tokenDetail?.Volume
-            ? `$${tokenDetail.Volume.toLocaleString("en-US", {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 0,
-              })}`
-            : "$0"
-        }
-      />
-      <TokenMetric
-        label="Holders"
-        value={holderCount?.toLocaleString("en-US") || "0"}
-      />
+    <div className="flex flex-col gap-5 justify-between bg-[#151515] items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
+      <div className="flex flex-row justify-between  w-full">
+        <TokenMetric
+          label="Price"
+          value={
+            tokenDetail?.Price
+              ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
+                  minimumFractionDigits: 5,
+                  maximumFractionDigits: 5,
+                })}`
+              : "$0.00000"
+          }
+        />
+        <TokenMetric
+          label="MC"
+          value={
+            tokenDetail?.MarketCap
+              ? `$${tokenDetail.MarketCap.toLocaleString("en-US", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}`
+              : "$0"
+          }
+        />
+        <TokenMetric
+          label="24h Chg"
+          value={`${tokenDetail?.hrChg24?.toFixed(2) || "0.00"}%`}
+          isPositive={tokenDetail?.hrChg24 >= 0}
+        />
+      </div>
+      <div className="flex flex-row justify-between  w-full">
+        <TokenMetric
+          label="TVL"
+          value={
+            tokenDetail?.TVL
+              ? `$${tokenDetail.TVL.toLocaleString("en-US", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}`
+              : "$0"
+          }
+        />
+        <TokenMetric
+          label="Volume"
+          value={
+            tokenDetail?.Volume
+              ? `$${tokenDetail.Volume.toLocaleString("en-US", {
+                  minimumFractionDigits: 0,
+                  maximumFractionDigits: 0,
+                })}`
+              : "$0"
+          }
+        />
+        <TokenMetric
+          label="Holders"
+          value={holderCount?.toLocaleString("en-US") || "0"}
+        />
+      </div>
     </div>
   </div>
 );
