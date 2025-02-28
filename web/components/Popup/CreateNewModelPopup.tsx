@@ -121,7 +121,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         }));
         setFormData((prev) => ({
           ...prev,
-          modelType: data.model.pipeline_tag,
+          modelType: data.model.pipeline_tag || "Undefined",
         }));
         setOpenHuggingFaceDetails(true);
       } else {
