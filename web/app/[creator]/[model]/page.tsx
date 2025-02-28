@@ -40,7 +40,6 @@ export default function CreatorModelPage({
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
 
-  const [isOpen, setIsOpen] = useState(false);
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [fromAmount, setFromAmount] = useState("");
   const [toAmount, setToAmount] = useState("");
@@ -326,6 +325,21 @@ export default function CreatorModelPage({
                       alt="Hugging Face"
                       className="w-4 h-4 md:w-5 md:h-5"
                     />
+                    <img
+                      src="/web.svg"
+                      alt="Web"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/x-icon-white.svg"
+                      alt="Twitter"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/huggingface.svg"
+                      alt="Hugging Face"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
                   </div>
                 </div>
               </div>
@@ -520,7 +534,7 @@ export default function CreatorModelPage({
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
+        <HowWorksPopup />
         <Footer />
       </div>
     </main>
