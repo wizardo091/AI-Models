@@ -42,35 +42,80 @@ type Item = {
   TVL: string;
   Holders: string;
   contractAddress: string;
+  website: string;
+};
+
+const websiteColumn: ColumnDef<Item> = {
+  id: 'website',
+  accessorKey: 'website',
+  header: 'Website',
+  cell: ({ row }) => null,
 };
 
 const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "Token",
     header: "Token",
-    cell: ({ row }) => (
-      <Link href={`/model/${row.index}`} className="flex items-center gap-2">
-        <img
-          src={row.getValue("imgurl")}
-          alt={row.getValue("imgurl")}
-          className="w-[64px] h-[64px] rounded-full"
-        />
-        <div className="flex flex-col">
-          <p className="text-[21px]  font-bold  font-Ubuntu">
-            {row.getValue("Token")}
-          </p>
-          <p className="text-[14px] font-regular   font-Ubuntu">
-            {row.getValue("contractAddress")}
-          </p>
-        </div>
-      </Link>
-    ),
+    cell: ({ row }) => {
+      const fullName = row.getValue("Token") as string;
+      const model = fullName.replace("model ", "");
+      const website = row.getValue("website") as string || "";
+      
+      // Extract creator and model from website URL properly
+      let creator = model.split("-")[0];
+      if (website) {
+        const match = website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
+        if (match) {
+          creator = match[1];
+          // Use the model name from the URL if available
+          const urlModel = match[2];
+          if (urlModel) {
+            return (
+              <Link href={`/${creator}/${urlModel}`} className="flex items-center gap-4">
+                <img
+                  src={row.getValue("imgurl")}
+                  alt={fullName}
+                  className="w-[64px] h-[64px] rounded-full"
+                />
+                <div className="flex flex-col">
+                  <p className="text-[21px] font-bold font-Ubuntu">
+                    {model}
+                  </p>
+                  <p className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                    {row.getValue("contractAddress")}
+                  </p>
+                </div>
+              </Link>
+            );
+          }
+        }
+      }
+      
+      // Fallback to default formatting if website URL parsing fails
+      return (
+        <Link href={`/${creator}/${model}`} className="flex items-center gap-4">
+          <img
+            src={row.getValue("imgurl")}
+            alt={fullName}
+            className="w-[64px] h-[64px] rounded-full"
+          />
+          <div className="flex flex-col">
+            <p className="text-[21px] font-bold font-Ubuntu">
+              {model}
+            </p>
+            <p className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+              {row.getValue("contractAddress")}
+            </p>
+          </div>
+        </Link>
+      );
+    },
   },
   {
     accessorKey: "MarketCap",
     header: "Market Cap",
     cell: ({ row }) => (
-      <div className="capitalize  font-bold  font-Ubuntu">
+      <div className="text-[21px] font-bold font-Ubuntu">
         {row.getValue("MarketCap")}
       </div>
     ),
@@ -80,12 +125,10 @@ const columns: ColumnDef<Item>[] = [
     header: "24hr Change",
     cell: ({ row }) => {
       const change = row.getValue("hrChg24") as string;
-      const isPositive = parseFloat(change.replace("%", "")) > 0; // Remove '%' and check if it's positive
+      const isPositive = parseFloat(change.replace("%", "")) > 0;
 
       return (
-        <div
-          className={`capitalize font-bold font-Ubuntu ${isPositive ? "text-green-500" : "text-red-500"}`}
-        >
+        <div className={`text-[21px] font-bold font-Ubuntu ${isPositive ? "text-[#4CAF50]" : "text-[#FF5252]"}`}>
           {change}
         </div>
       );
@@ -112,7 +155,7 @@ const columns: ColumnDef<Item>[] = [
     accessorKey: "TVL",
     header: "TVL",
     cell: ({ row }) => (
-      <div className="capitalize  font-bold  font-Ubuntu">
+      <div className="text-[21px] font-bold font-Ubuntu">
         {row.getValue("TVL")}
       </div>
     ),
@@ -121,11 +164,12 @@ const columns: ColumnDef<Item>[] = [
     accessorKey: "Holders",
     header: "Holders",
     cell: ({ row }) => (
-      <div className="capitalize  font-bold  font-Ubuntu">
+      <div className="text-[21px] font-bold font-Ubuntu">
         {row.getValue("Holders")}
       </div>
     ),
   },
+  websiteColumn,
 ];
 
 export function DataTable() {
@@ -133,10 +177,6 @@ export function DataTable() {
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    imgurl: false,
-    contractAddress: false,
-  });
   const [rowSelection, setRowSelection] = useState({});
 
   // Helper function to read contract data
@@ -158,7 +198,8 @@ export function DataTable() {
 
       return tokenInfo as ITokenInfo | undefined;
     } catch (error) {
-      return undefined; // Stop fetching on error
+      console.error("Error fetching token info for index", index);
+      return undefined;
     }
   };
 
@@ -169,46 +210,45 @@ export function DataTable() {
     // Fetch tokens in a loop
     while (true) {
       const tokenInfo = await fetchTokenInfo(id);
-      if (!tokenInfo) break; // Stop if no token is found
-
-      const url = `/api/holdercount?tokenAddress=${extractTokenData(tokenInfo, "token")}`;
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        console.error(
-          "Failed to fetch token holder stats:",
-          response.statusText
-        );
-        throw new Error("Failed to fetch token holder stats");
+      if (!tokenInfo) {
+        break; // Stop if no token is found
       }
 
-      const holderCount = (await response.json()).holderCount;
-      const modelData = await fetchModelData(
-        extractTokenData(tokenInfo, "website") as string
-      );
+      try {
+        const website = extractTokenData(tokenInfo, "website") as string;
+        const modelData = await fetchModelData(website);
+        const contractAddress = extractTokenData(tokenInfo, "token") as string;
 
-      tokens.push({
-        Token: extractTokenData(tokenInfo, "name") as string,
-        MarketCap: extractTokenData(tokenInfo, "marketCap")
-          ? `$${(Number(extractTokenData(tokenInfo, "marketCap")) / 1e18).toFixed(2)}`
-          : "$0",
-        hrChg24:
-          extractTokenData(tokenInfo, "price") &&
-          extractTokenData(tokenInfo, "prevPrice")
-            ? `${(
-                ((Number(extractTokenData(tokenInfo, "price")) -
-                  Number(extractTokenData(tokenInfo, "prevPrice"))) /
-                  Number(extractTokenData(tokenInfo, "prevPrice"))) *
-                100
-              ).toFixed(2)}%`
-            : "N/A",
-        imgurl: modelData.authorData.avatarUrl,
-        TVL: extractTokenData(tokenInfo, "liquidity")
-          ? `$${(Number(extractTokenData(tokenInfo, "liquidity")) / 1e18).toFixed(2)}`
-          : "$0",
-        Holders: holderCount,
-        contractAddress: extractTokenData(tokenInfo, "token") as string,
-      });
+        // Fetch holder count from Moralis API
+        const holderResponse = await fetch(`/api/holdercount?tokenAddress=${contractAddress}`);
+        const holderData = await holderResponse.json();
+
+        tokens.push({
+          Token: extractTokenData(tokenInfo, "name") as string,
+          MarketCap: extractTokenData(tokenInfo, "marketCap")
+            ? `$${(Number(extractTokenData(tokenInfo, "marketCap")) / 1e18).toFixed(2)}`
+            : "$0",
+          hrChg24:
+            extractTokenData(tokenInfo, "price") &&
+            extractTokenData(tokenInfo, "prevPrice")
+              ? `${(
+                  ((Number(extractTokenData(tokenInfo, "price")) -
+                    Number(extractTokenData(tokenInfo, "prevPrice"))) /
+                    Number(extractTokenData(tokenInfo, "prevPrice"))) *
+                  100
+                ).toFixed(2)}%`
+              : "N/A",
+          imgurl: modelData.authorData.avatarUrl,
+          TVL: extractTokenData(tokenInfo, "liquidity")
+            ? `$${(Number(extractTokenData(tokenInfo, "liquidity")) / 1e18).toFixed(2)}`
+            : "$0",
+          Holders: holderData.holderCount?.toString() || "0",
+          contractAddress: contractAddress,
+          website: website,
+        });
+      } catch (error) {
+        console.error("Error processing token at index", id);
+      }
 
       id++;
     }
@@ -220,6 +260,14 @@ export function DataTable() {
     fetchTokenList();
   }, []);
 
+  // Define visible columns
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+    imgurl: false,
+    contractAddress: false,
+    website: false,
+  });
+
+  // Create table with explicit column definitions
   const table = useReactTable({
     data: tokenList,
     columns,
@@ -241,14 +289,14 @@ export function DataTable() {
 
   return (
     <div className="w-full">
-      <div className="rounded-md  ">
+      <div className="rounded-md">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id}>
+              <TableRow key={headerGroup.id} className="border-b border-[#FFFFFF20]">
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead key={header.id} className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -267,9 +315,10 @@ export function DataTable() {
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  className="border-b border-[#FFFFFF20]"
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="py-4">
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()
@@ -282,7 +331,7 @@ export function DataTable() {
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="h-24 text-center"
+                  className="h-24 text-center text-[#FFFFFF50]"
                 >
                   No results.
                 </TableCell>

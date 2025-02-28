@@ -19,6 +19,7 @@ export const extractTokenData = (
     liquidity: { index: 4, subfield: "liquidity" },
     volume: { index: 4, subfield: "volume" },
     prevPrice: { index: 4, subfield: "prevPrice" },
+    holders: 3,
     description: 5,
     image: 6,
     twitter: 7,
@@ -63,7 +64,7 @@ export const fetchModelData = async (
     if (!response.ok) {
       throw new Error(`Failed to fetch model data: ${response.statusText}`);
     }
-
+    
     const { model } = await response.json();
     console.log("Model data fetched successfully:", model);
     return model;
