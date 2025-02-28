@@ -14,6 +14,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useRouter } from "next/navigation";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -46,9 +47,9 @@ type Item = {
 };
 
 const websiteColumn: ColumnDef<Item> = {
-  id: 'website',
-  accessorKey: 'website',
-  header: 'Website',
+  id: "website",
+  accessorKey: "website",
+  header: "Website",
   cell: ({ row }) => null,
 };
 
@@ -59,8 +60,8 @@ const columns: ColumnDef<Item>[] = [
     cell: ({ row }) => {
       const fullName = row.getValue("Token") as string;
       const model = fullName.replace("model ", "");
-      const website = row.getValue("website") as string || "";
-      
+      const website = (row.getValue("website") as string) || "";
+
       // Extract creator and model from website URL properly
       let creator = model.split("-")[0];
       if (website) {
@@ -71,16 +72,17 @@ const columns: ColumnDef<Item>[] = [
           const urlModel = match[2];
           if (urlModel) {
             return (
-              <Link href={`/${creator}/${urlModel}`} className="flex items-center gap-4">
+              <Link
+                href={`/${creator}/${urlModel}`}
+                className="flex items-center gap-4"
+              >
                 <img
                   src={row.getValue("imgurl")}
                   alt={fullName}
                   className="w-[64px] h-[64px] rounded-full"
                 />
                 <div className="flex flex-col">
-                  <p className="text-[21px] font-bold font-Ubuntu">
-                    {model}
-                  </p>
+                  <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
                   <p className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
                     {row.getValue("contractAddress")}
                   </p>
@@ -90,7 +92,7 @@ const columns: ColumnDef<Item>[] = [
           }
         }
       }
-      
+
       // Fallback to default formatting if website URL parsing fails
       return (
         <Link href={`/${creator}/${model}`} className="flex items-center gap-4">
@@ -100,9 +102,7 @@ const columns: ColumnDef<Item>[] = [
             className="w-[64px] h-[64px] rounded-full"
           />
           <div className="flex flex-col">
-            <p className="text-[21px] font-bold font-Ubuntu">
-              {model}
-            </p>
+            <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
             <p className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
               {row.getValue("contractAddress")}
             </p>
@@ -128,7 +128,9 @@ const columns: ColumnDef<Item>[] = [
       const isPositive = parseFloat(change.replace("%", "")) > 0;
 
       return (
-        <div className={`text-[21px] font-bold font-Ubuntu ${isPositive ? "text-[#4CAF50]" : "text-[#FF5252]"}`}>
+        <div
+          className={`text-[21px] font-bold font-Ubuntu ${isPositive ? "text-[#4CAF50]" : "text-[#FF5252]"}`}
+        >
           {change}
         </div>
       );
@@ -178,6 +180,7 @@ export function DataTable() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   // Helper function to read contract data
   const fetchTokenInfo = async (index: number) => {
@@ -220,7 +223,9 @@ export function DataTable() {
         const contractAddress = extractTokenData(tokenInfo, "token") as string;
 
         // Fetch holder count from Moralis API
-        const holderResponse = await fetch(`/api/holdercount?tokenAddress=${contractAddress}`);
+        const holderResponse = await fetch(
+          `/api/holdercount?tokenAddress=${contractAddress}`
+        );
         const holderData = await holderResponse.json();
 
         tokens.push({
@@ -260,6 +265,14 @@ export function DataTable() {
     fetchTokenList();
   }, []);
 
+  // Toggle row expansion
+  const toggleRowExpansion = (rowId: string) => {
+    setExpandedRows((prev) => ({
+      ...prev,
+      [rowId]: !prev[rowId],
+    }));
+  };
+
   // Define visible columns
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
     imgurl: false,
@@ -290,55 +303,166 @@ export function DataTable() {
   return (
     <div className="w-full">
       <div className="rounded-md">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="border-b border-[#FFFFFF20]">
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id} className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
+        {/* Desktop View */}
+        <div className="hidden md:block">
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
+                  key={headerGroup.id}
                   className="border-b border-[#FFFFFF20]"
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-4">
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
-                    </TableCell>
-                  ))}
+                  {headerGroup.headers.map((header) => {
+                    return (
+                      <TableHead
+                        key={header.id}
+                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]"
+                      >
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                      </TableHead>
+                    );
+                  })}
                 </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-24 text-center text-[#FFFFFF50]"
-                >
-                  No results.
-                </TableCell>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() && "selected"}
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id} className="py-4">
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center text-[#FFFFFF50]"
+                  >
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Mobile View */}
+        <div className="md:hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b border-[#FFFFFF20]">
+                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                  Token
+                </TableHead>
+                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                  Market Cap
+                </TableHead>
+                <TableHead></TableHead>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {table.getRowModel().rows?.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <>
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && "selected"}
+                      className="border border-[#FFFFFF20] backdrop-blur-sm bg-white/5 text-white"
+                    >
+                      <TableCell className="py-4">
+                        {flexRender(
+                          row.getVisibleCells()[0].column.columnDef.cell,
+                          row.getVisibleCells()[0].getContext()
+                        )}
+                      </TableCell>
+                      <TableCell className="py-4">
+                        {flexRender(
+                          row.getVisibleCells()[1].column.columnDef.cell,
+                          row.getVisibleCells()[1].getContext()
+                        )}
+                      </TableCell>
+                      <TableCell className="py-4">
+                        <Button
+                          variant="ghost"
+                          onClick={() => toggleRowExpansion(row.id)}
+                          className="p-0 h-auto"
+                        >
+                          {expandedRows[row.id] ? (
+                            <ChevronUp className="h-5 w-5" />
+                          ) : (
+                            <ChevronDown className="h-5 w-5" />
+                          )}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                    {expandedRows[row.id] && (
+                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-sm bg-white/5 text-white">
+                        <TableCell colSpan={3} className="p-4">
+                          <div className="grid grid-cols-1 gap-4">
+                            {row
+                              .getVisibleCells()
+                              .slice(2)
+                              .map((cell, index) => {
+                                // Skip hidden columns
+                                if (
+                                  cell.column.id === "imgurl" ||
+                                  cell.column.id === "contractAddress" ||
+                                  cell.column.id === "website"
+                                ) {
+                                  return null;
+                                }
+
+                                return (
+                                  <div
+                                    key={cell.id}
+                                    className="flex justify-between items-center"
+                                  >
+                                    <span className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                                      {cell.column.columnDef.header as string}
+                                    </span>
+                                    <div>
+                                      {flexRender(
+                                        cell.column.columnDef.cell,
+                                        cell.getContext()
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={3}
+                    className="h-24 text-center text-[#FFFFFF50]"
+                  >
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
       </div>
       <div className="flex items-center justify-end space-x-2 py-4">
         <div className="space-x-2">
