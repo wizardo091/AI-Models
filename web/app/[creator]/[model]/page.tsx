@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
@@ -11,10 +11,8 @@ import Spline from "@splinetool/react-spline";
 import Link from "next/link";
 import TradingViewChart from "@/components/TradingViewChart";
 
-import { useReadContract, useAccount } from "wagmi";
 import { writeContract, readContract } from "@wagmi/core";
-import { base } from "wagmi/chains";
-import { config } from "@/app/client-layout";
+import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
@@ -22,18 +20,9 @@ import FRouter from "@/abi/FRouter.json";
 import FFactory from "@/abi/FFactory.json";
 
 import { ENVS } from "@/configuration";
-import {
-  Abi,
-  type Address,
-  formatEther,
-  parseEther,
-  parseUnits,
-  zeroAddress,
-} from "viem";
+import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
 
-import { CustomButton } from "@/components/CustomButton";
-import { ITokenInfo, IModel } from "@/lib/interface";
-import { extractTokenData, fetchModelData } from "@/lib/helper";
+import { IModel } from "@/lib/interface";
 
 type TokenDetail = {
   Price: number;
@@ -48,8 +37,8 @@ export default function CreatorModelPage({
 }: {
   params: { creator: string; model: string };
 }) {
-  const { chain } = useAccount();
   const [error, setError] = useState<string | null>(null);
+  const [tokenAddress, setTokenAddress] = useState<string | null>(null);
 
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [fromAmount, setFromAmount] = useState("");
@@ -61,10 +50,61 @@ export default function CreatorModelPage({
 
   const [modelData, setModelData] = useState<IModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isModelDataLoading, setIsModelDataLoading] = useState(false);
   const [holderCount, setHolderCount] = useState(0);
   const [tokenDetail, setTokenDetail] = useState<TokenDetail>();
-  const hasFetchedRef = useRef(false);
+
+  // Get token address from model name
+  useEffect(() => {
+    const getTokenAddress = async () => {
+      try {
+        // For other models, continue with the existing logic
+        console.log("Finding token for model:", params.creator, params.model);
+        const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
+        console.log("Looking for website:", modelUrl);
+
+        let id = 0;
+        while (true) {
+          try {
+            // Get token address for this index
+            const tokenAddress = (await readContract(config, {
+              address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+              abi: Bonding.abi as Abi,
+              functionName: "tokenInfos",
+              args: [BigInt(id)],
+            })) as `0x${string}`;
+
+            // Get token info for this address
+            const tokenInfo = (await readContract(config, {
+              address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+              abi: Bonding.abi as Abi,
+              functionName: "tokenInfo",
+              args: [tokenAddress],
+            })) as any[];
+
+            // Check if this token's website matches our model URL
+            const website = tokenInfo[10]; // website field from Token struct
+            console.log(`Token ${tokenAddress} website:`, website);
+
+            if (website.toLowerCase() === modelUrl.toLowerCase()) {
+              console.log("Found matching token:", tokenAddress);
+              setTokenAddress(tokenAddress);
+              break;
+            }
+
+            id++;
+          } catch (err) {
+            // If we get an error, we've likely reached the end of the token list
+            console.log("Reached end of token list or encountered error:", err);
+            break;
+          }
+        }
+      } catch (err) {
+        console.error("Error getting token address:", err);
+      }
+    };
+
+    getTokenAddress();
+  }, [params.creator, params.model]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -72,11 +112,11 @@ export default function CreatorModelPage({
         setIsLoading(true);
         setError(null);
 
-        // Clean the model parameter
-        const cleanModel = params.model.replace("model ", "");
-        const modelId = `${params.creator}/${cleanModel}`;
+        // Construct the model ID
+        const modelId = `${params.creator}/${params.model}`;
         console.log("Fetching model data for:", modelId);
 
+        // Fetch model data
         const response = await fetch(
           `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
         );
@@ -92,25 +132,37 @@ export default function CreatorModelPage({
 
         setModelData(data.model);
 
-        // Set mock token details for demonstration
-        setTokenDetail({
-          Price: 0.5,
-          MarketCap: 1000000,
-          hrChg24: 5.2,
-          TVL: 500000,
-          Volume: 100000,
-        });
-
-        // Fetch holder count
-        const holderResponse = await fetch(
-          `/api/holdercount?tokenAddress=${modelId}`
-        );
-        const holderData = await holderResponse.json();
-        setHolderCount(holderData.holderCount || 0);
+        // Only fetch token data if we have the token address
+        if (tokenAddress) {
+          try {
+            console.log("Fetching token data for address:", tokenAddress);
+            const tokenResponse = await fetch(
+              `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
+            );
+            if (tokenResponse.ok) {
+              const tokenData = await tokenResponse.json();
+              console.log("Received token data:", tokenData);
+              if (tokenData.success && tokenData.data) {
+                setTokenDetail({
+                  Price: tokenData.data.price,
+                  MarketCap: tokenData.data.marketCap,
+                  hrChg24: tokenData.data.priceChange24h,
+                  TVL: tokenData.data.tvl,
+                  Volume: tokenData.data.volume24h,
+                });
+                setHolderCount(tokenData.data.holderCount);
+              }
+            }
+          } catch (tokenError) {
+            console.error("Error fetching token data:", tokenError);
+          }
+        } else {
+          console.log("No token address available yet");
+        }
       } catch (error) {
-        console.error("Error fetching model data:", error);
+        console.error("Error fetching data:", error);
         setError(
-          error instanceof Error ? error.message : "Failed to fetch model data"
+          error instanceof Error ? error.message : "Failed to fetch data"
         );
       } finally {
         setIsLoading(false);
@@ -118,22 +170,77 @@ export default function CreatorModelPage({
     };
 
     fetchData();
-  }, [params.creator, params.model]);
-
-  const handleSwapTokens = () => {
-    setFromAmount("");
-    setToAmount("");
-  };
+  }, [params.creator, params.model, tokenAddress]);
 
   const setEstimateAmount = async () => {
-    // Mock implementation for now
-    setToAmount((Number(fromAmount) * 0.95).toString()); // Assuming 5% slippage
+    if (isBuyMode) {
+      const fee = (await readContract(config, {
+        address: ENVS.FACTORY_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FFactory.abi as Abi,
+        functionName: "buyTax",
+        args: [],
+      })) as bigint;
+
+      const txFee = (fee * parseEther(fromAmount)) / BigInt(100);
+      const amountIn = parseEther(fromAmount) - txFee;
+      const amountOut = (await readContract(config, {
+        address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FRouter.abi as Abi,
+        functionName: "getAmountsOut",
+        args: [tokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS, amountIn],
+      })) as bigint;
+
+      setToAmount(formatEther(amountOut));
+    } else {
+      const amountOut = (await readContract(config, {
+        address: ENVS.ROUTER_CONTRACT_ADDRESS as `0x${string}`,
+        abi: FRouter.abi as Abi,
+        functionName: "getAmountsOut",
+        args: [tokenAddress, zeroAddress, parseEther(fromAmount)],
+      })) as bigint;
+
+      setToAmount(formatEther(amountOut));
+    }
   };
 
   const handleSwap = async () => {
+    if (!tokenAddress) return;
     try {
-      // Mock implementation for now
-      console.log("Swap executed:", { fromAmount, toAmount, isBuyMode });
+      if (isBuyMode) {
+        // Handle buy
+        const approveTx = await writeContract(config, {
+          address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+          abi: PacaAI.abi as Abi,
+          functionName: "approve",
+          args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
+        });
+
+        await publicClient.waitForTransactionReceipt({ hash: approveTx });
+
+        await writeContract(config, {
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          abi: Bonding.abi as Abi,
+          functionName: "buy",
+          args: [parseEther(fromAmount), tokenAddress as Address],
+        });
+      } else {
+        // Handle sell
+        const approveTx = await writeContract(config, {
+          address: tokenAddress as `0x${string}`,
+          abi: FERC20.abi as Abi,
+          functionName: "approve",
+          args: [ENVS.ROUTER_CONTRACT_ADDRESS, parseEther(fromAmount)],
+        });
+
+        await publicClient.waitForTransactionReceipt({ hash: approveTx });
+
+        await writeContract(config, {
+          address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+          abi: Bonding.abi as Abi,
+          functionName: "sell",
+          args: [parseEther(fromAmount), tokenAddress as Address],
+        });
+      }
     } catch (error) {
       console.error("Swap error:", error);
       setError("Failed to execute swap. Please try again.");
@@ -141,11 +248,22 @@ export default function CreatorModelPage({
   };
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="h-screen w-full flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div>Error: {error}</div>;
+    return (
+      <div className="h-screen w-full flex items-center justify-center text-white">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold mb-4">Error</h2>
+          <p>{error}</p>
+        </div>
+      </div>
+    );
   }
 
   if (!modelData) {
@@ -175,23 +293,38 @@ export default function CreatorModelPage({
               {/* Logo */}
               <div className="flex justify-center md:justify-start w-full md:w-auto">
                 <img
-                  src={modelData.authorData.avatarUrl}
+                  src={
+                    modelData?.authorData?.avatarUrl || "/default-avatar.png"
+                  }
                   className="w-16 h-16 md:w-32 md:h-32 rounded-full"
-                  alt={modelData.id}
+                  alt={modelData?.id || "Model"}
                 />
               </div>
 
               {/* Title and Links */}
               <div className="flex flex-col items-center md:items-start w-full md:w-auto">
-                <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                  {modelData.id}
-                  <span className="text-[#FFFFFF50] text-lg md:text-xl">
-                    ${modelData.author}
-                  </span>
+                <div className="flex flex-row items-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                  {modelData?.id || "Unknown Model"}{" "}
+                  <span className="text-[#FFFFFF80]">$deep</span>
                 </div>
-                <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base">
-                  {modelData.author}
+                <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base text-[#FFFFFF80]">
+                  {tokenAddress || "Unknown Address"}
                   <div className="flex flex-row gap-2">
+                    <img
+                      src="/web.svg"
+                      alt="Web"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/x-icon-white.svg"
+                      alt="Twitter"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
+                    <img
+                      src="/huggingface.svg"
+                      alt="Hugging Face"
+                      className="w-4 h-4 md:w-5 md:h-5"
+                    />
                     <img
                       src="/web.svg"
                       alt="Web"
@@ -219,12 +352,12 @@ export default function CreatorModelPage({
                   </span>
                 </div>
                 <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                  {tokenDetail?.MarketCap.toLocaleString("en-US", {
-                    style: "currency",
-                    currency: "USD",
-                    minimumFractionDigits: 0,
-                    maximumFractionDigits: 0,
-                  })}
+                  {tokenDetail?.Price
+                    ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
+                        minimumFractionDigits: 5,
+                        maximumFractionDigits: 5,
+                      })}`
+                    : "$0.00000"}
                 </div>
               </div>
 
@@ -235,7 +368,16 @@ export default function CreatorModelPage({
                   </span>
                 </div>
                 <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                  {new Date(modelData.lastModified).toLocaleDateString()}
+                  {modelData?.lastModified
+                    ? new Date(modelData.lastModified).toLocaleDateString(
+                        "en-US",
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        }
+                      )
+                    : "Unknown"}
                 </div>
               </div>
             </div>
@@ -244,7 +386,7 @@ export default function CreatorModelPage({
             <div className="flex flex-row w-full mt-4">
               <TradingViewChart
                 tokenAddress={params.model}
-                tokenSymbol={modelData.id}
+                tokenSymbol={modelData?.id || "Unknown"}
               />
             </div>
 
@@ -254,21 +396,41 @@ export default function CreatorModelPage({
             </span>
 
             <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
-              <MetricItem label="Downloads" value={modelData.downloads} />
+              <MetricItem
+                label="Downloads"
+                value={modelData?.downloads?.toLocaleString() || "0"}
+              />
               <MetricItem
                 label="Last Modified"
-                value={new Date(modelData.lastModified).toLocaleDateString()}
+                value={
+                  modelData?.lastModified
+                    ? new Date(modelData.lastModified).toLocaleDateString(
+                        "en-US",
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        }
+                      )
+                    : "Unknown"
+                }
               />
-              <MetricItem label="Likes" value={modelData.likes} />
-              <MetricItem label="Author" value={modelData.author} />
-              <MetricItem label="Id" value={modelData.id} />
+              <MetricItem
+                label="Likes"
+                value={modelData?.likes?.toLocaleString() || "0"}
+              />
+              <MetricItem
+                label="Author"
+                value={modelData?.author || "Unknown"}
+              />
+              <MetricItem label="Id" value={modelData?.id || "Unknown"} />
               <MetricItem
                 label="Pipeline Tag"
-                value={modelData.pipeline_tag || "N/A"}
+                value={modelData?.pipeline_tag || "N/A"}
               />
               <MetricItem
                 label="Private"
-                value={modelData.private ? "Yes" : "No"}
+                value={modelData?.private ? "Yes" : "No"}
               />
             </div>
 
@@ -435,8 +597,8 @@ const SwapInterface = ({
           value={fromAmount}
           onChange={(e) => {
             setFromAmount(e.target.value);
-            onEstimate();
           }}
+          onBlur={(e) => onEstimate()}
         />
       </div>
     </div>
@@ -459,12 +621,16 @@ const SwapInterface = ({
       <div className="flex flex-row w-full items-center justify-between gap-2">
         <div className="flex flex-row items-center gap-2">
           <img
-            src={!isBuyMode ? "/alpaca.png" : modelData.authorData.avatarUrl}
+            src={
+              !isBuyMode
+                ? "/alpaca.png"
+                : modelData?.authorData?.avatarUrl || "/default-avatar.png"
+            }
             className="w-6 h-6 md:w-8 md:h-8 rounded-full"
             alt="Token"
           />
           <span className="text-[#FFFFFF] font-bold">
-            {!isBuyMode ? "PACA" : modelData.id}
+            {!isBuyMode ? "PACA" : modelData?.id || "Unknown"}
           </span>
         </div>
         <input
@@ -490,19 +656,59 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
       Token Data
     </span>
     <div className="flex flex-row justify-between bg-[#151515] items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full">
-      <TokenMetric label="Price" value={`$${tokenDetail?.Price.toFixed(5)}`} />
-      <TokenMetric label="MC" value={`$${tokenDetail?.MarketCap.toFixed(2)}`} />
+      <TokenMetric
+        label="Price"
+        value={
+          tokenDetail?.Price
+            ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
+                minimumFractionDigits: 5,
+                maximumFractionDigits: 5,
+              })}`
+            : "$0.00000"
+        }
+      />
+      <TokenMetric
+        label="MC"
+        value={
+          tokenDetail?.MarketCap
+            ? `$${tokenDetail.MarketCap.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+              })}`
+            : "$0"
+        }
+      />
       <TokenMetric
         label="24h Chg"
-        value={`${tokenDetail?.hrChg24.toFixed(2)}%`}
+        value={`${tokenDetail?.hrChg24?.toFixed(2) || "0.00"}%`}
         isPositive={tokenDetail?.hrChg24 >= 0}
       />
-      <TokenMetric label="TVL" value={`$${tokenDetail?.TVL.toFixed(2)}`} />
+      <TokenMetric
+        label="TVL"
+        value={
+          tokenDetail?.TVL
+            ? `$${tokenDetail.TVL.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+              })}`
+            : "$0"
+        }
+      />
       <TokenMetric
         label="Volume"
-        value={`$${tokenDetail?.Volume.toFixed(2)}`}
+        value={
+          tokenDetail?.Volume
+            ? `$${tokenDetail.Volume.toLocaleString("en-US", {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0,
+              })}`
+            : "$0"
+        }
       />
-      <TokenMetric label="Holders" value={holderCount} />
+      <TokenMetric
+        label="Holders"
+        value={holderCount?.toLocaleString("en-US") || "0"}
+      />
     </div>
   </div>
 );
