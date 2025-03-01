@@ -36,10 +36,12 @@ export const CustomButton = () => {
             {(() => {
               if (!connected) {
                 return (
-                  <PrimaryButton
-                    onClick={openConnectModal}
-                    name="Connect Wallet"
-                  />
+                  <div className="w-full grid">
+                    <PrimaryButton
+                      onClick={openConnectModal}
+                      name="Connect Wallet"
+                    />
+                  </div>
                 );
               }
 
@@ -62,7 +64,7 @@ export const CustomButton = () => {
               }
 
               return (
-                <div className="flex items-center gap-3">
+                <div className="">
                   {/* <div className="rounded-[8px] bg-custom-gradient p-[2px] inline-block w-auto">
                     <div className="rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] bg-[#151515] w-auto">
                       <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px] w-auto">
@@ -118,6 +120,7 @@ export const CustomButton = () => {
                   </div> */}
 
                   <SecondaryButton
+                    className="text-white"
                     onClick={openAccountModal}
                     name={account.displayName}
                   />

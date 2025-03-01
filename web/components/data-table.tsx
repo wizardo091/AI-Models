@@ -14,7 +14,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,7 +56,18 @@ const websiteColumn: ColumnDef<Item> = {
 const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "Token",
-    header: "Token",
+
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Token
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
     cell: ({ row }) => {
       const fullName = row.getValue("Token") as string;
       const model = fullName.replace("model ", "");
@@ -83,8 +94,49 @@ const columns: ColumnDef<Item>[] = [
                 />
                 <div className="flex flex-col">
                   <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-                  <p className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                    {row.getValue("contractAddress")}
+                  <p className="text-[14px] font-regular font-Ubuntu text-[#fff]   rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[1px] bg-[#151515] px-2 mt-1   w-fit ">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate max-w-[120px]">
+                        {(row.getValue("contractAddress") as string)?.slice(
+                          0,
+                          6
+                        )}
+                        ...
+                        {(row.getValue("contractAddress") as string)?.slice(-4)}
+                      </span>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigator.clipboard.writeText(
+                            row.getValue("contractAddress") as string
+                          );
+                        }}
+                        className="p-1 rounded-md hover:bg-white/10"
+                        title="Copy address"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect
+                            x="9"
+                            y="9"
+                            width="13"
+                            height="13"
+                            rx="2"
+                            ry="2"
+                          ></rect>
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                      </button>
+                    </div>
                   </p>
                 </div>
               </Link>
@@ -113,7 +165,18 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "MarketCap",
-    header: "Market Cap",
+
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Market Cap
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
         {row.getValue("MarketCap")}
@@ -122,7 +185,18 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "hrChg24",
-    header: "24hr Change",
+
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          24hr Change
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
     cell: ({ row }) => {
       const change = row.getValue("hrChg24") as string;
       const isPositive = parseFloat(change.replace("%", "")) > 0;
@@ -155,7 +229,18 @@ const columns: ColumnDef<Item>[] = [
 
   {
     accessorKey: "TVL",
-    header: "TVL",
+
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          TVL
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
         {row.getValue("TVL")}
@@ -164,7 +249,17 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "Holders",
-    header: "Holders",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Holders
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
         {row.getValue("Holders")}
