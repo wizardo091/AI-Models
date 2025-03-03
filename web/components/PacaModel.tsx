@@ -54,6 +54,7 @@ export default function PacaModel() {
       </main>
 
       {/* Footer */}
+      <Footer />
     </div>
   );
 }

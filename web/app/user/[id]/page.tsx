@@ -119,7 +119,7 @@ export default function Home({ params }: { params: { id: string } }) {
         <Navbar />
 
         {/* Content Grid */}
-        <div className="flex flex-col lg:flex-row justify-between gap-4 mt-10 lg:mt-20 w-full">
+        <div className="flex flex-col lg:flex-row justify-between gap-4 mt-40 lg:mt-20 w-full">
           {/* Left Column */}
           <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full">
             {/* Header Section */}
@@ -212,7 +212,7 @@ export default function Home({ params }: { params: { id: string } }) {
               )}
             </div>
 
-            <div className="flex flex-col w-full">
+            <div className="flex flex-col w-full ">
               <div className="mt-4 md:mt-6 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
                 <div>
                   <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
@@ -240,6 +240,7 @@ export default function Home({ params }: { params: { id: string } }) {
                     </div>
                   </div>
                 )}
+
                 {activeSection === "models" && <DataTable />}
               </div>
             </div>

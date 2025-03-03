@@ -60,6 +60,7 @@ const columns: ColumnDef<Item>[] = [
     header: ({ column }) => {
       return (
         <Button
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
@@ -170,6 +171,7 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Button
           variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Market Cap
@@ -190,6 +192,7 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Button
           variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           24hr Change
@@ -233,6 +236,7 @@ const columns: ColumnDef<Item>[] = [
     header: ({ column }) => {
       return (
         <Button
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
@@ -252,6 +256,7 @@ const columns: ColumnDef<Item>[] = [
     header: ({ column }) => {
       return (
         <Button
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
@@ -396,7 +401,7 @@ export function DataTable() {
   });
 
   return (
-    <div className="w-full">
+    <div className="w-full ">
       <div className="rounded-md">
         {/* Desktop View */}
         <div className="hidden md:block">
@@ -477,7 +482,7 @@ export function DataTable() {
                     <TableRow
                       key={row.id}
                       data-state={row.getIsSelected() && "selected"}
-                      className="border border-[#FFFFFF20] backdrop-blur-sm bg-white/5 text-white"
+                      className="border  backdrop-blur-sm bg-white/5 text-white"
                     >
                       <TableCell className="py-4">
                         {flexRender(
@@ -527,8 +532,15 @@ export function DataTable() {
                                     key={cell.id}
                                     className="flex justify-between items-center"
                                   >
-                                    <span className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                                      {cell.column.columnDef.header as string}
+                                    <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
+                                      {/* {cell.column.columnDef.header as string} */}
+                                      {typeof cell.column?.columnDef.header ===
+                                      "function"
+                                        ? (cell.column.columnDef.header(
+                                            cell.column.id as any
+                                          )?.props?.children?.[0] as string)
+                                        : (cell.column?.columnDef
+                                            .header as string)}
                                     </span>
                                     <div>
                                       {flexRender(
