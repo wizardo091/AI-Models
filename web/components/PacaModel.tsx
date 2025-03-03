@@ -24,18 +24,18 @@ export default function PacaModel() {
 
       {/* Main Content */}
       <main
-        className="flex flex-col w-full h-full items-start mx-auto gap-4 lg:gap-5 mt-32 lg:mt-56 px-4 md:px-6 lg:px-0"
+        className="flex flex-col w-full h-full items-start mx-auto gap-4 lg:gap-5 mt-56 lg:mt-56 md:mt-60 px-4 md:px-6 lg:px-0"
         style={{ zIndex: 1 }}
       >
         {/* Button Group */}
-        <div className="flex flex-col md:flex-row justify-between w-full gap-2 md:gap-4">
+        <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
           {/* Left Buttons */}
           <div className="flex flex-row flex-wrap gap-2">
             <PrimaryButton name="Market Cap" />
-            <SecondaryButton name="24hr Chg" />
+            {/* <SecondaryButton name="24hr Chg" />
             <SecondaryButton name="TVL" />
             <SecondaryButton name="Downloads" />
-            <SecondaryButton name="Models" />
+            <SecondaryButton name="Models" /> */}
           </div>
 
           {/* Right Button */}
@@ -54,6 +54,7 @@ export default function PacaModel() {
       </main>
 
       {/* Footer */}
+      <Footer />
     </div>
   );
 }

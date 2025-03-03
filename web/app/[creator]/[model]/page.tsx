@@ -285,7 +285,7 @@ export default function CreatorModelPage({
         <Navbar />
 
         {/* Content Grid */}
-        <div className="flex flex-col lg:flex-row gap-4 mt-20 w-full">
+        <div className="flex flex-col lg:flex-row gap-4 mt-40 w-full">
           {/* Left Column */}
           <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12 bg-[#ffffff]/[0.06] backdrop-blur-[12px]">
             {/* Header Section */}
@@ -296,35 +296,56 @@ export default function CreatorModelPage({
                   src={
                     modelData?.authorData?.avatarUrl || "/default-avatar.png"
                   }
-                  className="w-16 h-16 md:w-32 md:h-32 rounded-full"
+                  className="w-[128px] h-[128px] md:w-32 md:h-32 rounded-full"
                   alt={modelData?.id || "Model"}
                 />
               </div>
 
               {/* Title and Links */}
               <div className="flex flex-col items-center md:items-start w-full md:w-auto">
-                <div className="flex flex-row items-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                <div className="flex flex-col md:flex-row lg:flex-row  items-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
                   {modelData?.id || "Unknown Model"}{" "}
-                  <span className="text-[#FFFFFF80]">$deep</span>
+                  <span className="text-[#FFFFFF80]">$Deep</span>
                 </div>
                 <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base text-[#FFFFFF80]">
-                  {tokenAddress || "Unknown Address"}
+                  <div className="flex items-center gap-2 text-[14px] font-regular font-Ubuntu text-[#fff]   rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[1px] bg-[#151515] px-2 mt-1   w-fit ">
+                    <span className="truncate max-w-[120px]">
+                      {(tokenAddress as string)?.slice(0, 6)}
+                      ...
+                      {(tokenAddress as string)?.slice(-4)}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigator.clipboard.writeText(tokenAddress as string);
+                      }}
+                      className="p-1 rounded-md hover:bg-white/10"
+                      title="Copy address"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <rect
+                          x="9"
+                          y="9"
+                          width="13"
+                          height="13"
+                          rx="2"
+                          ry="2"
+                        ></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                      </svg>
+                    </button>
+                  </div>
                   <div className="flex flex-row gap-2">
-                    <img
-                      src="/web.svg"
-                      alt="Web"
-                      className="w-4 h-4 md:w-5 md:h-5"
-                    />
-                    <img
-                      src="/x-icon-white.svg"
-                      alt="Twitter"
-                      className="w-4 h-4 md:w-5 md:h-5"
-                    />
-                    <img
-                      src="/huggingface.svg"
-                      alt="Hugging Face"
-                      className="w-4 h-4 md:w-5 md:h-5"
-                    />
                     <img
                       src="/web.svg"
                       alt="Web"
@@ -345,39 +366,80 @@ export default function CreatorModelPage({
               </div>
 
               {/* Market Cap and Created Date */}
-              <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                  <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                    Market Cap
-                  </span>
+              {/* Desktop */}
+              <div className=" flex-col hidden md:flex lg:flex  lg:flex-row items-center md:items-end w-full md:w-auto">
+                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
+                      Market Cap
+                    </span>
+                  </div>
+                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
+                    {tokenDetail?.Price
+                      ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
+                          minimumFractionDigits: 5,
+                          maximumFractionDigits: 5,
+                        })}`
+                      : "$0.00000"}
+                  </div>
                 </div>
-                <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                  {tokenDetail?.Price
-                    ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
-                        minimumFractionDigits: 5,
-                        maximumFractionDigits: 5,
-                      })}`
-                    : "$0.00000"}
+
+                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
+                      Created
+                    </span>
+                  </div>
+                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
+                    {modelData?.lastModified
+                      ? new Date(modelData.lastModified).toLocaleDateString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          }
+                        )
+                      : "Unknown"}
+                  </div>
                 </div>
               </div>
-
-              <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                  <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                    Created
-                  </span>
+              {/* Mobile */}
+              <div className="flex flex-row md:hidden lg:hidden md:flex-row lg:flex-row items-center md:items-end w-full md:w-auto">
+                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
+                      Market Cap
+                    </span>
+                  </div>
+                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
+                    {tokenDetail?.Price
+                      ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
+                          minimumFractionDigits: 5,
+                          maximumFractionDigits: 5,
+                        })}`
+                      : "$0.00000"}
+                  </div>
                 </div>
-                <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                  {modelData?.lastModified
-                    ? new Date(modelData.lastModified).toLocaleDateString(
-                        "en-US",
-                        {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        }
-                      )
-                    : "Unknown"}
+
+                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
+                      Created
+                    </span>
+                  </div>
+                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
+                    {modelData?.lastModified
+                      ? new Date(modelData.lastModified).toLocaleDateString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          }
+                        )
+                      : "Unknown"}
+                  </div>
                 </div>
               </div>
             </div>
@@ -396,42 +458,86 @@ export default function CreatorModelPage({
             </span>
 
             <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
-              <MetricItem
-                label="Downloads"
-                value={modelData?.downloads?.toLocaleString() || "0"}
-              />
-              <MetricItem
-                label="Last Modified"
-                value={
-                  modelData?.lastModified
-                    ? new Date(modelData.lastModified).toLocaleDateString(
-                        "en-US",
-                        {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        }
-                      )
-                    : "Unknown"
-                }
-              />
-              <MetricItem
-                label="Likes"
-                value={modelData?.likes?.toLocaleString() || "0"}
-              />
-              <MetricItem
-                label="Author"
-                value={modelData?.author || "Unknown"}
-              />
-              <MetricItem label="Id" value={modelData?.id || "Unknown"} />
-              <MetricItem
-                label="Pipeline Tag"
-                value={modelData?.pipeline_tag || "N/A"}
-              />
-              <MetricItem
-                label="Private"
-                value={modelData?.private ? "Yes" : "No"}
-              />
+              <div className="grid grid-cols-2 gap-4 w-full md:hidden">
+                <div className="flex flex-col gap-2">
+                  <MetricItem
+                    label="Downloads"
+                    value={modelData?.downloads?.toLocaleString() || "0"}
+                  />
+                  <MetricItem
+                    label="Last Modified"
+                    value={
+                      modelData?.lastModified
+                        ? new Date(modelData.lastModified).toLocaleDateString(
+                            "en-US",
+                            {
+                              year: "numeric",
+                              month: "short",
+                              day: "numeric",
+                            }
+                          )
+                        : "Unknown"
+                    }
+                  />
+                  <MetricItem
+                    label="Likes"
+                    value={modelData?.likes?.toLocaleString() || "0"}
+                  />
+                  <MetricItem
+                    label="Author"
+                    value={modelData?.author || "Unknown"}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <MetricItem label="Id" value={modelData?.id || "Unknown"} />
+                  <MetricItem
+                    label="Pipeline Tag"
+                    value={modelData?.pipeline_tag || "N/A"}
+                  />
+                  <MetricItem
+                    label="Private"
+                    value={modelData?.private ? "Yes" : "No"}
+                  />
+                </div>
+              </div>
+              <div className="hidden md:flex md:flex-row md:justify-between md:w-full">
+                <MetricItem
+                  label="Downloads"
+                  value={modelData?.downloads?.toLocaleString() || "0"}
+                />
+                <MetricItem
+                  label="Last Modified"
+                  value={
+                    modelData?.lastModified
+                      ? new Date(modelData.lastModified).toLocaleDateString(
+                          "en-US",
+                          {
+                            year: "numeric",
+                            month: "short",
+                            day: "numeric",
+                          }
+                        )
+                      : "Unknown"
+                  }
+                />
+                <MetricItem
+                  label="Likes"
+                  value={modelData?.likes?.toLocaleString() || "0"}
+                />
+                <MetricItem
+                  label="Author"
+                  value={modelData?.author || "Unknown"}
+                />
+                <MetricItem label="Id" value={modelData?.id || "Unknown"} />
+                <MetricItem
+                  label="Pipeline Tag"
+                  value={modelData?.pipeline_tag || "N/A"}
+                />
+                <MetricItem
+                  label="Private"
+                  value={modelData?.private ? "Yes" : "No"}
+                />
+              </div>
             </div>
 
             {/* Tabs Section */}

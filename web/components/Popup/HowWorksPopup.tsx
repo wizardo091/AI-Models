@@ -9,66 +9,6 @@ interface HowWorksPopupProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const ProjectCard = ({
-  project = "Deepseek",
-  value = "$170.10m",
-  change = "+30%",
-}) => (
-  <div className="flex justify-between w-full max-w-[495px] h-auto min-h-[104px] items-center gap-3 rounded-[8px] px-3 sm:px-4 py-3 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-    <div className="flex items-center gap-2">
-      <img
-        src="./Deepseek.png"
-        alt={`${project} logo`}
-        className="w-[40px] h-[40px] sm:w-[64px] sm:h-[64px] rounded-full"
-      />
-      <div className="flex flex-col">
-        <p className="text-[16px] sm:text-[21px] font-bold font-Ubuntu">
-          {project}
-        </p>
-        <div className="text-[16px] sm:text-[21px] text-[#fff] font-bold font-Ubuntu">
-          {value}
-        </div>
-      </div>
-    </div>
-    <div className="flex flex-col">
-      <p className="text-[12px] sm:text-[14px] font-bold font-Ubuntu">
-        {project}
-      </p>
-      <div className="text-[12px] sm:text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-        {change}
-      </div>
-    </div>
-    <div className="flex items-center">
-      {[...Array(4)].map((_, i) => (
-        <img
-          key={i}
-          src="./Deepseek.png"
-          alt={`${project} logo ${i + 1}`}
-          className="w-4 sm:w-5 h-4 sm:h-5 rounded-full"
-        />
-      ))}
-    </div>
-  </div>
-);
-
-const BoostedProject = ({ project = "Deepseek", change = "+30%" }) => (
-  <div className="flex items-center gap-2">
-    <img
-      src="./Deepseek.png"
-      alt={`${project} logo`}
-      className="w-[30px] h-[30px] sm:w-[36px] sm:h-[36px] rounded-full"
-    />
-    <div className="flex flex-col">
-      <p className="text-[12px] sm:text-[14px] font-bold font-Ubuntu">
-        {project}
-      </p>
-      <div className="text-[12px] sm:text-[14px] text-[#6FCFB2] font-bold font-Ubuntu">
-        {change}
-      </div>
-    </div>
-  </div>
-);
 // Modify your export to include this functionality:
 const HowWorksPopupWithFirstTimeCheck = () => {
   const [showPopup, setShowPopup] = useState(false);
