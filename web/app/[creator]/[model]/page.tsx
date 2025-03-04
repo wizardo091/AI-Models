@@ -679,7 +679,7 @@ const SwapInterface = ({
 }: any) => (
   <div className="flex flex-col w-full items-center gap-4 justify-between relative">
     {/* From Token */}
-    <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] bg-[#151515] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4">
+    <div className="flex flex-col w-full gap-4 h-[120px] border border-[#FFFFFF50] bg-[#151515] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4">
       <div className="flex flex-row w-full items-center gap-2">
         <span className="text-[#FFFFFF50]">From</span>
         <img src="/base-logo.svg" alt="Base" />
@@ -711,14 +711,14 @@ const SwapInterface = ({
 
     {/* Swap Icon */}
     <div
-      className="absolute top-[50%] transform -translate-y-1/2 z-10 cursor-pointer"
+      className="absolute top-[40%] transform -translate-y-1/2 z-10 cursor-pointer"
       onClick={() => setIsBuyMode(!isBuyMode)}
     >
       <img src="/swap.svg" alt="Swap" />
     </div>
 
     {/* To Token */}
-    <div className="flex flex-col w-full gap-4 border border-[#FFFFFF50] bg-[#151515] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4">
+    <div className="flex flex-col w-full h-[120px] gap-4 border border-[#FFFFFF50] bg-[#151515] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-4">
       <div className="flex flex-row w-full items-center gap-2">
         <span className="text-[#FFFFFF50]">To</span>
         <img src="/base-logo.svg" alt="Base" />
