@@ -104,11 +104,13 @@ class TokenService {
     }
   }
 
-  private async fetchModelData(website: string) {
+  private async fetchModelData(
+    website: string // Hugging Face model link (e.g., https://huggingface.co/deepseek-ai/DeepSeek-R1)
+  ) {
     try {
-      // Extract model path from website URL
-      const modelPath = website.split("huggingface.co/")[1];
-      if (!modelPath) {
+      // Extract model id from website URL
+      const modelId = website.split("huggingface.co/")[1];
+      if (!modelId) {
         logger.warn(`Invalid website URL: ${website}`);
         return {
           avatarUrl:
@@ -116,51 +118,22 @@ class TokenService {
         };
       }
 
-      // Map common model names to known Hugging Face models with proper paths
-      const modelMappings: Record<string, string> = {
-        mistralai: "mistralai/Mistral-7B-v0.1",
-        "deepseek-r1": "deepseek-ai/deepseek-coder-33b-instruct",
-        "omniparser-v2.0": "ibm/omniparser-v2.0",
-        "ocrpostcorrection-task-1": "microsoft/layoutlmv3-base",
-        "camembert-sentiment-allocine": "tblard/tf-allocine",
-        esm1b_t33_650m_ur50s: "facebook/esm1b_t33_650M_UR50S",
-        "uigen-t1-qwen-7b": "THUDM/codegeex2-6b",
-        hw4_mnar25_regressor_iter: "google/gemma-7b",
-        "tinyr1-32b-preview": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
-      };
-
-      // Check if we have a mapping for this model
-      let apiPath = modelPath;
-      const modelKey = modelPath.toLowerCase().replace(/[-_]/g, "");
-
-      for (const [key, value] of Object.entries(modelMappings)) {
-        if (modelKey.includes(key.toLowerCase().replace(/[-_]/g, ""))) {
-          apiPath = value;
-          logger.info(`Mapped model path ${modelPath} to ${apiPath}`);
-          break;
-        }
-      }
-
-      logger.info(`Fetching model data for path: ${apiPath}`);
-
       // First try to get the model directly
       try {
         const response = await axios.get(
-          `https://huggingface.co/api/models/${apiPath}`
+          `https://huggingface.co/models-json?id=${modelId}`
         );
-        const data = response.data;
+        const data = response.data.models[0];
 
         // Extract avatar URL from response
         let avatarUrl = null;
 
-        // Check for model avatar
-        if (data.avatarUrl) {
-          avatarUrl = data.avatarUrl;
-          logger.info(`Found model avatar URL: ${avatarUrl}`);
-        }
         // Check for author avatar
-        else if (data.author && data.author.avatarUrl) {
-          avatarUrl = data.author.avatarUrl;
+        if (data.authorData && data.authorData.avatarUrl) {
+          avatarUrl = data.authorData.avatarUrl;
+          if (avatarUrl.startsWith("/avatars/")) {
+            avatarUrl = `https://huggingface.co${avatarUrl}`;
+          }
           logger.info(`Found author avatar URL: ${avatarUrl}`);
         }
 
@@ -171,107 +144,10 @@ class TokenService {
             avatarUrl,
           };
         }
-
-        // If no avatar found, try to get organization info
-        const parts = apiPath.split("/");
-        if (parts.length > 0) {
-          try {
-            const orgResponse = await axios.get(
-              `https://huggingface.co/api/organizations/${parts[0]}`
-            );
-            if (orgResponse.data.avatarUrl) {
-              logger.info(
-                `Found organization avatar URL: ${orgResponse.data.avatarUrl}`
-              );
-              return {
-                ...data,
-                avatarUrl: orgResponse.data.avatarUrl,
-              };
-            }
-          } catch (orgError) {
-            logger.warn(`Error fetching organization data: ${orgError}`);
-          }
-        }
-
-        // If we still don't have an avatar, try to get user info
-        if (parts.length > 0) {
-          try {
-            const userResponse = await axios.get(
-              `https://huggingface.co/api/users/${parts[0]}`
-            );
-            if (userResponse.data.avatarUrl) {
-              logger.info(
-                `Found user avatar URL: ${userResponse.data.avatarUrl}`
-              );
-              return {
-                ...data,
-                avatarUrl: userResponse.data.avatarUrl,
-              };
-            }
-          } catch (userError) {
-            logger.warn(`Error fetching user data: ${userError}`);
-          }
-        }
-
-        // If we still don't have an avatar, use a direct CDN URL based on the model path
-        const cdnAvatarUrl = `https://huggingface.co/${apiPath}/resolve/main/thumbnail.png`;
-        logger.info(`Using CDN avatar URL: ${cdnAvatarUrl}`);
-        return {
-          ...data,
-          avatarUrl: cdnAvatarUrl,
-        };
       } catch (error: any) {
-        // If API call fails, try a simpler path
         logger.warn(
-          `Error fetching model data from ${apiPath}: ${error.message}`
+          `Error fetching model data from ${modelId}: ${error.message}`
         );
-
-        // Try to extract organization/model format
-        const parts = apiPath.split("/");
-        if (parts.length > 0) {
-          // Try to get organization info
-          try {
-            logger.info(`Trying to fetch organization data for: ${parts[0]}`);
-            const orgResponse = await axios.get(
-              `https://huggingface.co/api/organizations/${parts[0]}`
-            );
-            if (orgResponse.data.avatarUrl) {
-              logger.info(
-                `Found organization avatar URL: ${orgResponse.data.avatarUrl}`
-              );
-              return {
-                avatarUrl: orgResponse.data.avatarUrl,
-              };
-            }
-          } catch (orgError) {
-            logger.warn(`Error fetching organization data: ${orgError}`);
-          }
-
-          // Try to get user info
-          try {
-            logger.info(`Trying to fetch user data for: ${parts[0]}`);
-            const userResponse = await axios.get(
-              `https://huggingface.co/api/users/${parts[0]}`
-            );
-            if (userResponse.data.avatarUrl) {
-              logger.info(
-                `Found user avatar URL: ${userResponse.data.avatarUrl}`
-              );
-              return {
-                avatarUrl: userResponse.data.avatarUrl,
-              };
-            }
-          } catch (userError) {
-            logger.warn(`Error fetching user data: ${userError}`);
-          }
-        }
-
-        // Try a direct CDN URL
-        const cdnAvatarUrl = `https://huggingface.co/${apiPath}/resolve/main/thumbnail.png`;
-        logger.info(`Using CDN avatar URL: ${cdnAvatarUrl}`);
-        return {
-          avatarUrl: cdnAvatarUrl,
-        };
       }
     } catch (error: any) {
       logger.error("Error in fetchModelData:", error);
@@ -281,56 +157,6 @@ class TokenService {
           "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
       };
     }
-  }
-
-  private getModelImageUrl(modelPath: string, modelData?: any): string {
-    // Default image if no mapping is found
-    const defaultImage =
-      "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
-
-    // If we have model data with an avatar URL, use that
-    if (modelData && modelData.avatarUrl) {
-      logger.info(`Using avatar URL from model data: ${modelData.avatarUrl}`);
-      return modelData.avatarUrl;
-    }
-
-    // If we have model data with an author avatar URL, use that
-    if (modelData && modelData.author && modelData.author.avatarUrl) {
-      logger.info(
-        `Using author avatar URL from model data: ${modelData.author.avatarUrl}`
-      );
-      return modelData.author.avatarUrl;
-    }
-
-    // If no model path or data, return default
-    if (!modelPath) {
-      logger.info(`No model path provided, using default image`);
-      return defaultImage;
-    }
-
-    // Try to construct a direct URL to the model's avatar
-    try {
-      // Clean up the model path
-      const cleanPath = modelPath.trim().replace(/^\/+|\/+$/g, "");
-
-      // Try different image paths
-      const possibleUrls = [
-        `https://huggingface.co/${cleanPath}/resolve/main/thumbnail.png`,
-        `https://huggingface.co/${cleanPath}/resolve/main/avatar.png`,
-        `https://huggingface.co/${cleanPath}/resolve/main/logo.png`,
-      ];
-
-      logger.info(
-        `Trying direct image URLs for ${cleanPath}: ${possibleUrls[0]}`
-      );
-      return possibleUrls[0]; // Return the first URL as our best guess
-    } catch (error) {
-      logger.error(`Error constructing direct image URL: ${error}`);
-    }
-
-    // If no avatar URL found in model data, return default
-    logger.info(`No avatar URL found for ${modelPath}, using default image`);
-    return defaultImage;
   }
 
   private async getHolderCount(
@@ -390,37 +216,14 @@ class TokenService {
       const tokenName = contractTokenInfo.name;
       const website = contractTokenInfo.website || "";
 
-      // Extract model path from website URL if it's a Hugging Face URL
-      let modelPath = "";
-      if (website && website.includes("huggingface.co/")) {
-        modelPath = website.split("huggingface.co/")[1];
-      }
-
       // Get image URL from model data
       let imageUrl = "";
 
       // Log the model data for debugging
-      logger.info(
-        `Model data for ${tokenName}:`,
-        JSON.stringify(modelData).substring(0, 500)
-      );
+      logger.info(`Model data for ${tokenName}: ${JSON.stringify(modelData)}`);
 
       if (modelData) {
-        if (modelData.avatarUrl) {
-          imageUrl = modelData.avatarUrl;
-          logger.info(`Using avatar URL directly from model data: ${imageUrl}`);
-        } else if (modelData.author && modelData.author.avatarUrl) {
-          imageUrl = modelData.author.avatarUrl;
-          logger.info(`Using author avatar URL from model data: ${imageUrl}`);
-        } else {
-          imageUrl = this.getModelImageUrl(modelPath || tokenName, modelData);
-          logger.info(`Using mapped image URL: ${imageUrl}`);
-        }
-      } else {
-        imageUrl = this.getModelImageUrl(modelPath || tokenName);
-        logger.info(
-          `No model data available, using fallback image URL: ${imageUrl}`
-        );
+        imageUrl = modelData.avatarUrl;
       }
 
       // Generate market data
@@ -636,16 +439,16 @@ class TokenService {
           const name = await tokenContract.name();
           const symbol = await tokenContract.symbol();
 
-          // Create a default website URL based on the token name
-          const website = `https://huggingface.co/${name
-            .toLowerCase()
-            .replace(/\s+/g, "-")}`;
+          const tokenInfo = await this.contract.tokenInfo(tokenAddress);
+          const website = tokenInfo.website;
 
-          logger.info(`Direct token info for ${tokenAddress}:`, {
-            name,
-            symbol,
-            website,
-          });
+          logger.info(
+            `Direct token info for ${tokenAddress}: ${JSON.stringify({
+              name,
+              symbol,
+              website,
+            })}`
+          );
 
           // Create token info object with default values
           const contractTokenInfo = {
@@ -668,7 +471,10 @@ class TokenService {
               modelData,
               holderCount
             );
-            logger.info("Formatted token:", formattedToken);
+            logger.info(
+              `Formatted token: ${JSON.stringify(formattedToken)}`,
+              formattedToken
+            );
             tokens.push(formattedToken);
 
             // Reset error count on success
