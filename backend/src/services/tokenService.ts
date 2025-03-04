@@ -2,12 +2,8 @@ import { ethers } from "ethers";
 import axios from "axios";
 import { TokenInfo, ITokenContractInfo } from "../types/token";
 import logger from "../config/logger";
-
-const BONDING_CONTRACT_ADDRESS = process.env.BONDING_CONTRACT_ADDRESS;
-const BONDING_ABI = [
-  "function tokenInfos(uint256) view returns (address)",
-  "function tokenInfo(address) view returns (tuple(address creator, address token, address pair, address agentToken, tuple(address token, string name, string _name, string ticker, uint256 supply, uint256 price, uint256 marketCap, uint256 liquidity, uint256 volume, uint256 volume24H, uint256 prevPrice, uint256 lastUpdated) data, string description, uint8[] cores, string image, string twitter, string telegram, string youtube, string website, bool trading, bool tradingOnUniswap))",
-];
+import Bonding from "../../../web/abi/Bonding.json";
+import FERC20 from "../../../web/abi/FERC20.json";
 
 // Mock data for testing when contract calls fail
 const MOCK_TOKENS = [
@@ -95,43 +91,9 @@ class TokenService {
         throw new Error("Failed to initialize provider");
       }
 
-      // Define the ABI with tokenInfo function to get real price data
-      const BONDING_ABI = [
-        "function tokenInfos(uint256) view returns (address)",
-        `function tokenInfo(address) view returns (
-          address creator,
-          address token,
-          address pair,
-          address agentToken,
-          tuple(
-            address token,
-            string name,
-            string _name,
-            string ticker,
-            uint256 supply,
-            uint256 price,
-            uint256 marketCap,
-            uint256 liquidity,
-            uint256 volume,
-            uint256 volume24H,
-            uint256 prevPrice,
-            uint256 lastUpdated
-          ) data,
-          string description,
-          uint8[] cores,
-          string image,
-          string twitter,
-          string telegram,
-          string youtube,
-          string website,
-          bool trading,
-          bool tradingOnUniswap
-        )`,
-      ];
-
       this.contract = new ethers.Contract(
         process.env.BONDING_CONTRACT_ADDRESS,
-        BONDING_ABI,
+        Bonding.abi,
         this.provider
       );
 
@@ -658,13 +620,6 @@ class TokenService {
       for (const tokenAddress of tokenAddresses) {
         try {
           // Create a new contract instance for the token to get additional details
-          const tokenAbi = [
-            "function name() view returns (string)",
-            "function symbol() view returns (string)",
-            "function decimals() view returns (uint8)",
-            "function totalSupply() view returns (uint256)",
-          ];
-
           const provider = this.initializeProvider();
           if (!provider) {
             logger.error("Provider initialization failed");
@@ -673,7 +628,7 @@ class TokenService {
 
           const tokenContract = new ethers.Contract(
             tokenAddress,
-            tokenAbi,
+            FERC20.abi,
             provider
           );
 
