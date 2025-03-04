@@ -223,13 +223,28 @@ table {
 }
 
 
+@media (min-width: 768px) {
+  tr td:last-child {
+
+    border: solid 3px #484848;
+    border-top-right-radius: 8px;
+    border-bottom-right-radius: 8px;
+    border-left: none;
+    backdrop-filter: blur(10px);
+    background: rgba(255, 255, 255, 0.04);
+
+
+
+
+  }
+}
 
 tr td:last-child {
 
   border: solid 3px #484848;
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
-  border-left: none;
+  border-left: 1px solid #484848;
   backdrop-filter: blur(10px);
   background: rgba(255, 255, 255, 0.04);
 
