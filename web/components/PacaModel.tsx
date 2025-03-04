@@ -12,10 +12,7 @@ export default function PacaModel() {
   const [isOpen, setIsOpen] = useState(true);
 
   return (
-    <div
-      style={{ zoom: 0.9 }}
-      className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] h-[130vh] items-center justify-items-center min-h-screen p-4 mt-5 mx-auto w-full"
-    >
+    <div className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] h-[130vh] items-center justify-items-center min-h-screen p-4 mt-5 mx-auto w-full">
       {/* Navbar */}
       <Navbar />
 

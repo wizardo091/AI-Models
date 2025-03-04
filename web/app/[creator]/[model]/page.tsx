@@ -303,7 +303,7 @@ export default function CreatorModelPage({
 
               {/* Title and Links */}
               <div className="flex flex-col items-center md:items-start w-full md:w-auto">
-                <div className="flex flex-col md:flex-row lg:flex-row  items-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                <div className="flex flex-col md:flex-row lg:flex-row  items-center text-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
                   {modelData?.id || "Unknown Model"}{" "}
                   <span className="text-[#FFFFFF80]">$Deep</span>
                 </div>
