@@ -11,10 +11,11 @@ class TradingViewService {
 
   constructor() {
     // Initialize provider with Base Mainnet
-    if (!process.env.BASE_MAINNET_RPC_URL) {
-      throw new Error('BASE_MAINNET_RPC_URL environment variable is not set');
+    const rpcUrl = process.env.BASE_MAINNET_RPC_URL || process.env.RPC_URL;
+    if (!rpcUrl) {
+      throw new Error('BASE_MAINNET_RPC_URL or RPC_URL environment variable is not set');
     }
-    this.provider = new providers.JsonRpcProvider(process.env.BASE_MAINNET_RPC_URL);
+    this.provider = new providers.JsonRpcProvider(rpcUrl);
     this.tokenAddress = '';
     this.cache = new Cache<providers.Log[]>(60 * 60 * 1000); // 1 hour cache
   }
