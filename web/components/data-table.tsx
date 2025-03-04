@@ -511,8 +511,11 @@ export function DataTable() {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-sm bg-white/5 text-white">
-                        <TableCell colSpan={3} className="p-4">
+                      <TableRow className="border   border-[#FFFFFF20] backdrop-blur-sm bg-white/5 text-white">
+                        <TableCell
+                          colSpan={3}
+                          className="p-4 border border-[#FFFFFF20]   "
+                        >
                           <div className="grid grid-cols-1 gap-4">
                             {row
                               .getVisibleCells()
