@@ -53,6 +53,7 @@ contract Bonding is
         string website;
         bool trading;
         bool tradingOnUniswap;
+        uint256 launchTimestamp;
     }
 
     struct Data {
@@ -88,6 +89,11 @@ contract Bonding is
     mapping(bytes32 => bool) private isTickerUsed;
     mapping(bytes32 => bool) private isUrlUsed;
     mapping(bytes32 => string) private urlToTicker;
+    mapping(address => bool) public isWhitelistedInWave1;
+    mapping(address => bool) public isWhitelistedInWave2;
+    uint256 public initialRequiredPurchaseAmount;
+    bool public whitelistEnabled;
+    uint256 public securityFee;
 
     event Launched(address indexed token, address indexed pair, uint);
     event Deployed(address indexed token, uint256 amount0, uint256 amount1);
@@ -208,15 +214,16 @@ contract Bonding is
             IERC20(assetToken).balanceOf(msg.sender) >= purchaseAmount,
             "Insufficient amount"
         );
+        uint256 initialPurchase = (purchaseAmount - fee);
+        require(initialPurchase >= initialRequiredPurchaseAmount, "Initial purchase amount must be greater than initial required purchase amount");
         isTickerUsed[tickerHash] = true;
         isUrlUsed[urlHash] = true;
         urlToTicker[urlHash] = _ticker;
-        uint256 initialPurchase = (purchaseAmount - fee);
         IERC20(assetToken).safeTransferFrom(msg.sender, _feeTo, fee);
         IERC20(assetToken).safeTransferFrom(
             msg.sender,
             address(this),
-            initialPurchase
+            initialPurchase + securityFee
         );
 
         FERC20 token = new FERC20(_name, _ticker, initialSupply, maxTx);
@@ -260,7 +267,8 @@ contract Bonding is
             youtube: "",
             website: url, // hugging face link
             trading: true, // Can only be traded once creator made initial purchase
-            tradingOnUniswap: false
+            tradingOnUniswap: false,
+            launchTimestamp: block.timestamp
         });
         tokenInfo[address(token)] = tmpToken;
         tokenInfos.push(address(token));
@@ -298,6 +306,10 @@ contract Bonding is
         address tokenAddress
     ) public returns (bool) {
         require(tokenInfo[tokenAddress].trading, "Token not trading");
+
+        if (!_isAllowedToTrade(tokenInfo[tokenAddress].launchTimestamp, msg.sender)) {
+            revert("Not allowed to trade");
+        }
 
         address pairAddress = factory.getPair(
             tokenAddress,
@@ -352,6 +364,10 @@ contract Bonding is
     ) public payable returns (bool) {
         require(tokenInfo[tokenAddress].trading, "Token not trading");
 
+        if (!_isAllowedToTrade(tokenInfo[tokenAddress].launchTimestamp, msg.sender)) {
+            revert("Not allowed to trade");
+        }
+
         address pairAddress = factory.getPair(
             tokenAddress,
             router.assetToken()
@@ -398,6 +414,8 @@ contract Bonding is
 
         if (newReserveA <= gradThreshold && tokenInfo[tokenAddress].trading) {
             _openTradingOnUniswap(tokenAddress);
+            // refund security fee to creator on reaching grad threshold
+            IERC20(router.assetToken()).safeTransfer(tokenInfo[tokenAddress].creator, securityFee);
         }
 
         return true;
@@ -486,6 +504,59 @@ contract Bonding is
         }
     }
 
+    function _isAllowedToTrade(uint256 launchTimestamp, address account) private view returns (bool) {
+        // if whitelist is disabled, everyone can trade
+        if (!whitelistEnabled) {
+            return true;
+        }
+        uint256 timeElapsed = block.timestamp - launchTimestamp;
+        // if 30 minutes have passed, everyone can trade
+        if (timeElapsed > 30 minutes) {
+            return true;
+        }
+        // if 15 minutes have passed, whitelisted users on wave 1 and wave 2 can trade
+        if (timeElapsed > 15 minutes && (isWhitelistedInWave1[account] || isWhitelistedInWave2[account])) {
+            return true;
+        }
+        // if 15 minutes have not passed, only whitelisted users on wave 1 can trade
+        if (timeElapsed < 15 minutes && isWhitelistedInWave1[account]) {
+            return true;
+        }
+        return false;
+    }
+
+    function setInitialRequiredPurchaseAmount(uint256 newAmount) public onlyOwner {
+        initialRequiredPurchaseAmount = newAmount;
+    }
+
+    function setWhitelistEnabled(bool enabled) public onlyOwner {
+        whitelistEnabled = enabled;
+    }
+
+    function addToWhitelist(uint256 wave, address[] calldata accounts) public onlyOwner {
+        for (uint i = 0; i < accounts.length; i++) {
+            if (wave == 1) {
+                isWhitelistedInWave1[accounts[i]] = true;
+            } else if (wave == 2) {
+                isWhitelistedInWave2[accounts[i]] = true;
+            }
+        }
+    }
+
+    function removeFromWhitelist(uint256 wave, address[] calldata accounts) public onlyOwner {
+        for (uint i = 0; i < accounts.length; i++) {
+            if (wave == 1) {
+                isWhitelistedInWave1[accounts[i]] = false;
+            } else if (wave == 2) {
+                isWhitelistedInWave2[accounts[i]] = false;
+            }
+        }
+    }
+
+    function setSecurityFee(uint256 newSecurityFee) public onlyOwner {
+        securityFee = newSecurityFee;
+    }
+
     function checkIfTickerIsUsed(string memory ticker) public view returns (bool) {
         bytes32 tickerHash = keccak256(abi.encode(ticker));
         return isTickerUsed[tickerHash];
@@ -500,4 +571,5 @@ contract Bonding is
         bytes32 urlHash = keccak256(abi.encode(url));
         return urlToTicker[urlHash];
     }
+    
 }
