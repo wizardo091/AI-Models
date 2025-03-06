@@ -46,7 +46,7 @@ export default function Navbar() {
     <nav className={"fixed inset-x-0 top-0 z-50 shadow-sm text-white"}>
       <div className="w-full px-4 py-2">
         <div
-          className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[30px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-[#FFF]"
+          className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[10px]   backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
           <div className="flex items-center">
@@ -60,9 +60,9 @@ export default function Navbar() {
               ALPACA NETWORK
             </div>
           </div>
-          <div className="flex-1 flex justify-center mx-4">
+          <div className="flex-1 flex justify-center mx-2 md:mx-4">
             <div
-              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] max-w-[50px] lg:max-w-[100px]  md:w-auto"
               onClick={() => {
                 // setIsOpen(true)
               }}
@@ -76,11 +76,11 @@ export default function Navbar() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Search..."
-                className="flex-1 p-0 placeholder:text-[#FFFFFF] border-none cursor-not-allowed"
+                className="flex-1 p-0 hidden md:block placeholder:text-[#FFFFFF] border-none cursor-not-allowed"
               />
-              <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
+              {/* <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
                 /
-              </div>
+              </div> */}
             </div>
           </div>
           <NavigationMenu className="flex md:hidden lg:hidden">
@@ -107,7 +107,7 @@ export default function Navbar() {
                     onMouseEnter={() => handleMouseEnter("dropdown")}
                     onMouseLeave={handleMouseLeave}
                   >
-                    <li className="row-span-3">
+                    <li className="row-span-3 ">
                       <NavigationMenuLink asChild>
                         <PrimaryButton
                           className="w-fit"
@@ -115,6 +115,8 @@ export default function Navbar() {
                           onClick={() => setIsOpenNewModel(true)}
                         />
                       </NavigationMenuLink>
+                    </li>
+                    <li className="row-span-3 ">
                       <NavigationMenuLink asChild>
                         <CustomButton />
                       </NavigationMenuLink>

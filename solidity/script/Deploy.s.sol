@@ -187,6 +187,9 @@ contract DeployScript is Script {
         address bondingProxyAddr = address(bondingProxy);
         console.log("Bonding implementation deployed to:", address(bondingImpl));
         console.log("Bonding proxy deployed to:", bondingProxyAddr);
+        Bonding(bondingProxy).setSecurityFee(100 ether); // TODO: Change this
+        Bonding(bondingProxy).setInitialRequiredPurchaseAmount(100 ether); // TODO: Change this
+        Bonding(bondingProxy).setWhitelistEnabled(true); // TODO: Change this
 
         bytes32 creatorRoleFFactory = FFactory(fFactoryProxyAddr).CREATOR_ROLE();
         FFactory(fFactoryProxyAddr).grantRole(creatorRoleFFactory, bondingProxyAddr);
