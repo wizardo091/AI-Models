@@ -20,7 +20,11 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("!pl-0  ", className)} {...props} />
+  <thead
+    ref={ref}
+    className={cn("!pl-0     bg-[#151515] ", className)}
+    {...props}
+  />
 ));
 TableHeader.displayName = "TableHeader";
 
@@ -28,7 +32,7 @@ const TableBody = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <tbody ref={ref} className={cn(" ", className)} {...props} />
+  <tbody ref={ref} className={cn(" bg-[#151515]", className)} {...props} />
 ));
 TableBody.displayName = "TableBody";
 
