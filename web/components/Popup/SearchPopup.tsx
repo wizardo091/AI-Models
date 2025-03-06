@@ -4,6 +4,17 @@ import React, { useState, useEffect, useRef } from "react";
 import { Input } from "../ui/input";
 import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
+import Link from "next/link";
+type Item = {
+  Token: string;
+  MarketCap: string;
+  hrChg24: string;
+  imgurl: string;
+  TVL: string;
+  Holders: string;
+  contractAddress: string;
+  website: string;
+};
 
 interface SearchPopupProps {
   isOpen: boolean;
@@ -13,7 +24,46 @@ interface SearchPopupProps {
 const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const popupRef = useRef<HTMLDivElement>(null);
+  const [tokenList, setTokenList] = useState<Item[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [visibleItems, setVisibleItems] = useState(10);
+  const filteredTokens = tokenList.filter((token) =>
+    token.Token.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+  const loadMore = () => {
+    setVisibleItems((prevVisibleItems) => prevVisibleItems + 10);
+  };
+  const fetchTokenList = async () => {
+    try {
+      setLoading(true);
+      const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/tokens`;
+      console.log("Fetching tokens from:", apiUrl);
 
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("API response not OK:", response.status, errorText);
+        throw new Error(
+          `Failed to fetch tokens: ${response.status} ${errorText}`
+        );
+      }
+
+      const tokens = await response.json();
+      console.log("Tokens received:", tokens.length);
+      setTokenList(tokens);
+    } catch (error) {
+      console.error("Error fetching tokens:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTokenList();
+    // Refresh data every 5 minutes
+    const interval = setInterval(fetchTokenList, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -35,40 +85,38 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
-  const ProjectCard = ({
-    project = "Deepseek",
-    value = "$170.10m",
-    change = "+30%",
-  }) => (
-    <div className="flex justify-between h-[94px] md:w-[367px] lg:w-[367px] w-full items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
-      <div className="flex items-center gap-2">
+  const ProjectCard = ({ Token, MarketCap, hrChg24, imgurl }: Item) => (
+    <div className="flex justify-between h-[94px] w-full items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+      <div className="flex items-center gap-2 flex-1 min-w-0">
         <img
-          src="./Deepseek.png"
-          alt={project}
-          className="w-[48px] h-[48px] rounded-full"
+          src={imgurl}
+          alt={Token}
+          className="w-[48px] h-[48px] rounded-full flex-shrink-0"
         />
-        <div className="flex flex-col">
-          <p className="text-[18px] font-bold font-Ubuntu">{project}</p>
-          <div className="text-[18px] text-[#fff] font-bold font-Ubuntu">
-            {value}
+        <div className="flex flex-col min-w-0 overflow-hidden">
+          <p className="text-[18px] font-bold font-Ubuntu truncate">{Token}</p>
+          <div className="text-[18px] text-[#fff] font-bold font-Ubuntu truncate">
+            {MarketCap}
           </div>
         </div>
       </div>
       <div className="flex flex-col">
-        <p className="text-[18px] font-bold font-Ubuntu">{project}</p>
-        <div className="text-[18px] text-[#6FCFB2] font-bold font-Ubuntu">
-          {change}
+        <p className="text-[18px] font-bold font-Ubuntu truncate max-w-[120px]">
+          24hr
+        </p>
+        <div
+          className={`text-[18px] ${parseFloat(hrChg24) >= 0 ? "text-[#6FCFB2]" : "text-[#FF6B6B]"} font-bold font-Ubuntu`}
+        >
+          {hrChg24}
         </div>
       </div>
       <div className="flex items-center">
-        {[...Array(4)].map((_, i) => (
-          <img
-            key={i}
-            src="./Deepseek.png"
-            alt={project}
-            className="w-5 h-5 rounded-full"
-          />
-        ))}
+        {/* <Link
+          href={`/${token.split("-")[0]}/${token}`}
+          className="bg-[#FFFFFF20] hover:bg-[#FFFFFF30] px-3 py-1 rounded-full text-sm font-Ubuntu"
+        >
+          View
+        </Link> */}
       </div>
     </div>
   );
@@ -162,14 +210,16 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[40vh] p-2 md:p-6 justify-center">
-            {[...Array(8)].map((_, i) => (
-              <ProjectCard key={i} />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[40vh] max-h-[100vh] p-2 md:p-6 justify-center overflow-y-auto">
+            {filteredTokens.slice(0, visibleItems).map((token, i) => (
+              <ProjectCard key={i} {...token} />
             ))}
           </div>
-          <div className="flex items-center justify-center m-10">
-            <PrimaryButton name="Load More" />
-          </div>
+          {visibleItems < filteredTokens.length && (
+            <div className="flex items-center justify-center m-10">
+              <PrimaryButton name="Load More" onClick={loadMore} />
+            </div>
+          )}
         </div>
       </div>
     </div>
