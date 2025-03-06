@@ -159,25 +159,25 @@ class TokenService {
     }
   }
 
-  private async getHolderCount(
-    tokenAddress: string,
-    tokenName?: string
-  ): Promise<string> {
-    // If we're using mock data and have a token name, use the fixed holder count
-    if (this.useMockData && tokenName && tokenName in MOCK_HOLDER_COUNTS) {
-      return MOCK_HOLDER_COUNTS[tokenName];
-    }
+  private async getHolderCount(tokenAddress: string): Promise<string> {
+    const url = `https://deep-index.moralis.io/api/v2.2/erc20/${tokenAddress}/holders?chain=base`;
+
+    const headers = {
+      accept: "application/json",
+      "X-API-Key": process.env.MORALIS_API_KEY,
+    };
 
     try {
-      // Skip Moralis API call since it's consistently returning 404 errors
-      // Instead, directly use our realistic holder count generator
-      const holderCount = this.generateRealisticHolderCount(tokenAddress);
-      logger.info(
-        `Using generated holder count for ${tokenAddress}: ${holderCount}`
-      );
+      const response = await axios.get(url, { headers });
+      const holderCount = response.data?.totalHolders ?? "0"; // Ensures string type return
+
+      logger.info(`Fetched holder count for ${tokenAddress}: ${holderCount}`);
+
       return holderCount;
-    } catch (error: any) {
-      logger.error("Error in getHolderCount:", error);
+    } catch (error) {
+      logger.error(`Error fetching holder count for ${tokenAddress}:`, error);
+
+      // Fallback mechanism to generate a realistic holder count
       return this.generateRealisticHolderCount(tokenAddress);
     }
   }
@@ -463,7 +463,7 @@ class TokenService {
             const modelData = await this.fetchModelData(website);
 
             // Fetch holder count
-            const holderCount = await this.getHolderCount(tokenAddress, name);
+            const holderCount = await this.getHolderCount(tokenAddress);
 
             // Format token info
             const formattedToken = await this.formatTokenInfo(
@@ -525,10 +525,7 @@ class TokenService {
     for (const mockToken of MOCK_TOKENS) {
       try {
         const modelData = await this.fetchModelData(mockToken.website);
-        const holderCount = await this.getHolderCount(
-          mockToken.token,
-          mockToken.name
-        );
+        const holderCount = await this.getHolderCount(mockToken.token);
         tokens.push(
           await this.formatTokenInfo(mockToken, modelData, holderCount)
         );
