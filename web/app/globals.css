@@ -244,7 +244,7 @@ tr td:last-child {
   border: solid 3px #484848;
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
-  border-left: 1px solid #484848;
+  border-left: none;
   backdrop-filter: blur(10px);
   background: rgba(255, 255, 255, 0.04);
 
@@ -259,7 +259,7 @@ thead th:first-child {
   margin-top: 10px;
   border-bottom-left-radius: 8px;
   border-right: none;
-  padding-left: 25px;
+
 }
 
 thead th:last-child {
