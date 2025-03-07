@@ -7,6 +7,7 @@ export interface TokenInfo {
   Holders: string;
   contractAddress: string;
   website: string;
+  isGraduated: boolean;
 }
 
 export interface ITokenContractInfo {
@@ -17,4 +18,4 @@ export interface ITokenContractInfo {
   liquidity: string;
   token: string;
   website: string;
-} 
+}
