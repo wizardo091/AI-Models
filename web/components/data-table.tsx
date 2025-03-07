@@ -153,6 +153,12 @@ const columns: ColumnDef<Item>[] = [
             src={row.getValue("imgurl")}
             alt={fullName}
             className="w-[64px] h-[64px] rounded-full"
+            crossOrigin="anonymous"
+            onError={(e) => {
+              // If image fails to load, replace with default image
+              e.currentTarget.src =
+                "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
+            }}
           />
           <div className="flex flex-col">
             <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
@@ -281,88 +287,38 @@ export function DataTable() {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
-
-  // Helper function to read contract data
-  const fetchTokenInfo = async (index: number) => {
-    try {
-      const tokenAddress = await readContract(config, {
-        abi: Bonding.abi as Abi,
-        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: "tokenInfos",
-        args: [BigInt(index)],
-      });
-
-      const tokenInfo = await readContract(config, {
-        abi: Bonding.abi as Abi,
-        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-        functionName: "tokenInfo",
-        args: [tokenAddress as Address],
-      });
-
-      return tokenInfo as ITokenInfo | undefined;
-    } catch (error) {
-      console.error("Error fetching token info for index", index);
-      return undefined;
-    }
-  };
+  const [loading, setLoading] = useState(true);
 
   const fetchTokenList = async () => {
-    let id = 0;
-    const tokens: Item[] = [];
+    try {
+      setLoading(true);
+      const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/tokens`;
+      console.log("Fetching tokens from:", apiUrl);
 
-    // Fetch tokens in a loop
-    while (true) {
-      const tokenInfo = await fetchTokenInfo(id);
-      if (!tokenInfo) {
-        break; // Stop if no token is found
-      }
-
-      try {
-        const website = extractTokenData(tokenInfo, "website") as string;
-        const modelData = await fetchModelData(website);
-        const contractAddress = extractTokenData(tokenInfo, "token") as string;
-
-        // Fetch holder count from Moralis API
-        const holderResponse = await fetch(
-          `/api/holdercount?tokenAddress=${contractAddress}`
+      const response = await fetch(apiUrl);
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("API response not OK:", response.status, errorText);
+        throw new Error(
+          `Failed to fetch tokens: ${response.status} ${errorText}`
         );
-        const holderData = await holderResponse.json();
-
-        tokens.push({
-          Token: extractTokenData(tokenInfo, "name") as string,
-          MarketCap: extractTokenData(tokenInfo, "marketCap")
-            ? `$${(Number(extractTokenData(tokenInfo, "marketCap")) / 1e18).toFixed(2)}`
-            : "$0",
-          hrChg24:
-            extractTokenData(tokenInfo, "price") &&
-            extractTokenData(tokenInfo, "prevPrice")
-              ? `${(
-                  ((Number(extractTokenData(tokenInfo, "price")) -
-                    Number(extractTokenData(tokenInfo, "prevPrice"))) /
-                    Number(extractTokenData(tokenInfo, "prevPrice"))) *
-                  100
-                ).toFixed(2)}%`
-              : "N/A",
-          imgurl: modelData.authorData.avatarUrl,
-          TVL: extractTokenData(tokenInfo, "liquidity")
-            ? `$${(Number(extractTokenData(tokenInfo, "liquidity")) / 1e18).toFixed(2)}`
-            : "$0",
-          Holders: holderData.holderCount?.toString() || "0",
-          contractAddress: contractAddress,
-          website: website,
-        });
-      } catch (error) {
-        console.error("Error processing token at index", id);
       }
 
-      id++;
+      const tokens = await response.json();
+      console.log("Tokens received:", tokens.length);
+      setTokenList(tokens);
+    } catch (error) {
+      console.error("Error fetching tokens:", error);
+    } finally {
+      setLoading(false);
     }
-
-    setTokenList(tokens);
   };
 
   useEffect(() => {
     fetchTokenList();
+    // Refresh data every 5 minutes
+    const interval = setInterval(fetchTokenList, 5 * 60 * 1000);
+    return () => clearInterval(interval);
   }, []);
 
   // Toggle row expansion
@@ -399,6 +355,16 @@ export function DataTable() {
       rowSelection,
     },
   });
+
+  if (loading) {
+    return (
+      <div className="w-full h-64 flex items-center justify-center">
+        <div className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF50]">
+          Loading tokens...
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full ">

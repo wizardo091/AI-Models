@@ -1,9 +1,10 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import path from "path";
 
-// Load environment variables
-dotenv.config();
+// Load environment variables with explicit path
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 import router from "./routes";
 import { errorHandler } from './middleware/errorHandler';
@@ -33,7 +34,14 @@ const PORT = process.env.NODE_ENV === 'test' ? (process.env.TEST_PORT || 5000) :
 
 // Middleware
 app.use(security);
-app.use(cors());
+app.use(cors({
+  origin: process.env.NODE_ENV === 'production' 
+    ? 'https://your-production-domain.com' 
+    : ['http://localhost:3000', 'http://localhost:3001'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true
+}));
 app.use(express.json()); // Enable JSON parsing
 app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger); // Add request logging
@@ -46,10 +54,13 @@ app.use(errorHandler);
 // MongoDB connection handling
 const connectDB = async () => {
   try {
-    // Use test database if in test environment
-    const uri = process.env.NODE_ENV === 'test' 
-      ? (process.env.MONGO_URI_TEST || 'mongodb://localhost:27017/test')
-      : process.env.MONGO_URI;
+    // Skip database connection in test environment - handled by test setup
+    if (process.env.NODE_ENV === 'test') {
+      logger.info('Test environment detected, skipping database connection in server.ts');
+      return;
+    }
+
+    const uri = process.env.MONGO_URI;
 
     if (!uri) {
       logger.warn('MongoDB URI not provided, skipping database connection');

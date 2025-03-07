@@ -39,6 +39,7 @@ export default function CreatorModelPage({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
+  const [ticker, setTicker] = useState<string | null>(null);
 
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [fromAmount, setFromAmount] = useState("");
@@ -88,6 +89,7 @@ export default function CreatorModelPage({
             if (website.toLowerCase() === modelUrl.toLowerCase()) {
               console.log("Found matching token:", tokenAddress);
               setTokenAddress(tokenAddress);
+              setTicker(tokenInfo[4].ticker);
               break;
             }
 
@@ -305,7 +307,11 @@ export default function CreatorModelPage({
               <div className="flex flex-col items-center md:items-start w-full md:w-auto">
                 <div className="flex flex-col md:flex-row lg:flex-row  items-center text-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
                   {modelData?.id || "Unknown Model"}{" "}
-                  <span className="text-[#FFFFFF80]">$Deep</span>
+                  {ticker && (
+                    <span className="text-[#FFFFFF80]">
+                      {ticker.startsWith("$") ? ticker : `$${ticker}`}
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base text-[#FFFFFF80]">
                   <div className="flex items-center gap-2 text-[14px] font-regular font-Ubuntu text-[#fff]   rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[1px] bg-[#151515] px-2 mt-1   w-fit ">

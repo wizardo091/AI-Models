@@ -64,7 +64,7 @@ export default function Navbar() {
             <div
               className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] max-w-[50px] lg:max-w-[100px]  md:w-auto"
               onClick={() => {
-                // setIsOpen(true)
+                setIsOpen(true);
               }}
             >
               <div className="bg-transparent">
@@ -72,11 +72,10 @@ export default function Navbar() {
               </div>
               <Input
                 type="text"
-                disabled={true}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Search..."
-                className="flex-1 p-0 hidden md:block placeholder:text-[#FFFFFF] border-none cursor-not-allowed"
+                className="flex-1 p-0 hidden md:block placeholder:text-[#FFFFFF] border-none "
               />
               {/* <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
                 /
