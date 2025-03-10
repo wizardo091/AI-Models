@@ -19,5 +19,6 @@
             "src": "/(.*)",
             "dest": "web/$1"
         }
-    ]
+    ],
+    "buildCommand": "npm install --prefix backend && npm install --prefix web && npm run build --prefix web"
 }
