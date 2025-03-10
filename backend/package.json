@@ -8,6 +8,7 @@
     "start": "npm run build && node ./dist/server.js",
     "dev": "ts-node src/server.ts",
     "heroku-postbuild": "tsc",
+    "postinstall": "cd ../web && npm install && npm run build",
     "test": "cross-env NODE_ENV=test mocha -r ts-node/register test/root.test.ts 'test/**/*.test.ts' --recursive --timeout 60000 --exit"
   },
   "author": "JR",
