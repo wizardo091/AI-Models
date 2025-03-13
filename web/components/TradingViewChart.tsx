@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from 'react';
+import { ENVS } from '@/configuration';
 
 declare global {
   interface Window {
@@ -72,7 +73,7 @@ export default function TradingViewChart({ tokenAddress, tokenSymbol = 'UNKNOWN'
             },
             getBars: async (symbolInfo: any, resolution: string, from: number, to: number, onHistoryCallback: any) => {
               try {
-                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/chart/history?token=${tokenAddress}&resolution=${resolution}&from=${from}&to=${to}`);
+                const response = await fetch(`${ENVS.API_URL}/chart/history?token=${tokenAddress}&resolution=${resolution}&from=${from}&to=${to}`);
                 const data = await response.json();
                 
                 if (data.bars && data.bars.length) {

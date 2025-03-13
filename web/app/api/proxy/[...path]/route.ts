@@ -16,11 +16,17 @@ export async function GET(
     const searchParams = url.searchParams.toString();
     const queryString = searchParams ? `?${searchParams}` : '';
     
+    // Remove duplicate /api/ if present
+    let targetPath = path;
+    if (path.startsWith('/api/')) {
+      targetPath = path.substring(4); // Remove the leading /api
+    }
+    
     // Log the request details for debugging
-    console.log(`Proxying GET request to: ${BACKEND_URL}/api${path}${queryString}`);
+    console.log(`Proxying GET request to: ${BACKEND_URL}/api${targetPath}${queryString}`);
     
     // Forward the request to the backend
-    const response = await fetch(`${BACKEND_URL}/api${path}${queryString}`, {
+    const response = await fetch(`${BACKEND_URL}/api${targetPath}${queryString}`, {
       method: request.method,
       headers: {
         'Content-Type': 'application/json',
@@ -67,14 +73,20 @@ export async function POST(
     const searchParams = url.searchParams.toString();
     const queryString = searchParams ? `?${searchParams}` : '';
     
+    // Remove duplicate /api/ if present
+    let targetPath = path;
+    if (path.startsWith('/api/')) {
+      targetPath = path.substring(4); // Remove the leading /api
+    }
+    
     // Log the request details for debugging
-    console.log(`Proxying POST request to: ${BACKEND_URL}/api${path}${queryString}`);
+    console.log(`Proxying POST request to: ${BACKEND_URL}/api${targetPath}${queryString}`);
     
     // Get the request body
     const body = await request.json();
     
     // Forward the request to the backend
-    const response = await fetch(`${BACKEND_URL}/api${path}${queryString}`, {
+    const response = await fetch(`${BACKEND_URL}/api${targetPath}${queryString}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

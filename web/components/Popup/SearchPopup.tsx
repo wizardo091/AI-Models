@@ -38,7 +38,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const fetchTokenList = async () => {
     try {
       setLoading(true);
-      const apiUrl = `${ENVS.API_URL}/api/tokens`;
+      const apiUrl = `${ENVS.API_URL}/tokens`;
       console.log("Fetching tokens from:", apiUrl);
 
       const response = await fetch(apiUrl);
