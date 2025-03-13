@@ -9,13 +9,31 @@ export async function GET(request: NextRequest) {
     const url = new URL(request.url);
     const path = url.pathname.replace('/api/proxy', '');
     
+    // Get search params from the request URL
+    const searchParams = url.searchParams.toString();
+    const queryString = searchParams ? `?${searchParams}` : '';
+    
+    // Log the request details for debugging
+    console.log(`Proxying GET request to: ${BACKEND_URL}${path}${queryString}`);
+    
     // Forward the request to the backend
-    const response = await fetch(`${BACKEND_URL}${path}`, {
+    const response = await fetch(`${BACKEND_URL}${path}${queryString}`, {
       method: request.method,
       headers: {
         'Content-Type': 'application/json',
       },
     });
+
+    // Check if the response is OK
+    if (!response.ok) {
+      console.error(`Backend returned error status: ${response.status}`);
+      const errorText = await response.text();
+      console.error(`Error response: ${errorText}`);
+      return NextResponse.json(
+        { error: `Backend returned error: ${response.status}` },
+        { status: response.status }
+      );
+    }
 
     // Get the response data
     const data = await response.json();
@@ -38,16 +56,36 @@ export async function POST(request: NextRequest) {
     // Extract the path and body from the request
     const url = new URL(request.url);
     const path = url.pathname.replace('/api/proxy', '');
+    
+    // Get search params from the request URL
+    const searchParams = url.searchParams.toString();
+    const queryString = searchParams ? `?${searchParams}` : '';
+    
+    // Log the request details for debugging
+    console.log(`Proxying POST request to: ${BACKEND_URL}${path}${queryString}`);
+    
+    // Get the request body
     const body = await request.json();
     
     // Forward the request to the backend
-    const response = await fetch(`${BACKEND_URL}${path}`, {
+    const response = await fetch(`${BACKEND_URL}${path}${queryString}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
     });
+
+    // Check if the response is OK
+    if (!response.ok) {
+      console.error(`Backend returned error status: ${response.status}`);
+      const errorText = await response.text();
+      console.error(`Error response: ${errorText}`);
+      return NextResponse.json(
+        { error: `Backend returned error: ${response.status}` },
+        { status: response.status }
+      );
+    }
 
     // Get the response data
     const data = await response.json();
