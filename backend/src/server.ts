@@ -4,7 +4,16 @@ import dotenv from "dotenv";
 import path from "path";
 
 // Load environment variables with explicit path
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+// The __dirname in the compiled code is D:\paca-models\backend\dist\backend\src
+// We need to go up 3 levels to reach D:\paca-models\backend
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+
+// Log environment variables for debugging
+console.log('Environment variables:');
+console.log('MONGO_URI:', process.env.MONGO_URI);
+console.log('NODE_ENV:', process.env.NODE_ENV);
+console.log('__dirname:', __dirname);
+console.log('Resolved .env path:', path.resolve(__dirname, '../../../.env'));
 
 import router from "./routes";
 import { errorHandler } from './middleware/errorHandler';

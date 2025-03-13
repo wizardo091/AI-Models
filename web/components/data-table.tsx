@@ -15,6 +15,7 @@ import {
 } from "@tanstack/react-table";
 import { useRouter } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
+import { ENVS } from "@/configuration";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -30,7 +31,6 @@ import Link from "next/link";
 import { readContract } from "@wagmi/core";
 import { Abi, type Address } from "viem";
 import Bonding from "@/abi/Bonding.json";
-import { ENVS } from "@/configuration";
 import { config } from "@/app/client-layout";
 import { ITokenInfo } from "@/lib/interface";
 import { extractTokenData, fetchModelData } from "@/lib/helper";
@@ -292,7 +292,7 @@ export function DataTable() {
   const fetchTokenList = async () => {
     try {
       setLoading(true);
-      const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/tokens`;
+      const apiUrl = `${ENVS.API_URL}/tokens`;
       console.log("Fetching tokens from:", apiUrl);
 
       const response = await fetch(apiUrl);

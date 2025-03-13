@@ -230,6 +230,7 @@ class TokenService {
       let marketCap = "$0";
       let tvl = "$0";
       let priceChangePercent = "+0.00%";
+      let isGraduated = false;
 
       try {
         if (this.contract && tokenAddress) {
@@ -271,6 +272,10 @@ class TokenService {
             logger.info(
               `Using real price data for ${tokenName}: Market Cap: ${marketCap}, TVL: ${tvl}, Change: ${priceChangePercent}`
             );
+          }
+
+          if (tokenInfo) {
+            isGraduated = tokenInfo.tradingOnUniswap;
           }
         }
       } catch (error) {
@@ -323,6 +328,7 @@ class TokenService {
         Holders: holderCount,
         contractAddress: tokenAddress,
         website: website,
+        isGraduated: isGraduated,
       };
     } catch (error: any) {
       logger.error("Error formatting token info:", error);
@@ -338,6 +344,7 @@ class TokenService {
         Holders: holderCount || "0",
         contractAddress: contractTokenInfo?.token || "",
         website: contractTokenInfo?.website || "",
+        isGraduated: false,
       };
     }
   }

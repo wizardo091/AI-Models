@@ -5,6 +5,8 @@ import { Input } from "../ui/input";
 import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
 import Link from "next/link";
+import { ENVS } from "@/configuration";
+
 type Item = {
   Token: string;
   MarketCap: string;
@@ -36,7 +38,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const fetchTokenList = async () => {
     try {
       setLoading(true);
-      const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/tokens`;
+      const apiUrl = `${ENVS.API_URL}/tokens`;
       console.log("Fetching tokens from:", apiUrl);
 
       const response = await fetch(apiUrl);

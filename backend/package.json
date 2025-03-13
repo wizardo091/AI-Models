@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc",
-    "start": "npm run build && node ./dist/server.js",
+    "start": "npm run build && node ./dist/backend/src/server.js",
     "dev": "ts-node src/server.ts",
     "heroku-postbuild": "tsc",
     "test": "cross-env NODE_ENV=test mocha -r ts-node/register test/root.test.ts 'test/**/*.test.ts' --recursive --timeout 60000 --exit"
