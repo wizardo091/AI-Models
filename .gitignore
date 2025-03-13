@@ -10,6 +10,12 @@ deploy-tools/fix-abi.sh
 deploy-tools/update-mock-data.sh
 deploy-tools/update-cors.sh
 deploy-tools/set-env.sh
+deploy-tools/setup-https.sh
+deploy-tools/setup-https-al2023.sh
+deploy-tools/fix-nginx-config.sh
+deploy-tools/get-ssl-cert.sh
+deploy-tools/open-ports.sh
+deploy-tools/setup-self-signed-ssl.sh
 
 # Environment files
 .env

@@ -1,27 +1,113 @@
 # Deployment Tools
 
-This directory contains scripts and configuration files for deploying the backend to AWS EC2.
+This directory contains scripts and tools for deploying the Paca Models application to production environments.
 
-## Setup
+## Backend Deployment
 
-1. Copy `ecosystem.config.example.js` to `ecosystem.config.js` and fill in your actual values.
-2. Make sure you have the private key (`backend.pem`) for SSH access to the EC2 instance.
+The backend is deployed to an EC2 instance on AWS. The following scripts are available for backend deployment:
 
-## Deployment Process
+### `setup-backend.sh`
 
-### Initial Deployment
+This is the main script for setting up the backend on an EC2 instance. It includes all the necessary steps for deploying the backend, setting up Nginx, and configuring HTTPS.
 
-1. Run `deploy.sh` (Linux/Mac) or `deploy.ps1` (Windows) to deploy the backend to EC2.
-2. The script will:
-   - Copy the backend code to the EC2 instance
-   - Install dependencies
-   - Build the project
-   - Start the backend using PM2
+**Usage:**
 
-### Updating the Backend
+```bash
+./setup-backend.sh [--with-ssl]
+```
 
-1. Make your changes to the backend code.
-2. Run `deploy.sh` or `deploy.ps1` to update the backend on EC2.
+**Options:**
+
+- `--with-ssl`: If provided, the script will also set up HTTPS with a self-signed certificate.
+
+**What it does:**
+
+1. Deploys the backend code to the EC2 instance
+2. Sets up the environment variables
+3. Fixes ABI paths in the compiled code
+4. Creates a PM2 ecosystem configuration file
+5. Restarts the backend service
+6. (Optional) Sets up HTTPS with Nginx and a self-signed certificate
+
+### `deploy.sh`
+
+This script deploys the backend code to the EC2 instance.
+
+**Usage:**
+
+```bash
+./deploy.sh
+```
+
+### `set-env.sh`
+
+This script sets environment variables for the backend service.
+
+**Usage:**
+
+```bash
+./set-env.sh
+```
+
+### `update-mock-data.sh`
+
+This script updates the mock data in the tokenService.ts file.
+
+**Usage:**
+
+```bash
+./update-mock-data.sh
+```
+
+## Frontend Deployment
+
+The frontend is deployed to Vercel. To deploy the frontend:
+
+1. Build the frontend:
+
+```bash
+cd web
+npm run build
+```
+
+2. Deploy to Vercel:
+
+```bash
+vercel --prod
+```
+
+## SSL Configuration
+
+For production environments, it's recommended to use a proper SSL certificate from a trusted certificate authority. The `--with-ssl` option in the `setup-backend.sh` script sets up a self-signed certificate, which is suitable for development and testing but will show security warnings in browsers.
+
+For production, consider using Let's Encrypt to obtain a free SSL certificate:
+
+1. Install Certbot on the EC2 instance
+2. Obtain a certificate using Certbot
+3. Configure Nginx to use the certificate
+
+## Security Considerations
+
+- The `backend.pem` private key should never be committed to the repository
+- Environment variables containing sensitive information should be kept secure
+- AWS security groups should be configured to allow only necessary traffic
+
+## Troubleshooting
+
+### Mixed Content Errors
+
+If you encounter mixed content errors when accessing the frontend, it means the frontend (served over HTTPS) is trying to access the backend over HTTP. There are two solutions:
+
+1. Set up HTTPS on the backend using the `--with-ssl` option in the `setup-backend.sh` script
+2. Use the proxy API route in the Next.js application to forward requests to the backend
+
+### Connection Issues
+
+If you're unable to connect to the backend:
+
+1. Check that the EC2 instance is running
+2. Verify that the security group allows traffic on the necessary ports (80, 443, 3001)
+3. Check the backend logs using `pm2 logs paca-backend`
 
 ## Environment Variables
 
@@ -38,45 +124,12 @@ The backend requires the following environment variables:
 
 The backend is configured to allow requests from all origins. If you need to restrict this, modify the CORS configuration in `src/server.ts`.
 
-## Troubleshooting
-
-### ABI Path Issues
-
-If you encounter issues with ABI paths, run the `fix-abi.sh` script on the EC2 instance:
-
-```bash
-ssh -i backend.pem ec2-user@your-ec2-instance "cd /home/ec2-user/paca-models-backend && bash fix-abi.sh"
-```
-
-### Environment Variable Issues
-
-If environment variables are not being set correctly, check the PM2 ecosystem configuration:
-
-```bash
-ssh -i backend.pem ec2-user@your-ec2-instance "pm2 env 0"
-```
-
-### CORS Issues
-
-If you encounter CORS issues, run the `update-cors.sh` script on the EC2 instance:
-
-```bash
-ssh -i backend.pem ec2-user@your-ec2-instance "cd /home/ec2-user/paca-models-backend && bash update-cors.sh"
-```
-
 ## Files
 
 - `backend.pem`: Private key file for SSH access to the EC2 instance
 - `deploy.ps1`: PowerShell script for deploying from Windows
 - `deploy.sh`: Bash script for deploying from Linux/Mac
 - `.gitignore`: Prevents sensitive files like private keys from being committed to the repository
-
-## Security Considerations
-
-- The `backend.pem` file contains your private key and should never be committed to the repository
-- The `.gitignore` file is configured to prevent `.pem`, `.ppk`, and `.key` files from being committed
-- For additional security, consider storing your private key outside the project directory and updating the scripts to reference it
-- Ensure your private key file has appropriate permissions (readable only by you)
 
 ## Deployed Backend
 
