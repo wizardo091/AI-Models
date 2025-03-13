@@ -1,0 +1,18 @@
+# Ignore private key files
+*.pem
+*.ppk
+*.key
+
+# Ignore temporary deployment directory
+temp-deploy/
+
+# Ignore any logs that might be generated
+*.log
+
+# Ignore any temporary files
+*.tmp
+*~
+
+# Ignore OS specific files
+.DS_Store
+Thumbs.db 

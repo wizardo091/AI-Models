@@ -1,1 +1,40 @@
 .vercel
+
+# Private keys and credentials
+*.pem
+deploy-tools/backend.pem
+
+# Temporary fix scripts
+deploy-tools/fix-env.js
+deploy-tools/fix-abi.sh
+deploy-tools/update-mock-data.sh
+deploy-tools/update-cors.sh
+deploy-tools/set-env.sh
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Node modules
+node_modules/
+
+# Build directories
+dist/
+build/
+.next/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor directories and files
+.idea/
+.vscode/
+*.swp
+*.swo

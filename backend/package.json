@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "build": "tsc",
-    "start": "npm run build && node ./dist/server.js",
+    "start": "npm run build && node ./dist/backend/src/server.js",
     "dev": "ts-node src/server.ts",
     "heroku-postbuild": "tsc",
     "postinstall": "cd ../web && npm install && npm run build",
