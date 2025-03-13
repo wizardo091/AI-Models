@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 // The actual backend URL (HTTP is fine here since this request happens server-side)
 const BACKEND_URL = 'http://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3001';
 
-// Timeout for fetch requests in milliseconds (15 seconds)
-const FETCH_TIMEOUT = 15000;
+// Timeout for fetch requests in milliseconds (30 seconds)
+const FETCH_TIMEOUT = 30000;
 
 // Function to create a fetch request with timeout
 const fetchWithTimeout = async (url: string, options: RequestInit, timeout: number) => {
@@ -24,42 +24,6 @@ const fetchWithTimeout = async (url: string, options: RequestInit, timeout: numb
   }
 };
 
-// Function to handle mock data for tokens endpoint
-const getMockTokens = () => {
-  return [
-    {
-      Token: "llama-2-70b",
-      MarketCap: "$5,000,000.00",
-      hrChg24: "+11.11%",
-      imgurl: "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$2,500,000.00",
-      Holders: "875",
-      contractAddress: "0x1234567890123456789012345678901234567890",
-      website: "https://huggingface.co/meta-llama/Llama-2-70b"
-    },
-    {
-      Token: "mistralai-7b",
-      MarketCap: "$3,500,000.00",
-      hrChg24: "+7.14%",
-      imgurl: "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$1,500,000.00",
-      Holders: "503",
-      contractAddress: "0x2345678901234567890123456789012345678901",
-      website: "https://huggingface.co/mistralai/Mistral-7B-v0.1"
-    },
-    {
-      Token: "falcon-40b",
-      MarketCap: "$2,500,000.00",
-      hrChg24: "+11.11%",
-      imgurl: "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$1,000,000.00",
-      Holders: "642",
-      contractAddress: "0x3456789012345678901234567890123456789012",
-      website: "https://huggingface.co/tiiuae/falcon-40b"
-    }
-  ];
-};
-
 export async function GET(request: NextRequest) {
   try {
     // Extract the path from the request URL
@@ -75,9 +39,6 @@ export async function GET(request: NextRequest) {
     if (path.startsWith('/api/')) {
       targetPath = path.substring(4); // Remove the leading /api
     }
-    
-    // Check if this is a tokens request - we'll use this to return mock data if the backend fails
-    const isTokensRequest = targetPath === '/tokens' || targetPath === '/tokens:1';
     
     // Log the request details for debugging
     console.log(`Proxying GET request to: ${BACKEND_URL}/api${targetPath}${queryString}`);
@@ -101,14 +62,8 @@ export async function GET(request: NextRequest) {
         const errorText = await response.text();
         console.error(`Error response: ${errorText}`);
         
-        // If this is a tokens request and we get an error, return mock data
-        if (isTokensRequest) {
-          console.log('Returning mock token data due to backend error');
-          return NextResponse.json(getMockTokens(), { status: 200 });
-        }
-        
         return NextResponse.json(
-          { error: `Backend returned error: ${response.status}` },
+          { error: `Backend returned error: ${response.status}`, details: errorText },
           { status: response.status }
         );
       }
@@ -119,20 +74,17 @@ export async function GET(request: NextRequest) {
       // Return the response
       return NextResponse.json(data, {
         status: response.status,
+        headers: {
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'
+        }
       });
     } catch (error) {
       console.error('Fetch error:', error);
       
-      // If this is a tokens request and we get a timeout or other error, return mock data
-      if (isTokensRequest) {
-        console.log('Returning mock token data due to fetch error');
-        return NextResponse.json(getMockTokens(), { status: 200 });
-      }
-      
       // For AbortError (timeout), return a 504 Gateway Timeout
       if (error instanceof DOMException && error.name === 'AbortError') {
         return NextResponse.json(
-          { error: 'Request timed out while connecting to the backend' },
+          { error: 'Request timed out while connecting to the backend', details: 'The backend server took too long to respond. Please try again later.' },
           { status: 504 }
         );
       }
@@ -194,7 +146,7 @@ export async function POST(request: NextRequest) {
         const errorText = await response.text();
         console.error(`Error response: ${errorText}`);
         return NextResponse.json(
-          { error: `Backend returned error: ${response.status}` },
+          { error: `Backend returned error: ${response.status}`, details: errorText },
           { status: response.status }
         );
       }
@@ -205,6 +157,9 @@ export async function POST(request: NextRequest) {
       // Return the response
       return NextResponse.json(data, {
         status: response.status,
+        headers: {
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'
+        }
       });
     } catch (error) {
       console.error('Fetch error:', error);
@@ -212,7 +167,7 @@ export async function POST(request: NextRequest) {
       // For AbortError (timeout), return a 504 Gateway Timeout
       if (error instanceof DOMException && error.name === 'AbortError') {
         return NextResponse.json(
-          { error: 'Request timed out while connecting to the backend' },
+          { error: 'Request timed out while connecting to the backend', details: 'The backend server took too long to respond. Please try again later.' },
           { status: 504 }
         );
       }
