@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Input } from "../ui/input";
 import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
+import { useRouter } from "next/navigation";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -58,7 +59,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
+  const navigate = useRouter();
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-2 sm:pt-10 z-50 p-2 sm:p-4 overflow-y-auto">
       <div
@@ -93,12 +94,12 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           <div className="p-2 sm:p-3 flex justify-between items-center flex-row bg-[#0B0B0B] w-full">
             <div className="flex flex-row items-center justify-center w-full">
               <div className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu font-regular text-center w-full">
-                All $Paca model tokens are based on live AI models from{" "}
+                All $Paca model tokens are connected to live AI models on{" "}
                 <a href="https://huggingface.co/" className="underline">
-                  HuggingFace.co
+                  HuggingFace.com
                 </a>{" "}
-                <br /> $Model tokens are{" "}
-                <span className="text-[#FF4E00]">fair-launch</span> with{" "}
+                <br /> They're{" "}
+                <span className="text-[#FF4E00]">fair-launched</span> with{" "}
                 <span className="text-[#FF4E00]">no presale</span> and{" "}
                 <span className="text-[#FF4E00]">no team allocation</span>.
               </div>
@@ -112,8 +113,8 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   🤗 [Step 1: Model Selection]
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
-                  Pick a top model from Hugging Face
-                  <br /> (ie: DeepSeek-R1)
+                  Pick a leading AI model from Hugging Face
+                  <br /> (for example, DeepSeek-R1).
                 </p>
               </div>
             </div>
@@ -124,7 +125,8 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   🚀 [Step 2: Training Phase]
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
-                  Buy the $Model token before singularity ($42k market cap)
+                  Purchase the $Model token before Singularity
+                  <br /> (e.g., at 15M PACA).
                 </p>
               </div>
             </div>
@@ -135,7 +137,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   🦙 [Step 3: Convergence]
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
-                  Sell at any time to lock in profits or losses
+                  You’re free to buy or sell at any time before Singularity.
                 </p>
               </div>
             </div>
@@ -146,9 +148,8 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   ♾️ [Step 4: Singularity]
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
-                  At $42k $Paca $Model liquidity pool is created on Uniswap. LP
-                  tokens are locked/burned for stability & deflationary
-                  economics
+                  Once the model reaches [15M PACA], a Uniswap liquidity pool is
+                  automatically created.
                 </p>
               </div>
             </div>
@@ -173,8 +174,8 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
 
           <div className="flex flex-col sm:flex-row items-center gap-3 justify-center px-3 py-4">
             <SecondaryButton
-              name="Understood"
-              onClick={onClose}
+              name="Read More"
+              onClick={() => navigate.push("/working")}
               className="w-full sm:w-auto"
             />
             <PrimaryButton
@@ -186,14 +187,20 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
 
           <div className="p-2 sm:p-3 flex justify-between items-center flex-row bg-[#0B0B0B] w-full">
             <div className="flex flex-col items-center justify-center w-full">
-              <div className="text-[12px] sm:text-[14px] md:text-[18px] font-Ubuntu font-regular text-center w-full">
-                <b>Model Development Fees:</b> There is a <b>1% fee</b> on all
-                trades that happen on $Paca Models & 2π tokens <b>(6.3%)</b> for
-                model development released at Initial Model Offering (IMO){" "}
-                <u>read more here</u>. These tokens are used to support model
-                maintainers, infrastructure & inference costs to ensure the
-                models can be utilized as a public good by as many AI agents as
-                possible.
+              <div className="text-[12px] sm:text-[14px] md:text-[18px] font-Ubuntu font-regular  w-full">
+                <div className="text-[12px] sm:text-[14px] md:text-[18px] font-Ubuntu font-regular w-full">
+                  <b className="text-[24px] sm:text-[28px] md:text-[30px] font-Ubuntu">
+                    Model Development Fees
+                  </b>
+                  <br />
+                  A 1% fee applies to all $Paca model token trades. An
+                  additional 2π (6.3%) from $Model token trades is set aside:
+                  <br />• 1π goes to $PACA stakers <br />• 1π is reserved for
+                  the original Hugging Face model developer
+                  <br />
+                  This ensures each model remains a public good accessible to as
+                  many AI agents as possible.
+                </div>
               </div>
             </div>
           </div>
