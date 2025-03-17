@@ -14,8 +14,7 @@ export const getAllTokens = async (req: Request, res: Response) => {
 
 export const getTokenHolders = async (req: Request, res: Response) => {
   const { tokenAddress } = req.params;
-  const { limit } = req.query;
-  const cursor = req.headers["x-cursor"]; // Retrieve cursor from request headers
+  const { limit, cursor } = req.query;
 
   try {
     const response = await axios.get(

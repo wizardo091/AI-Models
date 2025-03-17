@@ -25,6 +25,7 @@
     "@tanstack/react-table": "^8.20.6",
     "@trustswap/web-widgets": "^1.4.2-beta.4",
     "@vercel/node": "^3.2.25",
+    "axios": "^1.8.3",
     "card": "^2.5.4",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",

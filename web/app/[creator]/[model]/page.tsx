@@ -23,6 +23,7 @@ import { ENVS } from "@/configuration";
 import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
 
 import { IModel } from "@/lib/interface";
+import axios from "axios";
 
 type TokenDetail = {
   Price: number;
@@ -53,6 +54,12 @@ export default function CreatorModelPage({
   const [isLoading, setIsLoading] = useState(true);
   const [holderCount, setHolderCount] = useState(0);
   const [tokenDetail, setTokenDetail] = useState<TokenDetail>();
+
+  const [holders, setHolders] = useState<any[]>([]);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [prevCursors, setPrevCursors] = useState<(string | null)[]>([]);
+  const [page, setPage] = useState(1);
+  const [holderLoading, setHolderLoading] = useState(false);
 
   // Get token address from model name
   useEffect(() => {
@@ -137,6 +144,8 @@ export default function CreatorModelPage({
         // Only fetch token data if we have the token address
         if (tokenAddress) {
           try {
+            fetchHolders();
+
             console.log("Fetching token data for address:", tokenAddress);
             const tokenResponse = await fetch(
               `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
@@ -247,6 +256,47 @@ export default function CreatorModelPage({
       console.error("Swap error:", error);
       setError("Failed to execute swap. Please try again.");
     }
+  };
+
+  // Fetch Token Holders
+  const fetchHolders = async (newCursor: string | null = null) => {
+    setHolderLoading(true);
+    try {
+      const response = await axios.get(
+        `${ENVS.API_URL}/tokens/holders/0x3639e6f4c224ebd1bf6373c3d97917d33e0492bb`,
+        {
+          params: {
+            limit: 20,
+            cursor: newCursor || undefined,
+          },
+        }
+      );
+
+      setHolders(response.data.holders);
+      setCursor(response.data.nextCursor || null);
+      setPage(response.data.page);
+      setPrevCursors((prev) => [...prev, newCursor]);
+    } catch (error) {
+      setError("Failed to fetch token holders. Please try again.");
+    } finally {
+      setHolderLoading(false);
+    }
+  };
+
+  // Navigation Functions
+  const goToNextPage = () => {
+    if (cursor) {
+      fetchHolders(cursor);
+    }
+  };
+
+  const goToPreviousPage = () => {
+    const newPrevCursors = [...prevCursors];
+    newPrevCursors.pop();
+    const lastCursor = newPrevCursors[newPrevCursors.length - 1] || null;
+
+    fetchHolders(lastCursor);
+    setPrevCursors(newPrevCursors);
   };
 
   if (isLoading) {
@@ -592,21 +642,39 @@ export default function CreatorModelPage({
                 {activeSection === "holders" && (
                   <div className="text-white">
                     <div className="flex flex-col gap-2">
-                      {[...Array(10)].map((_, index) => (
-                        <div key={index} className="flex justify-between">
-                          <span>
-                            {index + 1}. 0x
-                            {Math.random().toString(16).slice(2, 10)}...
-                            {Math.random().toString(16).slice(2, 10)}
-                          </span>
-                          <span className="text-[#FFFFFF50]">
-                            {Math.floor(
-                              Math.random() * 1000000
-                            ).toLocaleString()}{" "}
-                            ({(Math.random() * 5).toFixed(2)}%)
-                          </span>
+                      {holderLoading ? (
+                        <div className="h-screen w-full flex items-center justify-center">
+                          <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
                         </div>
-                      ))}
+                      ) : (
+                        holders.map((holder, index) => (
+                          <div key={index} className="flex justify-between">
+                            <span>{holder.owner_address}</span>
+                            <span className="text-[#FFFFFF50]">
+                              {holder.balance_formatted} (
+                              {holder.percentage_relative_to_total_supply}%)
+                            </span>
+                          </div>
+                        ))
+                      )}
+
+                      <div className="flex justify-between items-center mt-4">
+                        <button
+                          onClick={goToPreviousPage}
+                          disabled={page === 1 || holderLoading}
+                          className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
+                        >
+                          Previous
+                        </button>
+                        <span>Page {page}</span>
+                        <button
+                          onClick={goToNextPage}
+                          disabled={!cursor || holderLoading}
+                          className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
+                        >
+                          Next
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}
