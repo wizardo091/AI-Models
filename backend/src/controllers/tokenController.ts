@@ -14,7 +14,8 @@ export const getAllTokens = async (req: Request, res: Response) => {
 
 export const getTokenHolders = async (req: Request, res: Response) => {
   const { tokenAddress } = req.params;
-  const cursor = req.headers["X-Cursor"]; // Retrieve cursor from request headers
+  const { limit } = req.query;
+  const cursor = req.headers["x-cursor"]; // Retrieve cursor from request headers
 
   try {
     const response = await axios.get(
@@ -22,7 +23,7 @@ export const getTokenHolders = async (req: Request, res: Response) => {
       {
         params: {
           chain: "base",
-          limit: 20,
+          limit: limit,
           cursor: cursor || undefined,
         },
         headers: {
@@ -32,8 +33,10 @@ export const getTokenHolders = async (req: Request, res: Response) => {
     );
 
     res.json({
-      holders: response.data.result,
       nextCursor: response.data.cursor || null,
+      page: response.data.page,
+      page_size: response.data.page_size,
+      holders: response.data.result,
     });
   } catch (error) {
     console.error("Error fetching token holders:", error);
