@@ -46,10 +46,10 @@ export default function Navbar() {
     <nav className={"fixed inset-x-0 top-0 z-50 shadow-sm text-white"}>
       <div className="w-full px-4 py-2">
         <div
-          className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[10px]   backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-[#FFF]"
+          className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[10px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-t-[3px] border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
-          <div className="flex items-center">
+          <div className="flex items-center w-1/4">
             <div
               onClick={() => {
                 navigate.push("/");
@@ -60,14 +60,14 @@ export default function Navbar() {
               ALPACA NETWORK
             </div>
           </div>
-          <div className="flex-1 flex justify-center mx-2 md:mx-4">
+          <div className="flex-1 flex justify-center">
             <div
-              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] max-w-[50px] lg:max-w-[100px]  md:w-auto"
+              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-full max-w-[500px]"
               onClick={() => {
                 setIsOpen(true);
               }}
             >
-              <div className="bg-transparent">
+              <div className="bg-transparent mr-4">
                 <img src="/search.svg" />
               </div>
               <Input
@@ -75,58 +75,15 @@ export default function Navbar() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Search..."
-                className="flex-1 p-0 hidden md:block placeholder:text-[#FFFFFF] border-none "
+                className="flex-1 p-0 hidden md:block placeholder:text-[#FFFFFF] border-none"
               />
-              {/* <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
+              <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
                 /
-              </div> */}
+              </div>
             </div>
           </div>
-          <NavigationMenu className="flex md:hidden lg:hidden">
-            <NavigationMenuList>
-              <NavigationMenuItem>
-                <NavigationMenuTrigger>
-                  <div
-                    className={
-                      hoveredNav === "dropdown"
-                        ? `bg-custom-gradient rounded-[8px] cursor-pointer p-[2px]`
-                        : `rounded-[8px] border-[#FFFFFF33] border-[1px] p-[2px]`
-                    }
-                    onMouseEnter={() => handleMouseEnter("dropdown")}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <div className="flex px-2 h-[46px] w-[46px] items-center justify-center bg-[#000] rounded-[8px]">
-                      <img src="/down-arrow-white.svg" />
-                    </div>
-                  </div>
-                </NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul
-                    className="grid gap-3 p-4 bg-[#000] border-opacity-20 border border-[#FFF]"
-                    onMouseEnter={() => handleMouseEnter("dropdown")}
-                    onMouseLeave={handleMouseLeave}
-                  >
-                    <li className="row-span-3 ">
-                      <NavigationMenuLink asChild>
-                        <PrimaryButton
-                          className="w-fit"
-                          name="Create New Model"
-                          onClick={() => setIsOpenNewModel(true)}
-                        />
-                      </NavigationMenuLink>
-                    </li>
-                    <li className="row-span-3 ">
-                      <NavigationMenuLink asChild>
-                        <CustomButton />
-                      </NavigationMenuLink>
-                    </li>
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-            </NavigationMenuList>
-          </NavigationMenu>
-          <div className="hidden md:flex lg:flex flex-row justify-end items-center">
-            <div className="flex items-center md:gap-1 lg:gap-4 gap-2">
+          <div className="flex md:flex lg:flex flex-row justify-end items-center w-1/4">
+            <div className="hidden md:flex lg:flex items-center md:gap-1 lg:gap-4 gap-2">
               <PrimaryButton
                 className=""
                 name="Create New Model"
@@ -134,6 +91,49 @@ export default function Navbar() {
               />
               <CustomButton />
             </div>
+            <NavigationMenu className="flex md:hidden lg:hidden">
+              <NavigationMenuList>
+                <NavigationMenuItem>
+                  <NavigationMenuTrigger>
+                    <div
+                      className={
+                        hoveredNav === "dropdown"
+                          ? `bg-custom-gradient rounded-[8px] cursor-pointer p-[2px]`
+                          : `rounded-[8px] border-[#FFFFFF33] border-[1px] p-[2px]`
+                      }
+                      onMouseEnter={() => handleMouseEnter("dropdown")}
+                      onMouseLeave={handleMouseLeave}
+                    >
+                      <div className="flex px-2 h-[46px] w-[46px] items-center justify-center bg-[#000] rounded-[8px]">
+                        <img src="/down-arrow-white.svg" />
+                      </div>
+                    </div>
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent>
+                    <ul
+                      className="grid gap-3 p-4 bg-[#000] border-opacity-20 border border-[#FFF]"
+                      onMouseEnter={() => handleMouseEnter("dropdown")}
+                      onMouseLeave={handleMouseLeave}
+                    >
+                      <li className="row-span-3 ">
+                        <NavigationMenuLink asChild>
+                          <PrimaryButton
+                            className="w-fit"
+                            name="Create New Model"
+                            onClick={() => setIsOpenNewModel(true)}
+                          />
+                        </NavigationMenuLink>
+                      </li>
+                      <li className="row-span-3 ">
+                        <NavigationMenuLink asChild>
+                          <CustomButton />
+                        </NavigationMenuLink>
+                      </li>
+                    </ul>
+                  </NavigationMenuContent>
+                </NavigationMenuItem>
+              </NavigationMenuList>
+            </NavigationMenu>
           </div>
         </div>
         <BetaLabel />
