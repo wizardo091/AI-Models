@@ -1,7 +1,17 @@
-import express from "express";
+import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import path from "path";
+import timeout from "connect-timeout";
+
+// Add type declaration for the timedout property
+declare global {
+  namespace Express {
+    interface Request {
+      timedout: boolean;
+    }
+  }
+}
 
 // Load environment variables with explicit path
 // The __dirname in the compiled code is D:\paca-models\backend\dist\backend\src
@@ -41,11 +51,17 @@ import helmet from "helmet";
 const app = express();
 const PORT = process.env.NODE_ENV === 'test' ? (process.env.TEST_PORT || 5000) : 3001;
 
+// Set global timeout for all requests - 30 seconds
+app.use(timeout('30s'));
+app.use((req, res, next) => {
+  if (!req.timedout) next();
+});
+
 // Middleware
 app.use(security);
 app.use(cors({
   origin: process.env.NODE_ENV === 'production' 
-    ? 'https://your-production-domain.com' 
+    ? ['https://your-production-domain.com', 'http://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3000'] 
     : ['http://localhost:3000', 'http://localhost:3001'],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -55,6 +71,11 @@ app.use(express.json()); // Enable JSON parsing
 app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger); // Add request logging
 app.use(helmet());
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
 
 // Routes
 app.use("/api", router);
@@ -97,13 +118,45 @@ const connectDB = async () => {
 // Start server
 if (process.env.NODE_ENV !== 'test') {
   connectDB();
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     logger.info(`Server started`, {
       port: PORT,
       environment: process.env.NODE_ENV,
       nodeVersion: process.version
     });
   });
+
+  // Set server timeout to 60 seconds
+  server.timeout = 60000;
+
+  // Handle server errors
+  server.on('error', (error) => {
+    logger.error('Server error:', {
+      error: {
+        message: error.message,
+        stack: error.stack
+      }
+    });
+  });
+
+  // Handle graceful shutdown
+  const gracefulShutdown = () => {
+    logger.info('Received shutdown signal, closing server gracefully...');
+    server.close(() => {
+      logger.info('Server closed');
+      process.exit(0);
+    });
+
+    // Force close after 30 seconds if graceful shutdown fails
+    setTimeout(() => {
+      logger.error('Could not close connections in time, forcefully shutting down');
+      process.exit(1);
+    }, 30000);
+  };
+
+  // Listen for termination signals
+  process.on('SIGTERM', gracefulShutdown);
+  process.on('SIGINT', gracefulShutdown);
 }
 
 // archimedesService.archimedes();
