@@ -8,6 +8,11 @@ export interface TokenInfo {
   contractAddress: string;
   website: string;
   isGraduated: boolean;
+  isFallback?: boolean;
+  fallbackCreatedAt?: number;
+  needsRealData?: boolean;
+  warningMessage?: string;
+  verifiedAt?: number;
 }
 
 export interface ITokenContractInfo {

@@ -44,6 +44,7 @@ type Item = {
   Holders: string;
   contractAddress: string;
   website: string;
+  Singularity?: string;
 };
 
 const websiteColumn: ColumnDef<Item> = {
@@ -95,7 +96,7 @@ const columns: ColumnDef<Item>[] = [
                 />
                 <div className="flex flex-col">
                   <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-                  <p className="text-[14px] font-regular font-Ubuntu text-[#fff]   rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[1px] bg-[#151515] px-2 mt-1   w-fit ">
+                  <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
                     <div className="flex items-center gap-2">
                       <span className="truncate max-w-[120px]">
                         {(row.getValue("contractAddress") as string)?.slice(
@@ -162,8 +163,12 @@ const columns: ColumnDef<Item>[] = [
           />
           <div className="flex flex-col">
             <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-            <p className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
-              {row.getValue("contractAddress")}
+            <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
+              <span className="truncate max-w-[120px]">
+                {(row.getValue("contractAddress") as string)?.slice(0, 6)}
+                ...
+                {(row.getValue("contractAddress") as string)?.slice(-4)}
+              </span>
             </p>
           </div>
         </Link>
@@ -188,6 +193,31 @@ const columns: ColumnDef<Item>[] = [
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
         {row.getValue("MarketCap")}
+      </div>
+    ),
+  },
+  {
+    accessorKey: "Singularity",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Singularity
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => (
+      <div className="text-[21px] font-bold font-Ubuntu">
+        <Button 
+          variant="ghost" 
+          className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
+        >
+          View
+        </Button>
       </div>
     ),
   },
@@ -288,6 +318,9 @@ export function DataTable() {
   const [rowSelection, setRowSelection] = useState({});
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
+  const [singularityFilter, setSingularityFilter] = useState<boolean | null>(null);
+  const [marketCapFilter, setMarketCapFilter] = useState<string | null>(null);
 
   const fetchTokenList = async () => {
     try {
@@ -367,7 +400,7 @@ export function DataTable() {
   }
 
   return (
-    <div className="w-full ">
+    <div className="w-full">
       <div className="rounded-md">
         {/* Desktop View */}
         <div className="hidden md:block">
@@ -376,7 +409,7 @@ export function DataTable() {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
-                  className="border-b border-[#FFFFFF20]"
+                  className="border-b border-[#FFFFFF20] bg-[#000000]"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
@@ -402,6 +435,7 @@ export function DataTable() {
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
+                    className="backdrop-blur-[12px] bg-[#FFFFFF04] border border-[#FFFFFF20]"
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id} className="py-4">
@@ -431,12 +465,15 @@ export function DataTable() {
         <div className="md:hidden">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#FFFFFF20]">
+              <TableRow className="border-b border-[#FFFFFF20] bg-[#000000]">
                 <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
                   Token
                 </TableHead>
                 <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
                   Market Cap
+                </TableHead>
+                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                  Singularity
                 </TableHead>
                 <TableHead></TableHead>
               </TableRow>
@@ -448,7 +485,7 @@ export function DataTable() {
                     <TableRow
                       key={row.id}
                       data-state={row.getIsSelected() && "selected"}
-                      className="border  backdrop-blur-sm bg-white/5 text-white"
+                      className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
                     >
                       <TableCell className="py-4">
                         {flexRender(
@@ -460,6 +497,12 @@ export function DataTable() {
                         {flexRender(
                           row.getVisibleCells()[1].column.columnDef.cell,
                           row.getVisibleCells()[1].getContext()
+                        )}
+                      </TableCell>
+                      <TableCell className="py-4">
+                        {flexRender(
+                          row.getVisibleCells()[2].column.columnDef.cell,
+                          row.getVisibleCells()[2].getContext()
                         )}
                       </TableCell>
                       <TableCell className="py-4">
@@ -477,15 +520,15 @@ export function DataTable() {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border   border-[#FFFFFF20] backdrop-blur-sm bg-white/5 text-white">
+                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
                         <TableCell
-                          colSpan={3}
-                          className="p-4 border border-[#FFFFFF20]   "
+                          colSpan={4}
+                          className="p-4 border border-[#FFFFFF20]"
                         >
                           <div className="grid grid-cols-1 gap-4">
                             {row
                               .getVisibleCells()
-                              .slice(2)
+                              .slice(3)
                               .map((cell, index) => {
                                 // Skip hidden columns
                                 if (
@@ -529,7 +572,7 @@ export function DataTable() {
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={3}
+                    colSpan={4}
                     className="h-24 text-center text-[#FFFFFF50]"
                   >
                     No results.
@@ -545,7 +588,7 @@ export function DataTable() {
           <Button
             variant="outline"
             size="sm"
-            className="rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[3px] bg-[#151515] px-4 "
+            className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -554,7 +597,7 @@ export function DataTable() {
           <Button
             variant="outline"
             size="sm"
-            className="rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[3px] bg-[#151515] px-4"
+            className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
