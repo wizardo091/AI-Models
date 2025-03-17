@@ -26,12 +26,12 @@ export function HowItWorksComponent() {
           <div className="flex flex-col w-full">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
               <div className="flex flex-col gap-2">
-                <div className="grid-item bg-[#151515] h-fit border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
                     🤗 [Step 1: Model Selection]
                   </p>
                 </div>
-                <div className="grid-item bg-[#FFFFFF04] h-fit border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#FFFFFF04] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-Ubuntu">
                     Pick a top, commercially licensed AI model from
                     HuggingFace.com.
@@ -64,12 +64,12 @@ export function HowItWorksComponent() {
                 </div>
               </div>
               <div className="flex flex-col gap-2">
-                <div className="grid-item bg-[#151515] h-fit border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
                     🚀 [Step 2: Training Phase]
                   </p>
                 </div>
-                <div className="grid-item bg-[#FFFFFF04] h-full border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#FFFFFF04] h-full border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-Ubuntu">
                     Acquire the $MODEL token before Singularity.
                     <br />
@@ -97,12 +97,12 @@ export function HowItWorksComponent() {
                 </div>
               </div>
               <div className="flex flex-col gap-2">
-                <div className="grid-item bg-[#151515] h-fit border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
                     🦙 [Step 3: Convergence]
                   </p>
                 </div>
-                <div className="grid-item bg-[#FFFFFF04] h-full border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#FFFFFF04] h-full border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-Ubuntu">
                     You can buy or sell any time before Singularity.
                     <br />
@@ -130,12 +130,12 @@ export function HowItWorksComponent() {
                 </div>
               </div>
               <div className="flex flex-col gap-2">
-                <div className="grid-item bg-[#151515] h-fit border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
                     ♾️ [Step 4: Singularity]
                   </p>
                 </div>
-                <div className="grid-item bg-[#FFFFFF04] h-full border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+                <div className="grid-item bg-[#FFFFFF04] h-full border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-Ubuntu">
                     At 15M PACA, a liquidity pool on Uniswap is automatically
                     created, pairing the $MODEL token with $PACA.
@@ -166,7 +166,7 @@ export function HowItWorksComponent() {
               </div>
             </div>
 
-            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-start justify-center w-full">
                 <div className="text-[12px] sm:text-[14px] md:text-[18px] font-Ubuntu font-regular w-full">
                   <b className="text-[24px] sm:text-[28px] md:text-[36px] font-Ubuntu">
@@ -188,7 +188,7 @@ export function HowItWorksComponent() {
                 </div>
               </div>
             </div>
-            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-start justify-center w-full">
                 <div className="text-[12px] sm:text-[14px] md:text-[18px] font-Ubuntu font-regular w-full">
                   <b className="text-[24px] sm:text-[28px] md:text-[36px] font-Ubuntu">
@@ -224,7 +224,7 @@ export function HowItWorksComponent() {
               </div>
             </div>
 
-            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-start justify-center w-full">
                 <div className="text-[12px] sm:text-[14px] md:text-[18px] font-Ubuntu font-regular w-full">
                   <b className="text-[24px] sm:text-[28px] md:text-[36px] font-Ubuntu">
@@ -239,7 +239,7 @@ export function HowItWorksComponent() {
               </div>
             </div>
 
-            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#484848] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
+            <div className="grid-item bg-[#FFFFFF04] h-full mt-5 border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-start justify-center w-full">
                 <div className="text-[12px] sm:text-[14px] md:text-[18px] font-Ubuntu font-regular w-full">
                   <b className="text-[24px] sm:text-[28px] md:text-[36px] font-Ubuntu">
