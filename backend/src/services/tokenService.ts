@@ -1,47 +1,9 @@
 import { ethers } from "ethers";
 import axios from "axios";
-import { TokenInfo, ITokenContractInfo } from "../types/token";
+import { TokenInfo } from "../types/token";
 import logger from "../config/logger";
 import Bonding from "../../../web/abi/Bonding.json";
 import FERC20 from "../../../web/abi/FERC20.json";
-
-// Mock data for testing when contract calls fail
-const MOCK_TOKENS = [
-  {
-    name: "llama-2-70b",
-    marketCap: ethers.utils.parseEther("1000000").toString(),
-    price: ethers.utils.parseEther("100").toString(),
-    prevPrice: ethers.utils.parseEther("90").toString(),
-    liquidity: ethers.utils.parseEther("500000").toString(),
-    token: "0x1234567890123456789012345678901234567890",
-    website: "https://huggingface.co/meta-llama/Llama-2-70b",
-  },
-  {
-    name: "mistralai-7b",
-    marketCap: ethers.utils.parseEther("750000").toString(),
-    price: ethers.utils.parseEther("75").toString(),
-    prevPrice: ethers.utils.parseEther("70").toString(),
-    liquidity: ethers.utils.parseEther("300000").toString(),
-    token: "0x2345678901234567890123456789012345678901",
-    website: "https://huggingface.co/mistralai/Mistral-7B-v0.1",
-  },
-  {
-    name: "falcon-40b",
-    marketCap: ethers.utils.parseEther("500000").toString(),
-    price: ethers.utils.parseEther("50").toString(),
-    prevPrice: ethers.utils.parseEther("45").toString(),
-    liquidity: ethers.utils.parseEther("200000").toString(),
-    token: "0x3456789012345678901234567890123456789012",
-    website: "https://huggingface.co/tiiuae/falcon-40b",
-  },
-];
-
-// Fixed holder counts for mock data
-const MOCK_HOLDER_COUNTS: Record<string, string> = {
-  "llama-2-70b": "875",
-  "mistralai-7b": "503",
-  "falcon-40b": "642",
-};
 
 class TokenService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
@@ -49,7 +11,6 @@ class TokenService {
   private cachedTokens: TokenInfo[] | null = null;
   private lastFetchTime: number = 0;
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
-  private useMockData: boolean = false;
 
   // Lazy initialization of provider and contract
   private initializeProvider() {
@@ -177,33 +138,8 @@ class TokenService {
     } catch (error) {
       logger.error(`Error fetching holder count for ${tokenAddress}:`, error);
 
-      // Fallback mechanism to generate a realistic holder count
-      return this.generateRealisticHolderCount(tokenAddress);
+      return "0";
     }
-  }
-
-  // Generate a more realistic holder count based on token address and market cap
-  private generateRealisticHolderCount(tokenAddress: string): string {
-    // Use the last 8 characters of the address to generate a consistent seed
-    const seed = parseInt(tokenAddress.slice(-8), 16) || 0;
-
-    // Base count between 100 and 1000
-    let count = 100 + (seed % 900);
-
-    // Some tokens are more popular (10% chance of having more holders)
-    if (seed % 10 === 0) {
-      count = 500 + (seed % 500);
-    }
-
-    // Very few tokens are extremely popular (1% chance)
-    if (seed % 100 === 0) {
-      count = 800 + (seed % 200);
-    }
-
-    logger.info(
-      `Generated realistic holder count for ${tokenAddress}: ${count}`
-    );
-    return count.toString();
   }
 
   private async formatTokenInfo(
@@ -380,12 +316,6 @@ class TokenService {
         return this.cachedTokens;
       }
 
-      // Use mock data if enabled
-      if (this.useMockData) {
-        logger.info("Using mock data");
-        return this.getMockTokens();
-      }
-
       // Initialize contract if not already done
       logger.info("Initializing contract...");
       if (!this.contract) {
@@ -394,7 +324,7 @@ class TokenService {
 
       if (!this.contract) {
         logger.error("Contract initialization failed");
-        return this.getMockTokens();
+        return [];
       }
 
       logger.info("Contract initialized, fetching tokens...");
@@ -521,30 +451,8 @@ class TokenService {
         error?.message || "",
         error?.stack || ""
       );
-      return this.getMockTokens();
+      return [];
     }
-  }
-
-  private async getMockTokens(): Promise<TokenInfo[]> {
-    logger.info("Generating mock tokens...");
-    const tokens: TokenInfo[] = [];
-
-    for (const mockToken of MOCK_TOKENS) {
-      try {
-        const modelData = await this.fetchModelData(mockToken.website);
-        const holderCount = await this.getHolderCount(mockToken.token);
-        tokens.push(
-          await this.formatTokenInfo(mockToken, modelData, holderCount)
-        );
-      } catch (error) {
-        logger.error("Error processing mock token:", { error });
-      }
-    }
-
-    logger.info(`Generated ${tokens.length} mock tokens`);
-    this.cachedTokens = tokens;
-    this.lastFetchTime = Date.now();
-    return tokens;
   }
 }
 
