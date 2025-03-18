@@ -2,18 +2,49 @@
 
 This directory contains scripts and tools for deploying the Paca Models application to production environments.
 
+## Directory Structure
+
+The deploy-tools directory is organized as follows:
+
+- `/setup` - Contains scripts for setting up the EC2 instance and infrastructure
+
+  - `setup-backend.sh` - Main script for backend setup
+  - `open-ports.sh` - Script for configuring AWS security groups
+
+- `/ssl` - Contains scripts related to SSL/HTTPS configuration
+
+  - `setup-https.sh` - Configures HTTPS
+  - `setup-https-al2023.sh` - Configures HTTPS specifically for Amazon Linux 2023
+  - `fix-nginx-config.sh` - Fixes Nginx configuration for HTTPS
+  - `get-ssl-cert.sh` - Gets SSL certificates
+  - `setup-self-signed-ssl.sh` - Sets up self-signed SSL certificates
+
+- `/maintenance` - Contains scripts for maintaining and updating the backend
+
+  - (Currently empty, will contain maintenance scripts)
+
+- `/hotfixes` - Contains temporary scripts used for specific hotfixes
+
+  - Various scripts for token deduplication hotfix
+
+- Root directory - Contains main deployment scripts
+  - `deploy.sh` - Bash script for deploying from Linux/Mac
+  - `deploy.ps1` - PowerShell script for deploying from Windows
+  - `ecosystem.config.js` - PM2 configuration for the backend
+  - `ecosystem.config.example.js` - Example PM2 configuration
+
 ## Backend Deployment
 
 The backend is deployed to an EC2 instance on AWS. The following scripts are available for backend deployment:
 
-### `setup-backend.sh`
+### `setup/setup-backend.sh`
 
 This is the main script for setting up the backend on an EC2 instance. It includes all the necessary steps for deploying the backend, setting up Nginx, and configuring HTTPS.
 
 **Usage:**
 
 ```bash
-./setup-backend.sh [--with-ssl]
+./setup/setup-backend.sh [--with-ssl]
 ```
 
 **Options:**
@@ -37,26 +68,6 @@ This script deploys the backend code to the EC2 instance.
 
 ```bash
 ./deploy.sh
-```
-
-### `set-env.sh`
-
-This script sets environment variables for the backend service.
-
-**Usage:**
-
-```bash
-./set-env.sh
-```
-
-### `update-mock-data.sh`
-
-This script updates the mock data in the tokenService.ts file.
-
-**Usage:**
-
-```bash
-./update-mock-data.sh
 ```
 
 ## Frontend Deployment
@@ -127,8 +138,6 @@ The backend is configured to allow requests from all origins. If you need to res
 ## Files
 
 - `backend.pem`: Private key file for SSH access to the EC2 instance
-- `deploy.ps1`: PowerShell script for deploying from Windows
-- `deploy.sh`: Bash script for deploying from Linux/Mac
 - `.gitignore`: Prevents sensitive files like private keys from being committed to the repository
 
 ## Deployed Backend

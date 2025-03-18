@@ -4,27 +4,11 @@
 *.pem
 deploy-tools/backend.pem
 
-# Temporary fix scripts
-deploy-tools/fix-env.js
-deploy-tools/fix-abi.sh
-deploy-tools/update-mock-data.sh
-deploy-tools/update-cors.sh
-deploy-tools/set-env.sh
-deploy-tools/setup-https.sh
-deploy-tools/setup-https-al2023.sh
-deploy-tools/fix-nginx-config.sh
-deploy-tools/get-ssl-cert.sh
-deploy-tools/open-ports.sh
-deploy-tools/setup-self-signed-ssl.sh
+# Deployment and maintenance scripts
+# (Add specific scripts here if they contain sensitive information)
 
 # Token deduplication hotfix files
-deploy-tools/mod.js
-deploy-tools/token_controller.ts
-deploy-tools/fix-script/
-deploy-tools/update-token-controller.js
-deploy-tools/fixtoken.js
-deploy-tools/update.js
-deploy-tools/tokenController.ts
+deploy-tools/hotfixes/
 
 # Environment files
 .env
