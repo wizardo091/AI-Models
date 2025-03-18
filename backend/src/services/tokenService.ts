@@ -255,10 +255,7 @@ class TokenService {
       // First try to get the model directly
       try {
         const response = await axiosInstance.get(
-          `https://huggingface.co/models-json?id=${modelId}`,
-          {
-            timeout: 5000, // 5 second timeout
-          }
+          `https://huggingface.co/models-json?id=${modelId}`
         );
         const data = response.data.models[0];
 
@@ -308,7 +305,6 @@ class TokenService {
           params: {
             chain: "base",
           },
-          timeout: 5000, // 5 second timeout
         }
       );
       const holderCount = response.data?.totalHolders ?? "0"; // Ensures string type return
