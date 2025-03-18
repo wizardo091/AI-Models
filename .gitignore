@@ -17,6 +17,15 @@ deploy-tools/get-ssl-cert.sh
 deploy-tools/open-ports.sh
 deploy-tools/setup-self-signed-ssl.sh
 
+# Token deduplication hotfix files
+deploy-tools/mod.js
+deploy-tools/token_controller.ts
+deploy-tools/fix-script/
+deploy-tools/update-token-controller.js
+deploy-tools/fixtoken.js
+deploy-tools/update.js
+deploy-tools/tokenController.ts
+
 # Environment files
 .env
 .env.local
