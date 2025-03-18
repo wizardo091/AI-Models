@@ -242,48 +242,72 @@ class TokenService {
     website: string // Hugging Face model link (e.g., https://huggingface.co/deepseek-ai/DeepSeek-R1)
   ) {
     try {
-      // Add timeout to the request
-      const response = await axiosInstance.get(website, {
-        timeout: 5000, // 5 second timeout
-      });
-      const data = response.data.models[0];
-
-      // Extract avatar URL from response
-      let avatarUrl = null;
-
-      // Check for author avatar
-      if (data.authorData && data.authorData.avatarUrl) {
-        avatarUrl = data.authorData.avatarUrl;
-        if (avatarUrl.startsWith("/avatars/")) {
-          avatarUrl = `https://huggingface.co${avatarUrl}`;
-        }
-        logger.info(`Found author avatar URL: ${avatarUrl}`);
-      }
-
-      // If we found an avatar, return it with the data
-      if (avatarUrl) {
+      // Extract model id from website URL
+      const modelId = website.split("huggingface.co/")[1];
+      if (!modelId) {
+        logger.warn(`Invalid website URL: ${website}`);
         return {
-          ...data,
-          avatarUrl,
+          avatarUrl:
+            "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
         };
       }
+
+      // First try to get the model directly
+      try {
+        const response = await axiosInstance.get(
+          `https://huggingface.co/models-json?id=${modelId}`,
+          {
+            timeout: 5000, // 5 second timeout
+          }
+        );
+        const data = response.data.models[0];
+
+        // Extract avatar URL from response
+        let avatarUrl = null;
+
+        // Check for author avatar
+        if (data.authorData && data.authorData.avatarUrl) {
+          avatarUrl = data.authorData.avatarUrl;
+          if (avatarUrl.startsWith("/avatars/")) {
+            avatarUrl = `https://huggingface.co${avatarUrl}`;
+          }
+          logger.info(`Found author avatar URL: ${avatarUrl}`);
+        }
+
+        // If we found an avatar, return it with the data
+        if (avatarUrl) {
+          return {
+            ...data,
+            avatarUrl,
+          };
+        }
+      } catch (error: any) {
+        logger.warn(
+          `Error fetching model data from ${modelId}: ${error.message}`
+        );
+      }
     } catch (error: any) {
-      logger.error(`Error fetching model data from ${website}:`, error);
-      // Return default data on error
+      logger.error("Error in fetchModelData:", error);
+      // Return default avatar if API call fails
       return {
-        description: "Model information unavailable",
-        downloads: 0,
-        likes: 0,
+        avatarUrl:
+          "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
       };
     }
   }
 
   private async getHolderCount(tokenAddress: string): Promise<string> {
     try {
-      // Add timeout to the request
       const response = await axiosInstance.get(
-        `https://api.basescan.org/api?module=token&action=tokenholderlist&contractaddress=${tokenAddress}&apikey=${process.env.NEXT_PUBLIC_BASESCAN_API_KEY}`,
+        `https://deep-index.moralis.io/api/v2.2/erc20/${tokenAddress}/holders`,
         {
+          headers: {
+            accept: "application/json",
+            "X-API-Key": process.env.MORALIS_API_KEY,
+          },
+          params: {
+            chain: "base",
+          },
           timeout: 5000, // 5 second timeout
         }
       );
@@ -294,6 +318,8 @@ class TokenService {
       return holderCount;
     } catch (error) {
       logger.error(`Error fetching holder count for ${tokenAddress}:`, error);
+
+      // Fallback mechanism to generate a realistic holder count
       return this.generateRealisticHolderCount(tokenAddress);
     }
   }
