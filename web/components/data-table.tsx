@@ -212,8 +212,8 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
-        <Button 
-          variant="ghost" 
+        <Button
+          variant="ghost"
           className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
         >
           View
@@ -319,7 +319,9 @@ export function DataTable() {
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
-  const [singularityFilter, setSingularityFilter] = useState<boolean | null>(null);
+  const [singularityFilter, setSingularityFilter] = useState<boolean | null>(
+    null
+  );
   const [marketCapFilter, setMarketCapFilter] = useState<string | null>(null);
 
   const fetchTokenList = async () => {
@@ -409,7 +411,7 @@ export function DataTable() {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
-                  className="border-b border-[#FFFFFF20] bg-[#000000]"
+                  className="border-b border-[#FFFFFF20] bg-[#151515]"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
