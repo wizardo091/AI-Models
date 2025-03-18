@@ -1,8 +1,9 @@
-import express from 'express';
-import { getAllTokens } from '../controllers/tokenController';
+import express from "express";
+import { getAllTokens, getTokenHolders } from "../controllers/tokenController";
 
 const router = express.Router();
 
-router.get('/', getAllTokens);
+router.get("/", getAllTokens);
+router.get("/holders/:tokenAddress", getTokenHolders);
 
-export default router; 
+export default router;
