@@ -6,6 +6,8 @@ import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
 import Link from "next/link";
 import { ENVS } from "@/configuration";
+import router from "next/router";
+import { useRouter } from "next/navigation";
 
 type Item = {
   Token: string;
@@ -29,6 +31,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
   const [visibleItems, setVisibleItems] = useState(10);
+  const router = useRouter();
   const filteredTokens = tokenList.filter((token) =>
     token.Token.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -51,7 +54,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
       }
 
       const tokens = await response.json();
-      console.log("Tokens received:", tokens.length);
+      console.log("Tokens received:", tokens);
       setTokenList(tokens);
     } catch (error) {
       console.error("Error fetching tokens:", error);
@@ -88,7 +91,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const ProjectCard = ({ Token, MarketCap, hrChg24, imgurl }: Item) => (
-    <div className="flex justify-between h-[94px] w-full items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+    <div className=" cursor-pointer flex justify-between h-[94px] w-full items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <img
           src={imgurl}
@@ -214,7 +217,26 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[40vh] max-h-[100vh] p-2 md:p-6 justify-center overflow-y-auto">
             {filteredTokens.slice(0, visibleItems).map((token, i) => (
-              <ProjectCard key={i} {...token} />
+              <div
+                key={i}
+                className="cursor-pointer"
+                onClick={() => {
+                  const website = token.website;
+                  const match = website.match(
+                    /huggingface\.co\/([^/]+)\/([^/]+)/
+                  );
+                  if (match) {
+                    const creator = match[1];
+                    // Use the model name from the URL if available
+                    const urlModel = match[2];
+                    if (urlModel) {
+                      router.push(`/${creator}/${urlModel}`);
+                    }
+                  }
+                }}
+              >
+                <ProjectCard key={i} {...token} />
+              </div>
             ))}
           </div>
           {visibleItems < filteredTokens.length && (
