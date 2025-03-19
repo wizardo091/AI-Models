@@ -33,6 +33,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [visibleItems, setVisibleItems] = useState(10);
   const router = useRouter();
+  const [activeFilter, setActiveFilter] = useState<string>("Oldest");
   const filteredTokens = tokenList.filter((token) =>
     token.Token.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -145,7 +146,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
       </div>
     </div>
   );
-  const [activeFilter, setActiveFilter] = useState<string>("Oldest");
+
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 p-3 z-50 ">
       <div
