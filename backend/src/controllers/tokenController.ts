@@ -5,22 +5,22 @@ import axios from "axios";
 export const getAllTokens = async (req: Request, res: Response) => {
   try {
     const tokens = await tokenService.getAllTokens();
-    
+
     // Deduplicate tokens based on contractAddress
     const seen = new Map();
     const uniqueTokens = [];
-    
+
     for (const token of tokens) {
       if (token.contractAddress && !seen.has(token.contractAddress)) {
         seen.set(token.contractAddress, true);
         uniqueTokens.push(token);
       }
     }
-    
-    res.json(uniqueTokens);
+
+    return res.json(uniqueTokens);
   } catch (error) {
     console.error("Error fetching tokens:", error);
-    res.status(500).json({ error: "Failed to fetch tokens" });
+    return res.status(500).json({ error: "Failed to fetch tokens" });
   }
 };
 
