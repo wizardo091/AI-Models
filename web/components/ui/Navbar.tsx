@@ -89,7 +89,44 @@ export default function Navbar() {
                 name="Create New Model"
                 onClick={() => setIsOpenNewModel(true)}
               />
-              <CustomButton />
+              <NavigationMenu className="flex ">
+                <NavigationMenuList>
+                  <NavigationMenuItem>
+                    <NavigationMenuTrigger>
+                      <div
+                        className={hoveredNav === "dropdown" ? `` : ``}
+                        onMouseEnter={() => handleMouseEnter("dropdown")}
+                        onMouseLeave={handleMouseLeave}
+                      >
+                        <CustomButton />
+                      </div>
+                    </NavigationMenuTrigger>
+                    <NavigationMenuContent>
+                      <ul
+                        className="grid gap-3 p-4  bg-[#000] border-opacity-20 border border-[#FFF]"
+                        onMouseEnter={() => handleMouseEnter("dropdown")}
+                        onMouseLeave={handleMouseLeave}
+                      >
+                        <li className="row-span-3 ">
+                          <NavigationMenuLink asChild>
+                            <PrimaryButton
+                              className="flex "
+                              width="w-full"
+                              name="Portfolio"
+                              onClick={() => navigate.push("/portfolio")}
+                            />
+                          </NavigationMenuLink>
+                        </li>
+                        <li className="row-span-3 ">
+                          <NavigationMenuLink asChild>
+                            <CustomButton />
+                          </NavigationMenuLink>
+                        </li>
+                      </ul>
+                    </NavigationMenuContent>
+                  </NavigationMenuItem>
+                </NavigationMenuList>
+              </NavigationMenu>
             </div>
             <NavigationMenu className="flex md:hidden lg:hidden">
               <NavigationMenuList>
@@ -121,6 +158,16 @@ export default function Navbar() {
                             className="w-fit"
                             name="Create New Model"
                             onClick={() => setIsOpenNewModel(true)}
+                          />
+                        </NavigationMenuLink>
+                      </li>
+                      <li className="row-span-3 ">
+                        <NavigationMenuLink asChild>
+                          <PrimaryButton
+                            className="flex "
+                            width="w-full"
+                            name="Portfolio"
+                            onClick={() => navigate.push("/portfolio")}
                           />
                         </NavigationMenuLink>
                       </li>

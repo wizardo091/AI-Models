@@ -6,6 +6,8 @@ import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
 import Link from "next/link";
 import { ENVS } from "@/configuration";
+import router from "next/router";
+import { useRouter } from "next/navigation";
 
 type Item = {
   Token: string;
@@ -27,8 +29,11 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const popupRef = useRef<HTMLDivElement>(null);
   const [tokenList, setTokenList] = useState<Item[]>([]);
+  const [tokenList2, setTokenList2] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
   const [visibleItems, setVisibleItems] = useState(10);
+  const router = useRouter();
+  const [activeFilter, setActiveFilter] = useState<string>("Oldest");
   const filteredTokens = tokenList.filter((token) =>
     token.Token.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -51,8 +56,9 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
       }
 
       const tokens = await response.json();
-      console.log("Tokens received:", tokens.length);
+      console.log("Tokens received:", tokens);
       setTokenList(tokens);
+      setTokenList2(tokens);
     } catch (error) {
       console.error("Error fetching tokens:", error);
     } finally {
@@ -88,7 +94,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const ProjectCard = ({ Token, MarketCap, hrChg24, imgurl }: Item) => (
-    <div className="flex justify-between h-[94px] w-full items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
+    <div className=" cursor-pointer flex justify-between h-[94px] w-full items-center gap-5 rounded-[8px] px-4 backdrop-blur-[12px] bg-[#151515] border-opacity-20 border border-[#FFF]">
       <div className="flex items-center gap-2 flex-1 min-w-0">
         <img
           src={imgurl}
@@ -182,10 +188,40 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
         <div className="flex flex-col">
           <div className="p-3 flex justify-between items-center flex-row bg-[#151515] overflow-y-auto md:px-6">
             <div className="flex flex-row gap-2">
-              <PrimaryButton name="Incubated" />
-              {["Incubation", "Trending", "Oldest", "Newest"].map((name) => (
-                <SecondaryButton key={name} name={name} />
-              ))}
+              {activeFilter === "Oldest" ? (
+                <PrimaryButton
+                  name="Oldest"
+                  onClick={() => {
+                    setActiveFilter("Oldest");
+                    setTokenList([...tokenList2]); // Keep original order
+                  }}
+                />
+              ) : (
+                <SecondaryButton
+                  name="Oldest"
+                  onClick={() => {
+                    setActiveFilter("Oldest");
+                    setTokenList([...tokenList2]); // Keep original order
+                  }}
+                />
+              )}
+              {activeFilter === "Newest" ? (
+                <PrimaryButton
+                  name="Newest"
+                  onClick={() => {
+                    setActiveFilter("Newest");
+                    // setTokenList([...tokenList].reverse()); // Reverse the list
+                  }}
+                />
+              ) : (
+                <SecondaryButton
+                  name="Newest"
+                  onClick={() => {
+                    setActiveFilter("Newest");
+                    setTokenList([...tokenList].reverse()); // Reverse the list
+                  }}
+                />
+              )}
             </div>
             <div className="flex flex-row gap-2">
               GET BOOSTED
@@ -193,7 +229,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <div className="bg-custom-gradient p-[1.5px] px-0">
+          {/* <div className="bg-custom-gradient p-[1.5px] px-0">
             <div className="backdrop-blur-[42%] bg-cover pt-[1px] p-[1px] bg-[#151515]">
               <div className="flex flex-row gap-2">
                 <div className="px-[30px] py-[15px] flex flex-row gap-2">
@@ -210,11 +246,30 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
                 </div>
               </div>
             </div>
-          </div>
+          </div> */}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[40vh] max-h-[100vh] p-2 md:p-6 justify-center overflow-y-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[20vh] max-h-[100vh] p-2 md:p-6 justify-center overflow-y-auto">
             {filteredTokens.slice(0, visibleItems).map((token, i) => (
-              <ProjectCard key={i} {...token} />
+              <div
+                key={i}
+                className="cursor-pointer"
+                onClick={() => {
+                  const website = token.website;
+                  const match = website.match(
+                    /huggingface\.co\/([^/]+)\/([^/]+)/
+                  );
+                  if (match) {
+                    const creator = match[1];
+                    // Use the model name from the URL if available
+                    const urlModel = match[2];
+                    if (urlModel) {
+                      router.push(`/${creator}/${urlModel}`);
+                    }
+                  }
+                }}
+              >
+                <ProjectCard key={i} {...token} />
+              </div>
             ))}
           </div>
           {visibleItems < filteredTokens.length && (
