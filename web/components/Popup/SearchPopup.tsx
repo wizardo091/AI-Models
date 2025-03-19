@@ -196,7 +196,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div>
 
-          <div className="bg-custom-gradient p-[1.5px] px-0">
+          {/* <div className="bg-custom-gradient p-[1.5px] px-0">
             <div className="backdrop-blur-[42%] bg-cover pt-[1px] p-[1px] bg-[#151515]">
               <div className="flex flex-row gap-2">
                 <div className="px-[30px] py-[15px] flex flex-row gap-2">
@@ -213,7 +213,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
                 </div>
               </div>
             </div>
-          </div>
+          </div> */}
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[40vh] max-h-[100vh] p-2 md:p-6 justify-center overflow-y-auto">
             {filteredTokens.slice(0, visibleItems).map((token, i) => (
