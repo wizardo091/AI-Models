@@ -29,6 +29,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const popupRef = useRef<HTMLDivElement>(null);
   const [tokenList, setTokenList] = useState<Item[]>([]);
+  const [tokenList2, setTokenList2] = useState<Item[]>([]);
   const [loading, setLoading] = useState(false);
   const [visibleItems, setVisibleItems] = useState(10);
   const router = useRouter();
@@ -56,6 +57,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
       const tokens = await response.json();
       console.log("Tokens received:", tokens);
       setTokenList(tokens);
+      setTokenList2(tokens);
     } catch (error) {
       console.error("Error fetching tokens:", error);
     } finally {
@@ -143,7 +145,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
       </div>
     </div>
   );
-
+  const [activeFilter, setActiveFilter] = useState<string>("Oldest");
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 p-3 z-50 ">
       <div
@@ -185,10 +187,40 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
         <div className="flex flex-col">
           <div className="p-3 flex justify-between items-center flex-row bg-[#151515] overflow-y-auto md:px-6">
             <div className="flex flex-row gap-2">
-              <PrimaryButton name="Incubated" />
-              {["Incubation", "Trending", "Oldest", "Newest"].map((name) => (
-                <SecondaryButton key={name} name={name} />
-              ))}
+              {activeFilter === "Oldest" ? (
+                <PrimaryButton
+                  name="Oldest"
+                  onClick={() => {
+                    setActiveFilter("Oldest");
+                    setTokenList([...tokenList2]); // Keep original order
+                  }}
+                />
+              ) : (
+                <SecondaryButton
+                  name="Oldest"
+                  onClick={() => {
+                    setActiveFilter("Oldest");
+                    setTokenList([...tokenList2]); // Keep original order
+                  }}
+                />
+              )}
+              {activeFilter === "Newest" ? (
+                <PrimaryButton
+                  name="Newest"
+                  onClick={() => {
+                    setActiveFilter("Newest");
+                    // setTokenList([...tokenList].reverse()); // Reverse the list
+                  }}
+                />
+              ) : (
+                <SecondaryButton
+                  name="Newest"
+                  onClick={() => {
+                    setActiveFilter("Newest");
+                    setTokenList([...tokenList].reverse()); // Reverse the list
+                  }}
+                />
+              )}
             </div>
             <div className="flex flex-row gap-2">
               GET BOOSTED
@@ -215,7 +247,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
             </div>
           </div> */}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[40vh] max-h-[100vh] p-2 md:p-6 justify-center overflow-y-auto">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-3 min-h-[20vh] max-h-[100vh] p-2 md:p-6 justify-center overflow-y-auto">
             {filteredTokens.slice(0, visibleItems).map((token, i) => (
               <div
                 key={i}
