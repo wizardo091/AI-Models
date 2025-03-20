@@ -925,7 +925,7 @@ const DeveloperBox = ({ modelData }: any) => (
     </span>
     <div className="flex flex-col border bg-[#151515] border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
       <Link
-        href={`/user/${modelData.author}`}
+        href={`/user/${modelData.id}`}
         className="flex flex-row items-center justify-start gap-2"
       >
         <img
