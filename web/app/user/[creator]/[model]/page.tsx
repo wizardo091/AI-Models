@@ -289,7 +289,7 @@ export default function Home({
                     {tokenInfo?.data && tokenInfo.data[4]["name"]}
                   </div>
                   <span className="text-[#FFFFFF50] text-[24px] md:text-[32px] font-bold">
-                    ${tokenInfo?.data && tokenInfo.data[4]["ticker"]}
+                    ${ticker || "No data available"}
                   </span>
                   <div className="flex flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
                     <div className="flex flex-row gap-2 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
