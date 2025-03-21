@@ -1,9 +1,20 @@
 {
   "buildCommand": "next build",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD ./",
   "framework": "nextjs",
   "outputDirectory": ".next",
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, must-revalidate" }
+      ]
+    }
+  ],
   "environment": {
-    "NEXT_PUBLIC_BASESCAN_API_KEY": "@basescan_api_key"
+    "NEXT_PUBLIC_PROJECT_ID": "edf35e22421d4824a9b4a6459f24bf49",
+    "NEXT_PUBLIC_API_URL": "http://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3001",
+    "NEXT_PUBLIC_BASE_RPC_URL": "https://mainnet.base.org",
+    "NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID": "edf35e22421d4824a9b4a6459f24bf49",
+    "NEXT_PUBLIC_BONDING_CONTRACT_ADDRESS": "0x98A27F70e867d77ad8647528Cb6dD3e17C465441"
   }
 }
