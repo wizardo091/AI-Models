@@ -129,7 +129,59 @@ The backend requires the following environment variables:
 - `RPC_URL`: Blockchain RPC URL
 - `BONDING_CONTRACT_ADDRESS`: Address of the bonding contract
 - `TOKEN_ADDRESS`: Address of the token contract
-- `MORALIS_API_KEY`: API key for Moralis
+- `BASESCAN_API_KEY`: API key for BaseScan token holder data
+
+## API Key Security
+
+**IMPORTANT:** The `BASESCAN_API_KEY` is a premium API key and should never be hardcoded in source files or committed to the repository.
+
+### Setting Up API Keys for Development
+
+1. Create a `.env` file in the `web` directory (use `.env.example` as a template)
+2. Create a `.env` file in the `backend` directory (use `.env.example` as a template)
+3. Add your BaseScan API key to both files:
+
+   ```
+   # In web/.env
+   NEXT_PUBLIC_BASESCAN_API_KEY=your_api_key_here
+
+   # In backend/.env
+   BASESCAN_API_KEY=your_api_key_here
+   ```
+
+4. Ensure `.env` files are in your `.gitignore` to prevent them from being committed
+
+### Setting Up API Keys for Deployment
+
+When deploying, set the API key as an environment variable before running the deployment scripts:
+
+#### Linux/Mac:
+
+```bash
+export BASESCAN_API_KEY=your_api_key_here
+./setup/setup-backend.sh
+```
+
+#### Windows:
+
+```powershell
+$env:BASESCAN_API_KEY = "your_api_key_here"
+./deploy.ps1
+```
+
+#### Vercel (Frontend):
+
+For Vercel deployments, you need to set up the environment variables in the Vercel dashboard:
+
+1. Go to your project in the Vercel dashboard
+2. Navigate to Settings > Environment Variables
+3. Add a new environment variable:
+   - Name: `NEXT_PUBLIC_BASESCAN_API_KEY`
+   - Value: Your BaseScan API key
+4. Save the changes
+5. Redeploy your application to apply the new environment variables
+
+The deployment scripts will check for this environment variable and inject it into the appropriate configuration files on the server.
 
 ## CORS Configuration
 

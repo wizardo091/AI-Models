@@ -9,8 +9,7 @@ module.exports = {
       BONDING_CONTRACT_ADDRESS: "YOUR_BONDING_CONTRACT_ADDRESS",
       TOKEN_ADDRESS: "YOUR_TOKEN_ADDRESS",
       BASE_SEPOLIA_RPC_URL: "https://sepolia.base.org",
-      MORALIS_API_URL: "https://deep-index.moralis.io/api/v2",
-      MORALIS_API_KEY: "YOUR_MORALIS_API_KEY"
+      BASESCAN_API_KEY: "YOUR_BASESCAN_API_KEY"
     }
   }]
 } 

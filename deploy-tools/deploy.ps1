@@ -7,6 +7,13 @@ $WEB_ABI_DIR = "..\web\abi"
 $REMOTE_DIR = "/home/ec2-user/paca-models-backend"
 $TEMP_DEPLOY_DIR = "temp-deploy"
 
+# Check if BASESCAN_API_KEY is set
+if (-not $env:BASESCAN_API_KEY) {
+  Write-Host "Error: BASESCAN_API_KEY environment variable is not set" -ForegroundColor Red
+  Write-Host "Please set it before running this script: `$env:BASESCAN_API_KEY = 'your_api_key'" -ForegroundColor Red
+  exit 1
+}
+
 # Create a temporary deployment directory
 Write-Host "Creating deployment package..."
 New-Item -Path $TEMP_DEPLOY_DIR -ItemType Directory -Force | Out-Null
@@ -66,6 +73,11 @@ ssh -i $KEY_FILE "$EC2_USER@$EC2_HOST" "mkdir -p $REMOTE_DIR"
 # Transfer the files to the EC2 instance
 Write-Host "Transferring files to EC2 instance..."
 scp -i $KEY_FILE -r "$TEMP_DEPLOY_DIR\*" "$EC2_USER@$EC2_HOST`:$REMOTE_DIR/"
+
+# Update environment variables in the .env file
+Write-Host "Updating environment variables..."
+$sshEnvCommand = "echo 'BASESCAN_API_KEY=$($env:BASESCAN_API_KEY)' >> $REMOTE_DIR/.env"
+ssh -i $KEY_FILE "$EC2_USER@$EC2_HOST" $sshEnvCommand
 
 # Install dependencies and build the backend on the EC2 instance
 Write-Host "Setting up the backend on the EC2 instance..."

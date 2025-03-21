@@ -33,7 +33,6 @@ import mongoose from 'mongoose';
 import logger from './config/logger';
 import helmet from "helmet";
 
-// import Moralis from "moralis";
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
 // import lifiService from "./services/lifiswap.service";

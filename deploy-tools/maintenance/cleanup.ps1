@@ -16,7 +16,7 @@ Remove-Item -Path "temp.env" -Force -ErrorAction SilentlyContinue
 # Keep ecosystem.config.js but remove sensitive values
 Write-Host "Sanitizing ecosystem.config.js..."
 $content = Get-Content -Path "ecosystem.config.js" -Raw
-$content = $content -replace 'MORALIS_API_KEY: ".*"', 'MORALIS_API_KEY: "YOUR_MORALIS_API_KEY"'
+$content = $content -replace 'BASESCAN_API_KEY: ".*"', 'BASESCAN_API_KEY: "YOUR_BASESCAN_API_KEY"'
 $content = $content -replace 'BONDING_CONTRACT_ADDRESS: ".*"', 'BONDING_CONTRACT_ADDRESS: "YOUR_BONDING_CONTRACT_ADDRESS"'
 $content = $content -replace 'TOKEN_ADDRESS: ".*"', 'TOKEN_ADDRESS: "YOUR_TOKEN_ADDRESS"'
 Set-Content -Path "ecosystem.config.js" -Value $content

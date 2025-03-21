@@ -1,0 +1,9 @@
+{
+  "buildCommand": "next build",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD ./",
+  "framework": "nextjs",
+  "outputDirectory": ".next",
+  "environment": {
+    "NEXT_PUBLIC_BASESCAN_API_KEY": "@basescan_api_key"
+  }
+}

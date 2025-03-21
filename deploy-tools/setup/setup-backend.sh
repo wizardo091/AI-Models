@@ -15,6 +15,13 @@ if [ "$1" == "--with-ssl" ]; then
   SETUP_SSL=true
 fi
 
+# Check if BASESCAN_API_KEY is set
+if [ -z "$BASESCAN_API_KEY" ]; then
+  echo "Error: BASESCAN_API_KEY environment variable is not set"
+  echo "Please set it before running this script: export BASESCAN_API_KEY=your_api_key"
+  exit 1
+fi
+
 # Deploy the backend
 echo "Deploying the backend..."
 cd "$(dirname "$0")"
@@ -22,7 +29,7 @@ cd "$(dirname "$0")"
 
 # SSH into the EC2 instance and set up the environment
 echo "Setting up the environment on the EC2 instance..."
-ssh -i backend.pem ec2-user@ec2-51-20-108-61.eu-north-1.compute.amazonaws.com << 'EOF'
+ssh -i backend.pem ec2-user@ec2-51-20-108-61.eu-north-1.compute.amazonaws.com << EOF
 # Fix ABI paths
 cd /home/ec2-user/paca-models-backend
 sed -i 's|../../../web/abi/Bonding.json|../../abi/Bonding.json|g' dist/src/services/tokenService.js
@@ -32,8 +39,8 @@ sed -i 's|../../../web/abi/FERC20.json|../../abi/FERC20.json|g' dist/src/service
 sed -i 's/private useMockData: boolean = true;/private useMockData: boolean = false;/g' src/services/tokenService.ts
 npm run build
 
-# Create ecosystem.config.js
-cat > ecosystem.config.js << 'EOFPM2'
+# Create ecosystem.config.js with the API key from environment variable
+cat > ecosystem.config.js << EOFPM2
 module.exports = {
   apps: [{
     name: "paca-backend",
@@ -45,8 +52,7 @@ module.exports = {
       BONDING_CONTRACT_ADDRESS: "0x98A27F70e867d77ad8647528Cb6dD3e17C465441",
       TOKEN_ADDRESS: "0x4CE83Bdf77578f43988bFd81953072AFd59e32e6",
       BASE_SEPOLIA_RPC_URL: "https://sepolia.base.org",
-      MORALIS_API_URL: "https://deep-index.moralis.io/api/v2",
-      MORALIS_API_KEY: "YOUR_MORALIS_API_KEY"
+      BASESCAN_API_KEY: "${BASESCAN_API_KEY}"
     }
   }]
 }

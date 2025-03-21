@@ -7,6 +7,11 @@ import Bonding from '@/abi/Bonding.json';
 const BASESCAN_API_KEY = process.env.NEXT_PUBLIC_BASESCAN_API_KEY;
 const BASESCAN_API_URL = 'https://api.basescan.org/api';
 
+// Check if API key is available
+if (!BASESCAN_API_KEY) {
+  console.warn("BaseScan API key is not configured. Token holder data may be unavailable.");
+}
+
 // Initialize Viem client
 const client = createPublicClient({
   chain: base,
@@ -121,25 +126,37 @@ export async function GET(request: Request) {
       });
 
       // Get holder count from BaseScan
-      console.log('Fetching holder count from BaseScan...');
+      console.log('Fetching holder count from Etherscan V2 API...');
       let holderCount = 0;
-      try {
-        const holderCountResponse = await fetch(
-          `${BASESCAN_API_URL}?module=token&action=tokenholderlist&contractaddress=${tokenAddress}&apikey=${BASESCAN_API_KEY}`
-        );
-        
-        if (holderCountResponse.ok) {
-          const holderCountData = await holderCountResponse.json();
-          console.log('BaseScan holder count response:', holderCountData);
-          if (holderCountData.status === '1' && holderCountData.result) {
-            holderCount = holderCountData.result.length;
+      if (BASESCAN_API_KEY) {
+        try {
+          const etherscanV2Url = 'https://api.etherscan.io/v2/api';
+          const url = new URL(etherscanV2Url);
+          url.searchParams.set('chainid', '8453'); // Base Mainnet
+          url.searchParams.set('module', 'token');
+          url.searchParams.set('action', 'tokenholderlist');
+          url.searchParams.set('contractaddress', tokenAddress);
+          url.searchParams.set('apikey', BASESCAN_API_KEY);
+          url.searchParams.set('page', '1');
+          url.searchParams.set('offset', '100'); // Fetch up to 100 holders
+          
+          const holderCountResponse = await fetch(url.toString());
+          
+          if (holderCountResponse.ok) {
+            const holderCountData = await holderCountResponse.json();
+            console.log('Etherscan V2 API holder count response:', holderCountData);
+            if (holderCountData.status === '1' && holderCountData.result) {
+              holderCount = holderCountData.result.length;
+            }
+          } else {
+            console.warn('Etherscan V2 API returned non-OK response:', holderCountResponse.status);
           }
-        } else {
-          console.warn('BaseScan API returned non-OK response:', holderCountResponse.status);
+        } catch (holderError) {
+          console.warn('Error fetching holder count:', holderError);
+          // Continue without holder count
         }
-      } catch (holderError) {
-        console.warn('Error fetching holder count:', holderError);
-        // Continue without holder count
+      } else {
+        console.warn('BaseScan API key not available, skipping holder count fetch');
       }
 
       // Calculate price change

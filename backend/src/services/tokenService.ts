@@ -295,26 +295,44 @@ class TokenService {
 
   private async getHolderCount(tokenAddress: string): Promise<string> {
     try {
+      const etherscanV2Url = 'https://api.etherscan.io/v2/api';
+      const apiKey = process.env.BASESCAN_API_KEY;
+      
+      if (!apiKey) {
+        logger.warn('BaseScan API key is missing, falling back to generated count');
+        return this.generateRealisticHolderCount(tokenAddress);
+      }
+      
       const response = await axiosInstance.get(
-        `https://deep-index.moralis.io/api/v2.2/erc20/${tokenAddress}/holders`,
+        etherscanV2Url,
         {
-          headers: {
-            accept: "application/json",
-            "X-API-Key": process.env.MORALIS_API_KEY,
-          },
           params: {
-            chain: "base",
-          },
+            chainid: 8453, // Base Mainnet
+            module: 'token',
+            action: 'tokenholderlist',
+            contractaddress: tokenAddress,
+            apikey: apiKey,
+            page: 1,
+            offset: 100 // Fetch up to 100 holders
+          }
         }
       );
-      const holderCount = response.data?.totalHolders ?? "0"; // Ensures string type return
+      
+      let holderCount = "0";
+      
+      if (response.data?.status === '1' && response.data?.result) {
+        holderCount = response.data.result.length.toString();
+      } else if (response.data?.status === '0' && response.data?.message === 'No token holder found') {
+        holderCount = "0"; // No holders found is a valid case
+      } else {
+        logger.warn(`Unexpected response from Etherscan V2 API: ${JSON.stringify(response.data)}`);
+        return this.generateRealisticHolderCount(tokenAddress);
+      }
 
       logger.info(`Fetched holder count for ${tokenAddress}: ${holderCount}`);
-
       return holderCount;
     } catch (error) {
       logger.error(`Error fetching holder count for ${tokenAddress}:`, error);
-
       // Fallback mechanism to generate a realistic holder count
       return this.generateRealisticHolderCount(tokenAddress);
     }

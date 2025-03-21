@@ -10,8 +10,7 @@ export const ENVS = {
   PROJECT_ID:
     process.env.NEXT_PUBLIC_PROJECT_ID || "edf35e22421d4824a9b4a6459f24bf49",
   BASESCAN_API_KEY:
-    process.env.NEXT_PUBLIC_BASESCAN_API_KEY ||
-    "E7EDQ7JJJZ29QF8TTNZWUSRRUF6YMFWAPE",
+    process.env.NEXT_PUBLIC_BASESCAN_API_KEY,
 
   // Network Configuration
   BASE_RPC_URL:
