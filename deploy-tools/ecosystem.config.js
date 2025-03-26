@@ -9,7 +9,10 @@ module.exports = {
       BONDING_CONTRACT_ADDRESS: "YOUR_BONDING_CONTRACT_ADDRESS",
       TOKEN_ADDRESS: "YOUR_TOKEN_ADDRESS",
       BASE_SEPOLIA_RPC_URL: "https://sepolia.base.org",
-      BASESCAN_API_KEY: "YOUR_BASESCAN_API_KEY"
+      BASESCAN_API_KEY: "Z9UFP7FYVKJY5IRDW5KFXJ58X2TQGTHEHA",
+      USE_HTTPS: "true",
+      SSL_CERT_PATH: "/home/ec2-user/paca-models-backend/ssl/server.crt",
+      SSL_KEY_PATH: "/home/ec2-user/paca-models-backend/ssl/server.key"
     }
   }]
 } 
