@@ -139,34 +139,7 @@ sudo chmod 600 /etc/nginx/ssl/server.key
 
 # Configure Nginx
 sudo rm -f /etc/nginx/conf.d/*.conf
-sudo tee /etc/nginx/conf.d/paca-backend.conf << 'EOF'
-server {
-    listen 80;
-    server_name ec2-51-20-108-61.eu-north-1.compute.amazonaws.com;
-    return 301 https://$server_name$request_uri;
-}
-
-server {
-    listen 443 ssl;
-    server_name ec2-51-20-108-61.eu-north-1.compute.amazonaws.com;
-
-    ssl_certificate /etc/nginx/ssl/server.crt;
-    ssl_certificate_key /etc/nginx/ssl/server.key;
-    ssl_protocols TLSv1.2 TLSv1.3;
-    ssl_ciphers HIGH:!aNULL:!MD5;
-
-    location / {
-        proxy_pass http://localhost:3001;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-    }
-}
-EOF
+sudo cp $REMOTE_DIR/nginx.conf /etc/nginx/conf.d/paca-backend.conf
 
 # Test and reload Nginx
 sudo nginx -t && sudo systemctl reload nginx

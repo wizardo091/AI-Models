@@ -19,7 +19,8 @@ declare global {
 }
 
 // Load environment variables from the correct path
-config({ path: join(__dirname, '../.env') });
+const envPath = path.resolve(__dirname, '../.env');
+config({ path: envPath });
 
 // Load environment variables
 config();
@@ -29,7 +30,7 @@ console.log('Environment variables:');
 console.log('MONGO_URI:', process.env.MONGO_URI);
 console.log('NODE_ENV:', process.env.NODE_ENV);
 console.log('__dirname:', __dirname);
-console.log('Resolved .env path:', join(__dirname, '../.env'));
+console.log('Resolved .env path:', envPath);
 console.log('RPC_URL:', process.env.RPC_URL);
 console.log('BASE_MAINNET_RPC_URL:', process.env.BASE_MAINNET_RPC_URL);
 console.log('BASESCAN_API_KEY:', process.env.BASESCAN_API_KEY);
