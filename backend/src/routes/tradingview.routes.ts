@@ -1,7 +1,7 @@
-import { Router } from 'express';
-import tradingViewController from '../controllers/tradingview.controller';
-import { rateLimiter } from '../middleware/rateLimiter';
-import { validateRequest } from '../middleware/validateRequest';
+import { Router } from "express";
+import tradingViewController from "../controllers/tradingview.controller";
+import { rateLimiter } from "../middleware/rateLimiter";
+import { validateRequest } from "../middleware/validateRequest";
 
 const router = Router();
 
@@ -9,18 +9,30 @@ const router = Router();
 router.use(rateLimiter);
 
 // UDF API endpoints
-router.get('/config', tradingViewController.getConfig);
+router.get("/config", tradingViewController.getConfig);
 
-router.get('/symbols', validateRequest({
-  query: ['symbol']
-}), tradingViewController.getSymbolInfo);
+router.get(
+  "/symbols",
+  validateRequest({
+    query: ["symbol"],
+  }),
+  tradingViewController.getSymbolInfo
+);
 
-router.get('/history', validateRequest({
-  query: ['from', 'to', 'resolution']
-}), tradingViewController.getHistory);
+router.get(
+  "/history",
+  validateRequest({
+    query: ["from", "to", "resolution"],
+  }),
+  tradingViewController.getHistory
+);
 
-router.get('/search', validateRequest({
-  query: ['query']
-}), tradingViewController.search);
+router.get(
+  "/search",
+  validateRequest({
+    query: ["query"],
+  }),
+  tradingViewController.search
+);
 
-export default router; 
+export default router;
