@@ -509,11 +509,13 @@ export default function CreatorModelPage({
 
             {/* Chart Section */}
             <div className="flex flex-row w-full mt-4">
-              <TradingViewChart
-                tokenAddress={tokenAddress as string}
-                tokenSymbol={ticker as string}
-                tokenName={tokenName as string}
-              />
+              {tokenAddress && ticker && tokenName && (
+                <TradingViewChart
+                  tokenAddress={tokenAddress}
+                  tokenSymbol={ticker}
+                  tokenName={tokenName}
+                />
+              )}
             </div>
 
             {/* Metrics Section */}

@@ -16,7 +16,6 @@ import {
   HistoryCallback,
 } from "@/public/static/charting_library";
 import { ENVS } from "@/configuration";
-import { symbol } from "zod";
 
 interface TradingViewChartProps {
   tokenAddress: string;
