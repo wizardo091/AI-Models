@@ -418,13 +418,16 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
+                  style={{
+                    borderColor: "rgba(255, 255, 255, 0.40)",
+                  }}
                   className="border-b border-[#FFFFFF20] bg-[#151515]"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
                       <TableHead
                         key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]"
+                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515]"
                       >
                         {header.isPlaceholder
                           ? null
@@ -438,16 +441,26 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody>
+            <TableBody className="!bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className="backdrop-blur-[12px] bg-[#FFFFFF04] border border-[#FFFFFF20]"
+                    style={{
+                      backgroundColor: "rgba(255, 255, 255, 0.04)",
+                      borderWidth: "0px",
+                    }}
+                    className="backdrop-blur-[12%]  border border-[#FFFFFF20]"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-4">
+                      <TableCell
+                        style={{
+                          backgroundColor: "rgba(255, 255, 255, 0.04)",
+                        }}
+                        key={cell.id}
+                        className="py-4  backdrop-blur-[12%]"
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()

@@ -719,7 +719,7 @@ export default function CreatorModelPage({
             <TokenDataBox tokenDetail={tokenDetail} holderCount={holderCount} />
 
             {/* Developer Box */}
-            <DeveloperBox modelData={modelData} />
+            <DeveloperBox modelData={modelData} tokenAddress={tokenAddress} />
           </div>
         </div>
 
@@ -928,16 +928,13 @@ const TokenMetric = ({ label, value, isPositive }: any) => (
   </div>
 );
 
-const DeveloperBox = ({ modelData }: any) => (
+const DeveloperBox = ({ modelData, tokenAddress }: any) => (
   <div className="flex flex-col w-full p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
     <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
       Developer
     </span>
     <div className="flex flex-col border bg-[#151515] border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
-      <Link
-        href={`/user/${modelData.id}`}
-        className="flex flex-row items-center justify-start gap-2"
-      >
+      <div className="flex flex-row items-center justify-start gap-2">
         <img
           src={modelData.authorData.avatarUrl}
           className="w-8 h-8 md:w-10 md:h-10 rounded-full"
@@ -951,28 +948,25 @@ const DeveloperBox = ({ modelData }: any) => (
             {modelData.authorData.fullname}
           </span>
         </div>
-      </Link>
+      </div>
 
       <div className="flex flex-row w-full items-center justify-start gap-2 mt-4">
-        <span className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
-          BSCScan
-        </span>
-        <span className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
+        <a
+          href={`https://sepolia.basescan.org/address/${tokenAddress}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
+        >
+          BaseScan
+        </a>
+        <a
+          href={`/user/${modelData.id}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
+        >
           View Profile
-        </span>
-        <div className="flex flex-row gap-2">
-          <img src="/web.svg" alt="Web" className="w-4 h-4 md:w-5 md:h-5" />
-          <img
-            src="/x-icon-white.svg"
-            alt="Twitter"
-            className="w-4 h-4 md:w-5 md:h-5"
-          />
-          <img
-            src="/huggingface.svg"
-            alt="Hugging Face"
-            className="w-4 h-4 md:w-5 md:h-5"
-          />
-        </div>
+        </a>
       </div>
     </div>
   </div>
