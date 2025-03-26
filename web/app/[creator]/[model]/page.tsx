@@ -72,9 +72,9 @@ export default function CreatorModelPage({
     const getTokenAddress = async () => {
       try {
         // For other models, continue with the existing logic
-        console.log("Finding token for model:", params.creator, params.model);
+        // console.log("Finding token for model:", params.creator, params.model);
         const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
-        console.log("Looking for website:", modelUrl);
+        // console.log("Looking for website:", modelUrl);
 
         let id = 0;
         while (true) {
@@ -97,10 +97,10 @@ export default function CreatorModelPage({
 
             // Check if this token's website matches our model URL
             const website = tokenInfo[10]; // website field from Token struct
-            console.log(`Token ${tokenAddress} website:`, website);
+            // console.log(`Token ${tokenAddress} website:`, website);
 
             if (website.toLowerCase() === modelUrl.toLowerCase()) {
-              console.log("Found matching token:", tokenAddress);
+              // console.log("Found matching token:", tokenAddress);
               setTokenAddress(tokenAddress);
               setTicker(tokenInfo[4].ticker);
               setTokenName(tokenInfo[4]._name);
@@ -130,7 +130,7 @@ export default function CreatorModelPage({
 
         // Construct the model ID
         const modelId = `${params.creator}/${params.model}`;
-        console.log("Fetching model data for:", modelId);
+        // console.log("Fetching model data for:", modelId);
 
         // Fetch model data
         const response = await fetch(
@@ -153,13 +153,13 @@ export default function CreatorModelPage({
           try {
             fetchHolders();
 
-            console.log("Fetching token data for address:", tokenAddress);
+            // console.log("Fetching token data for address:", tokenAddress);
             const tokenResponse = await fetch(
               `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
             );
             if (tokenResponse.ok) {
               const tokenData = await tokenResponse.json();
-              console.log("Received token data:", tokenData);
+              // console.log("Received token data:", tokenData);
               if (tokenData.success && tokenData.data) {
                 setTokenDetail({
                   Price: tokenData.data.price,
