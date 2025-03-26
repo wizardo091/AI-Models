@@ -3,6 +3,9 @@
   "framework": "nextjs",
   "outputDirectory": ".next",
   "installCommand": "yarn install --frozen-lockfile",
+  "env": {
+    "NEXT_PUBLIC_API_URL": "/api/proxy"
+  },
   "headers": [
     {
       "source": "/api/(.*)",

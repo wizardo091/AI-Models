@@ -11,8 +11,8 @@ export const ENVS = {
   FACTORY_CONTRACT_ADDRESS: "0x49Cbad9953767aeF8239aAd7836382eE162A6740",
 
   // API Configuration
-  // All API calls should go through the proxy to handle CORS and security
-  API_URL: process.env.NEXT_PUBLIC_API_URL || "/api/proxy",
+  // All API calls should go through the API routes
+  API_URL: process.env.NEXT_PUBLIC_API_URL || "/api",
   PROJECT_ID: process.env.NEXT_PUBLIC_PROJECT_ID || "edf35e22421d4824a9b4a6459f24bf49",
   BASESCAN_API_KEY: process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "",
 
