@@ -1274,4 +1274,6 @@ class TokenService {
   }
 }
 
-export default new TokenService();
+// Create and export a singleton instance
+const tokenService = new TokenService();
+export default tokenService;

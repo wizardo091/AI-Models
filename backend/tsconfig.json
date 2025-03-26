@@ -27,7 +27,7 @@
     /* Modules */
     "module": "commonjs",                                /* Specify what module code is generated. */
     "moduleResolution": "node",
-    "baseUrl": "./",
+    "baseUrl": ".",
     // "paths": {},                                      /* Specify a set of entries that re-map imports to additional lookup locations. */
     // "rootDirs": [],                                   /* Allow multiple folders to be treated as one when resolving modules. */
     // "typeRoots": [],                                  /* Specify multiple folders that act like './node_modules/@types'. */
@@ -106,6 +106,6 @@
     "skipLibCheck": true                                 /* Skip type checking all .d.ts files. */
   },
   "include": ["src/**/*", "src/**/*.json"],
-  "exclude": ["test/**/*", "node_modules"],
-  "rootDir": "./src"
+  "exclude": ["test/**/*", "node_modules", "dist"],
+  "rootDir": "."
 }
