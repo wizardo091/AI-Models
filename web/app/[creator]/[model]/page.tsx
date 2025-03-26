@@ -961,7 +961,6 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => (
         </a>
         <a
           href={`/user/${modelData.id}`}
-          target="_blank"
           rel="noopener noreferrer"
           className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
         >
