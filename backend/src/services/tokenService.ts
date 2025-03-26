@@ -77,25 +77,29 @@ class TokenService {
       }
       try {
         this.provider = new ethers.providers.JsonRpcProvider(rpcUrl);
-        
+
         // Configure provider after initialization
-        if (this.provider.connection) {
-          this.provider.connection.timeout = 30000; // 30 second timeout
-          this.provider.connection.headers = {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-          };
-        }
-        
+        // if (this.provider.connection) {
+        //   this.provider.connection.timeout = 30000; // 30 second timeout
+        //   this.provider.connection.headers = {
+        //     Accept: "application/json",
+        //     "Content-Type": "application/json",
+        //   };
+        // }
+
         logger.info("Provider initialized successfully");
-      } catch (error) {
-        logger.error("Failed to initialize provider", { 
-          error: error instanceof Error ? {
-            name: error.name,
-            message: error.message,
-            stack: error.stack
-          } : error,
-          rpcUrl 
+      } catch (error: any) {
+        console.log(error.message);
+        logger.error("Failed to initialize provider", {
+          error:
+            error instanceof Error
+              ? {
+                  name: error.name,
+                  message: error.message,
+                  stack: error.stack,
+                }
+              : error,
+          rpcUrl,
         });
         throw error;
       }
@@ -106,7 +110,9 @@ class TokenService {
   private async initializeContract() {
     try {
       if (!process.env.BONDING_CONTRACT_ADDRESS) {
-        throw new Error("BONDING_CONTRACT_ADDRESS not set in environment variables");
+        throw new Error(
+          "BONDING_CONTRACT_ADDRESS not set in environment variables"
+        );
       }
       // Initialize provider if not already done
       if (!this.provider) {
@@ -198,37 +204,43 @@ class TokenService {
         FERC20_ABI,
         this.provider
       );
-      const etherscanV2Url = 'https://api.etherscan.io/v2/api';
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
       const apiKey = process.env.BASESCAN_API_KEY;
-      
+
       if (!apiKey) {
-        logger.warn('BaseScan API key is missing, falling back to generated count');
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated count"
+        );
         return this.generateRealisticHolderCount(tokenAddress);
       }
-      
-      const response = await axiosInstance.get(
-        etherscanV2Url,
-        {
-          params: {
-            chainid: 8453, // Base Mainnet
-            module: 'token',
-            action: 'tokenholderlist',
-            contractaddress: tokenAddress,
-            apikey: apiKey,
-            page: 1,
-            offset: 100 // Fetch up to 100 holders
-          }
-        }
-      );
-      
+
+      const response = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "token",
+          action: "tokenholderlist",
+          contractaddress: tokenAddress,
+          apikey: apiKey,
+          page: 1,
+          offset: 100, // Fetch up to 100 holders
+        },
+      });
+
       let holderCount = "0";
-      
-      if (response.data?.status === '1' && response.data?.result) {
+
+      if (response.data?.status === "1" && response.data?.result) {
         holderCount = response.data.result.length.toString();
-      } else if (response.data?.status === '0' && response.data?.message === 'No token holder found') {
+      } else if (
+        response.data?.status === "0" &&
+        response.data?.message === "No token holder found"
+      ) {
         holderCount = "0"; // No holders found is a valid case
       } else {
-        logger.warn(`Unexpected response from Etherscan V2 API: ${JSON.stringify(response.data)}`);
+        logger.warn(
+          `Unexpected response from Etherscan V2 API: ${JSON.stringify(
+            response.data
+          )}`
+        );
         return this.generateRealisticHolderCount(tokenAddress);
       }
 
@@ -1103,7 +1115,7 @@ class TokenService {
         logger.info("Another fetch is in progress, waiting...");
         // Wait for up to 30 seconds
         for (let i = 0; i < 30; i++) {
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          await new Promise((resolve) => setTimeout(resolve, 1000));
           if (!this.isFetchingTokens && this.cachedTokens) {
             return this.cachedTokens;
           }
@@ -1130,22 +1142,25 @@ class TokenService {
         logger.info(`Discovered ${tokenAddresses.length} token addresses`);
 
         // Fetch details for each token
-        const tokenPromises = tokenAddresses.map(address => 
-          this.fetchTokenDetails(address)
-            .catch(error => {
-              logger.error(`Error fetching token details for ${address}:`, {
-                error: error instanceof Error ? {
-                  name: error.name,
-                  message: error.message,
-                  stack: error.stack
-                } : error
-              });
-              return null;
-            })
+        const tokenPromises = tokenAddresses.map((address) =>
+          this.fetchTokenDetails(address).catch((error) => {
+            logger.error(`Error fetching token details for ${address}:`, {
+              error:
+                error instanceof Error
+                  ? {
+                      name: error.name,
+                      message: error.message,
+                      stack: error.stack,
+                    }
+                  : error,
+            });
+            return null;
+          })
         );
 
-        const tokens = (await Promise.all(tokenPromises))
-          .filter((token): token is TokenInfo => token !== null);
+        const tokens = (await Promise.all(tokenPromises)).filter(
+          (token): token is TokenInfo => token !== null
+        );
 
         if (tokens.length === 0) {
           logger.warn("No tokens fetched, falling back to mock data");
@@ -1160,11 +1175,14 @@ class TokenService {
         return tokens;
       } catch (error) {
         logger.error("Error fetching tokens:", {
-          error: error instanceof Error ? {
-            name: error.name,
-            message: error.message,
-            stack: error.stack
-          } : error
+          error:
+            error instanceof Error
+              ? {
+                  name: error.name,
+                  message: error.message,
+                  stack: error.stack,
+                }
+              : error,
         });
         // Return mock data on error
         return this.getMockTokens();
@@ -1173,11 +1191,14 @@ class TokenService {
       }
     } catch (error) {
       logger.error("Critical error in getAllTokens:", {
-        error: error instanceof Error ? {
-          name: error.name,
-          message: error.message,
-          stack: error.stack
-        } : error
+        error:
+          error instanceof Error
+            ? {
+                name: error.name,
+                message: error.message,
+                stack: error.stack,
+              }
+            : error,
       });
       return this.getMockTokens();
     }
@@ -1255,9 +1276,7 @@ class TokenService {
       // Update the last processed index
       this.lastProcessedIndex = currentIndex;
 
-      logger.info(
-        `Updated token addresses cache, last index: ${currentIndex}`
-      );
+      logger.info(`Updated token addresses cache, last index: ${currentIndex}`);
     } catch (error) {
       logger.error("Error updating token addresses:", error);
     }

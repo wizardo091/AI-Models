@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
@@ -9,7 +10,6 @@ import { DataTable } from "@/components/data-table";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import Link from "next/link";
-import TradingViewChart from "@/components/TradingViewChart";
 
 import { writeContract, readContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
@@ -41,6 +41,7 @@ export default function CreatorModelPage({
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
   const [ticker, setTicker] = useState<string | null>(null);
+  const [tokenName, setTokenName] = useState<string | null>(null);
 
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [fromAmount, setFromAmount] = useState("");
@@ -61,14 +62,19 @@ export default function CreatorModelPage({
   const [page, setPage] = useState(1);
   const [holderLoading, setHolderLoading] = useState(false);
 
+  const TradingViewChart = dynamic(
+    () => import("@/components/TradingViewChart").then((mod) => mod.default),
+    { ssr: false }
+  );
+
   // Get token address from model name
   useEffect(() => {
     const getTokenAddress = async () => {
       try {
         // For other models, continue with the existing logic
-        console.log("Finding token for model:", params.creator, params.model);
+        // console.log("Finding token for model:", params.creator, params.model);
         const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
-        console.log("Looking for website:", modelUrl);
+        // console.log("Looking for website:", modelUrl);
 
         let id = 0;
         while (true) {
@@ -91,12 +97,13 @@ export default function CreatorModelPage({
 
             // Check if this token's website matches our model URL
             const website = tokenInfo[10]; // website field from Token struct
-            console.log(`Token ${tokenAddress} website:`, website);
+            // console.log(`Token ${tokenAddress} website:`, website);
 
             if (website.toLowerCase() === modelUrl.toLowerCase()) {
-              console.log("Found matching token:", tokenAddress);
+              // console.log("Found matching token:", tokenAddress);
               setTokenAddress(tokenAddress);
               setTicker(tokenInfo[4].ticker);
+              setTokenName(tokenInfo[4]._name);
               break;
             }
 
@@ -123,7 +130,7 @@ export default function CreatorModelPage({
 
         // Construct the model ID
         const modelId = `${params.creator}/${params.model}`;
-        console.log("Fetching model data for:", modelId);
+        // console.log("Fetching model data for:", modelId);
 
         // Fetch model data
         const response = await fetch(
@@ -146,13 +153,13 @@ export default function CreatorModelPage({
           try {
             fetchHolders();
 
-            console.log("Fetching token data for address:", tokenAddress);
+            // console.log("Fetching token data for address:", tokenAddress);
             const tokenResponse = await fetch(
               `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
             );
             if (tokenResponse.ok) {
               const tokenData = await tokenResponse.json();
-              console.log("Received token data:", tokenData);
+              // console.log("Received token data:", tokenData);
               if (tokenData.success && tokenData.data) {
                 setTokenDetail({
                   Price: tokenData.data.price,
@@ -502,10 +509,13 @@ export default function CreatorModelPage({
 
             {/* Chart Section */}
             <div className="flex flex-row w-full mt-4">
-              <TradingViewChart
-                tokenAddress={params.model}
-                tokenSymbol={modelData?.id || "Unknown"}
-              />
+              {tokenAddress && ticker && tokenName && (
+                <TradingViewChart
+                  tokenAddress={tokenAddress}
+                  tokenSymbol={ticker}
+                  tokenName={tokenName}
+                />
+              )}
             </div>
 
             {/* Metrics Section */}
