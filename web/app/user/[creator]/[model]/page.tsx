@@ -295,7 +295,7 @@ export default function Home({
                     {tokenInfo?.data && tokenInfo.data[4]["name"]}
                   </div>
                   <span className="text-[#FFFFFF50] text-[24px] md:text-[32px] font-bold">
-                    ${ticker || "No data available"}
+                    ${ticker || "N/A"}
                   </span>
                   <div className="flex flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
                     <div className="flex flex-row gap-2 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
@@ -387,7 +387,7 @@ export default function Home({
                       </span>
                     </div>
                     <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
-                      {modelData?.downloads ?? "No data available"}
+                      {modelData?.downloads ?? "N/A"}
                     </div>
                   </div>
                   <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
@@ -401,7 +401,7 @@ export default function Home({
                         new Date(modelData.lastModified).toLocaleDateString(
                           "en-US"
                         )) ??
-                        "No data available"}
+                        "N/A"}
                     </div>
                   </div>
                   <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
@@ -411,7 +411,7 @@ export default function Home({
                       </span>
                     </div>
                     <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
-                      {modelData?.likes ?? "No data available"}
+                      {modelData?.likes ?? "N/A"}
                     </div>
                   </div>
                 </div>
@@ -423,7 +423,7 @@ export default function Home({
                       </span>
                     </div>
                     <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
-                      {modelData?.author ?? "No data available"}
+                      {modelData?.author ?? "N/A"}
                     </div>
                   </div>
                   <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
@@ -433,7 +433,7 @@ export default function Home({
                       </span>
                     </div>
                     <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
-                      {modelData?.id ?? "No data available"}
+                      {modelData?.id ?? "N/A"}
                     </div>
                   </div>
                   <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
