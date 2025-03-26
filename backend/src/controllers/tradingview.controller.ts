@@ -1,71 +1,16 @@
 import { Request, Response } from "express";
 import tradingViewService from "../services/tradingview.service";
 import logger from "../config/logger";
-import { UdfConfiguration, SymbolInfo } from "../types/tradingview";
-
-// Common resolutions supported by our service
-const SUPPORTED_RESOLUTIONS = [
-  "1",
-  "5",
-  "15",
-  "30",
-  "60",
-  "240",
-  "D",
-  "W",
-  "M",
-];
-const INTRADAY_MULTIPLIERS = ["1", "5", "15", "30", "60", "240"];
+import { SymbolInfo } from "../types/tradingview";
 
 class TradingViewController {
-  // UDF Config endpoint
-  public async getConfig(req: Request, res: Response) {
-    try {
-      const config: UdfConfiguration = {
-        supported_resolutions: SUPPORTED_RESOLUTIONS,
-        supports_marks: false,
-        supports_time: true,
-        supports_timescale_marks: false,
-        has_intraday: true,
-        intraday_multipliers: INTRADAY_MULTIPLIERS,
-        has_daily: true,
-        has_weekly_and_monthly: true,
-        exchanges: [
-          {
-            value: "ALPACA",
-            name: "Alpaca Network",
-            desc: "Alpaca Network DEX",
-          },
-        ],
-        symbols_types: [
-          {
-            value: "crypto",
-            name: "Cryptocurrency",
-          },
-        ],
-      };
-
-      res.json(config);
-    } catch (error: any) {
-      logger.error("Error in getConfig:", {
-        error: {
-          message: error.message,
-          stack: error.stack,
-        },
-      });
-      res.status(500).json({ error: "Internal server error" });
-    }
-  }
-
   // UDF Symbol Info endpoint
   public async getSymbolInfo(req: Request, res: Response) {
     try {
-      const tokenAddress = req.headers["x-token-address"] as string;
-      if (!tokenAddress) {
-        return res.status(400).json({ error: "Token address is required" });
+      const { symbol } = req.query;
+      if (!symbol) {
+        return res.status(400).json({ error: "Missing required parameters" });
       }
-
-      tradingViewService.setTokenAddress(tokenAddress);
 
       const symbolInfo: SymbolInfo = {
         name: req.query.symbol as string,
@@ -112,13 +57,6 @@ class TradingViewController {
   // UDF History endpoint
   public async getHistory(req: Request, res: Response) {
     try {
-      // const tokenAddress = req.headers["x-token-address"] as string;
-      // if (!tokenAddress) {
-      //   return res.status(400).json({ error: "Token address is required" });
-      // }
-
-      // tradingViewService.setTokenAddress(tokenAddress);
-
       const { from, to, resolution, tokenAddress } = req.query;
 
       if (!from || !to || !resolution || !tokenAddress) {

@@ -9,8 +9,6 @@ const router = Router();
 router.use(rateLimiter);
 
 // UDF API endpoints
-router.get("/config", tradingViewController.getConfig);
-
 router.get(
   "/symbols",
   validateRequest({

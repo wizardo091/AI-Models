@@ -47,7 +47,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
       autosize: true,
       container: chartContainerRef.current,
       symbol: props.tokenSymbol,
-      interval: "D" as ResolutionString,
+      interval: "60" as ResolutionString,
       timezone: "Etc/UTC",
       theme: "dark",
       locale: "en" as LanguageCode,
@@ -94,11 +94,11 @@ export default function TradingViewChart(props: TradingViewChartProps) {
           onError: DatafeedErrorCallback,
           extension?: SymbolResolveExtension
         ) => {
-          console.log("resolveSymbol", symbolName);
+          console.log("[resolveSymbol]: Method call", symbolName);
           try {
             const symbolInfo: LibrarySymbolInfo = {
               ticker: props.tokenSymbol,
-              name: props.tokenName,
+              name: props.tokenSymbol,
               description: `${props.tokenSymbol}/PACA`,
               type: "crypto",
               session: "24x7",
@@ -106,18 +106,20 @@ export default function TradingViewChart(props: TradingViewChartProps) {
               exchange: "ALPACA",
               minmov: 1,
               pricescale: 100,
-              has_intraday: false,
+              has_intraday: true,
+              has_weekly_and_monthly: true,
               visible_plots_set: "ohlcv",
-              has_weekly_and_monthly: false,
               supported_resolutions: SUPPORTED_RESOLUTIONS,
               volume_precision: 2,
               data_status: "streaming",
               listed_exchange: "ALPACA",
               format: "price",
+              currency_code: "PACA",
+              original_currency_code: "PACA",
             };
-            onResolve(symbolInfo);
+            setTimeout(() => onResolve(symbolInfo));
           } catch (err: any) {
-            onError(err.message);
+            onError("unknown symbol");
           }
         },
         getBars: async (
