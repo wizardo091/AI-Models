@@ -3,6 +3,11 @@ import cors from "cors";
 import dotenv from "dotenv";
 import path from "path";
 import timeout from "connect-timeout";
+import https from 'https';
+import http from 'http';
+import fs from 'fs';
+import { config } from 'dotenv';
+import { join } from 'path';
 
 // Add type declaration for the timedout property
 declare global {
@@ -13,17 +18,22 @@ declare global {
   }
 }
 
-// Load environment variables with explicit path
-// The __dirname in the compiled code is D:\paca-models\backend\dist\backend\src
-// We need to go up 3 levels to reach D:\paca-models\backend
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+// Load environment variables from the correct path
+const envPath = path.resolve(__dirname, '../.env');
+config({ path: envPath });
 
-// Log environment variables for debugging
+// Load environment variables
+config();
+
+// Debug environment variables
 console.log('Environment variables:');
 console.log('MONGO_URI:', process.env.MONGO_URI);
 console.log('NODE_ENV:', process.env.NODE_ENV);
 console.log('__dirname:', __dirname);
-console.log('Resolved .env path:', path.resolve(__dirname, '../../../.env'));
+console.log('Resolved .env path:', envPath);
+console.log('RPC_URL:', process.env.RPC_URL);
+console.log('BASE_MAINNET_RPC_URL:', process.env.BASE_MAINNET_RPC_URL);
+console.log('BASESCAN_API_KEY:', process.env.BASESCAN_API_KEY);
 
 import router from "./routes";
 import { errorHandler } from './middleware/errorHandler';
@@ -33,7 +43,6 @@ import mongoose from 'mongoose';
 import logger from './config/logger';
 import helmet from "helmet";
 
-// import Moralis from "moralis";
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
 // import lifiService from "./services/lifiswap.service";
@@ -61,7 +70,7 @@ app.use((req, res, next) => {
 app.use(security);
 app.use(cors({
   origin: process.env.NODE_ENV === 'production' 
-    ? ['https://your-production-domain.com', 'http://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3000'] 
+    ? ['https://models.alpacanetwork.ai', 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3001', 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3000'] 
     : ['http://localhost:3000', 'http://localhost:3001'],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
@@ -118,11 +127,69 @@ const connectDB = async () => {
 // Start server
 if (process.env.NODE_ENV !== 'test') {
   connectDB();
-  const server = app.listen(PORT, () => {
+  
+  let server;
+  
+  if (process.env.USE_HTTPS === 'true' && process.env.SSL_CERT_PATH && process.env.SSL_KEY_PATH) {
+    // HTTPS configuration
+    try {
+      const projectRoot = path.resolve(__dirname, '../..');
+      const certPath = path.resolve(projectRoot, process.env.SSL_CERT_PATH);
+      const keyPath = path.resolve(projectRoot, process.env.SSL_KEY_PATH);
+      
+      logger.info('HTTPS configuration:', {
+        projectRoot,
+        certPath,
+        keyPath,
+        certExists: fs.existsSync(certPath),
+        keyExists: fs.existsSync(keyPath),
+        certContent: fs.existsSync(certPath) ? fs.readFileSync(certPath, 'utf8').substring(0, 50) + '...' : null,
+        keyContent: fs.existsSync(keyPath) ? fs.readFileSync(keyPath, 'utf8').substring(0, 50) + '...' : null
+      });
+      
+      const httpsOptions = {
+        cert: fs.readFileSync(certPath),
+        key: fs.readFileSync(keyPath)
+      };
+      
+      server = https.createServer(httpsOptions, app);
+      logger.info('Starting HTTPS server...');
+    } catch (error: any) {
+      logger.error('Failed to create HTTPS server:', {
+        error: {
+          message: error.message,
+          stack: error.stack,
+          code: error.code,
+          syscall: error.syscall,
+          path: error.path
+        }
+      });
+      process.exit(1);
+    }
+  } else {
+    server = http.createServer(app);
+    logger.info('Starting HTTP server...');
+  }
+
+  server.listen(PORT, () => {
+    const addr = server.address();
     logger.info(`Server started`, {
       port: PORT,
+      protocol: process.env.USE_HTTPS === 'true' ? 'HTTPS' : 'HTTP',
       environment: process.env.NODE_ENV,
-      nodeVersion: process.version
+      nodeVersion: process.version,
+      address: typeof addr === 'string' ? addr : addr?.address,
+      family: typeof addr === 'string' ? null : addr?.family,
+      url: process.env.USE_HTTPS === 'true' ? `https://localhost:${PORT}` : `http://localhost:${PORT}`
+    });
+  });
+
+  server.on('listening', () => {
+    const addr = server.address();
+    logger.info('Server listening details:', {
+      address: typeof addr === 'string' ? addr : addr?.address,
+      port: typeof addr === 'string' ? null : addr?.port,
+      family: typeof addr === 'string' ? null : addr?.family
     });
   });
 

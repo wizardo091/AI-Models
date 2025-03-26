@@ -1,17 +1,13 @@
 import { NextResponse } from 'next/server';
-import { ENVS } from '@/configuration';
-import { createPublicClient, http, formatEther } from 'viem';
+import { formatEther } from 'viem';
+import { createPublicClient, http } from 'viem';
 import { base } from 'viem/chains';
 import Bonding from '@/abi/Bonding.json';
 
+// Direct access to environment variables instead of importing ENVS
 const BASESCAN_API_KEY = process.env.NEXT_PUBLIC_BASESCAN_API_KEY;
-const BASESCAN_API_URL = 'https://api.basescan.org/api';
-
-// Initialize Viem client
-const client = createPublicClient({
-  chain: base,
-  transport: http(ENVS.BASE_RPC_URL)
-});
+const BASE_RPC_URL = process.env.NEXT_PUBLIC_BASE_RPC_URL || 'https://mainnet.base.org';
+const BONDING_CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_BONDING_CONTRACT_ADDRESS;
 
 // Helper function to safely convert BigInt to string
 const safeBigIntToString = (value: any) => {
@@ -45,13 +41,24 @@ export async function GET(request: Request) {
   const tokenAddress = searchParams.get('tokenAddress');
 
   console.log('BaseScan API called with token address:', tokenAddress);
-  console.log('Using Bonding contract address:', ENVS.BONDING_CONTRACT_ADDRESS);
-
+  
   if (!tokenAddress) {
     return NextResponse.json({ error: 'Token address is required' }, { status: 400 });
   }
 
+  if (!BONDING_CONTRACT_ADDRESS) {
+    return NextResponse.json({ 
+      error: 'Bonding contract address is not configured'
+    }, { status: 500 });
+  }
+
   try {
+    // Initialize Viem client within the request handler to avoid initialization errors
+    const client = createPublicClient({
+      chain: base,
+      transport: http(BASE_RPC_URL)
+    });
+
     // Verify we have the ABI
     if (!Bonding.abi) {
       throw new Error('Bonding ABI is not defined');
@@ -61,19 +68,24 @@ export async function GET(request: Request) {
     let tokenInfo;
     try {
       tokenInfo = await client.readContract({
-        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        address: BONDING_CONTRACT_ADDRESS as `0x${string}`,
         abi: Bonding.abi,
         functionName: 'tokenInfo',
         args: [tokenAddress as `0x${string}`]
       });
-      console.log('Raw token info from contract:', makeSerializable(tokenInfo));
     } catch (contractError) {
       console.error('Contract call error:', contractError);
-      throw new Error(`Contract call failed: ${contractError instanceof Error ? contractError.message : 'Unknown contract error'}`);
+      return NextResponse.json({ 
+        error: 'Contract call failed',
+        details: contractError instanceof Error ? contractError.message : 'Unknown contract error'
+      }, { status: 500 });
     }
 
     if (!tokenInfo || !Array.isArray(tokenInfo)) {
-      throw new Error(`Invalid token info response: ${JSON.stringify(makeSerializable(tokenInfo))}`);
+      return NextResponse.json({ 
+        error: 'Invalid token info response',
+        details: JSON.stringify(makeSerializable(tokenInfo))
+      }, { status: 500 });
     }
 
     // Extract the data we need from the array
@@ -95,10 +107,11 @@ export async function GET(request: Request) {
         tradingOnUniswap
       ] = tokenInfo;
 
-      console.log('Extracted token data:', makeSerializable({ creator, token, pair, data }));
-
       if (!data || typeof data !== 'object') {
-        throw new Error(`Invalid data structure in token info: ${JSON.stringify(makeSerializable(data))}`);
+        return NextResponse.json({ 
+          error: 'Invalid data structure in token info',
+          details: JSON.stringify(makeSerializable(data))
+        }, { status: 500 });
       }
 
       // Extract token data from the nested array
@@ -112,34 +125,34 @@ export async function GET(request: Request) {
       const volume24H = tokenData.volume24H || BigInt(0);
       const prevPrice = tokenData.prevPrice || BigInt(0);
 
-      console.log('Extracted token metrics:', {
-        name,
-        ticker,
-        supply: safeBigIntToString(supply),
-        price: safeBigIntToString(price),
-        marketCap: safeBigIntToString(marketCap)
-      });
-
-      // Get holder count from BaseScan
-      console.log('Fetching holder count from BaseScan...');
+      // Get holder count from Etherscan V2 API
+      console.log('Fetching holder count from Etherscan V2 API...');
       let holderCount = 0;
-      try {
-        const holderCountResponse = await fetch(
-          `${BASESCAN_API_URL}?module=token&action=tokenholderlist&contractaddress=${tokenAddress}&apikey=${BASESCAN_API_KEY}`
-        );
-        
-        if (holderCountResponse.ok) {
-          const holderCountData = await holderCountResponse.json();
-          console.log('BaseScan holder count response:', holderCountData);
-          if (holderCountData.status === '1' && holderCountData.result) {
-            holderCount = holderCountData.result.length;
+      
+      if (BASESCAN_API_KEY) {
+        try {
+          const etherscanV2Url = 'https://api.etherscan.io/v2/api';
+          const url = new URL(etherscanV2Url);
+          url.searchParams.set('chainid', '8453'); // Base Mainnet
+          url.searchParams.set('module', 'token');
+          url.searchParams.set('action', 'tokenholderlist');
+          url.searchParams.set('contractaddress', tokenAddress);
+          url.searchParams.set('apikey', BASESCAN_API_KEY);
+          url.searchParams.set('page', '1');
+          url.searchParams.set('offset', '100'); // Fetch up to 100 holders
+          
+          const holderCountResponse = await fetch(url.toString());
+          
+          if (holderCountResponse.ok) {
+            const holderCountData = await holderCountResponse.json();
+            if (holderCountData.status === '1' && holderCountData.result) {
+              holderCount = holderCountData.result.length;
+            }
           }
-        } else {
-          console.warn('BaseScan API returned non-OK response:', holderCountResponse.status);
+        } catch (holderError) {
+          console.warn('Error fetching holder count:', holderError);
+          // Continue without holder count
         }
-      } catch (holderError) {
-        console.warn('Error fetching holder count:', holderError);
-        // Continue without holder count
       }
 
       // Calculate price change
@@ -162,20 +175,19 @@ export async function GET(request: Request) {
         }
       };
 
-      console.log('Sending response:', response);
       return NextResponse.json(response);
     } catch (dataError) {
       console.error('Error processing token data:', dataError);
-      throw new Error(`Data processing error: ${dataError instanceof Error ? dataError.message : 'Unknown data error'}`);
+      return NextResponse.json({ 
+        error: 'Data processing error',
+        details: dataError instanceof Error ? dataError.message : 'Unknown data error'
+      }, { status: 500 });
     }
   } catch (error) {
     console.error('Error in BaseScan API:', error);
-    return NextResponse.json(
-      { 
-        error: 'Failed to fetch token data',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      }, 
-      { status: 500 }
-    );
+    return NextResponse.json({ 
+      error: 'Failed to fetch token data',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    }, { status: 500 });
   }
 } 

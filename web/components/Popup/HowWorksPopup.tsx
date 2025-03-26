@@ -175,7 +175,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           <div className="flex flex-col sm:flex-row items-center gap-3 justify-center px-3 py-4">
             <SecondaryButton
               name="Read More"
-              onClick={() => navigate.push("/working")}
+              onClick={() => navigate.push("/about")}
               className="w-full sm:w-auto"
             />
             <PrimaryButton

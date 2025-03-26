@@ -2,6 +2,8 @@
 
 # Private keys and credentials
 *.pem
+*.crt
+*.key
 deploy-tools/backend.pem
 
 # Deployment and maintenance scripts
@@ -24,6 +26,21 @@ node_modules/
 dist/
 build/
 .next/
+
+# Cache directories
+cache/
+.cache/
+
+# SSL directories
+ssl/
+
+# Test files
+test-basescan.js
+test-api.js
+test.html
+monitor.js
+test-token-service.js
+check-token.js
 
 # Logs
 logs/
