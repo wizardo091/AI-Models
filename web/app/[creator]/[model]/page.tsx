@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
@@ -9,7 +10,6 @@ import { DataTable } from "@/components/data-table";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import Link from "next/link";
-import TradingViewChart from "@/components/TradingViewChart";
 
 import { writeContract, readContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
@@ -41,6 +41,7 @@ export default function CreatorModelPage({
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
   const [ticker, setTicker] = useState<string | null>(null);
+  const [tokenName, setTokenName] = useState<string | null>(null);
 
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [fromAmount, setFromAmount] = useState("");
@@ -60,6 +61,11 @@ export default function CreatorModelPage({
   const [prevCursors, setPrevCursors] = useState<(string | null)[]>([]);
   const [page, setPage] = useState(1);
   const [holderLoading, setHolderLoading] = useState(false);
+
+  const TradingViewChart = dynamic(
+    () => import("@/components/TradingViewChart").then((mod) => mod.default),
+    { ssr: false }
+  );
 
   // Get token address from model name
   useEffect(() => {
@@ -97,6 +103,7 @@ export default function CreatorModelPage({
               console.log("Found matching token:", tokenAddress);
               setTokenAddress(tokenAddress);
               setTicker(tokenInfo[4].ticker);
+              setTokenName(tokenInfo[4]._name);
               break;
             }
 
@@ -503,8 +510,9 @@ export default function CreatorModelPage({
             {/* Chart Section */}
             <div className="flex flex-row w-full mt-4">
               <TradingViewChart
-                tokenAddress={params.model}
-                tokenSymbol={modelData?.id || "Unknown"}
+                tokenAddress={tokenAddress as string}
+                tokenSymbol={ticker as string}
+                tokenName={tokenName as string}
               />
             </div>
 

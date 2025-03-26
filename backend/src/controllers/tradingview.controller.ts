@@ -112,18 +112,20 @@ class TradingViewController {
   // UDF History endpoint
   public async getHistory(req: Request, res: Response) {
     try {
-      const tokenAddress = req.headers["x-token-address"] as string;
-      if (!tokenAddress) {
-        return res.status(400).json({ error: "Token address is required" });
-      }
+      // const tokenAddress = req.headers["x-token-address"] as string;
+      // if (!tokenAddress) {
+      //   return res.status(400).json({ error: "Token address is required" });
+      // }
 
-      tradingViewService.setTokenAddress(tokenAddress);
+      // tradingViewService.setTokenAddress(tokenAddress);
 
-      const { from, to, resolution } = req.query;
+      const { from, to, resolution, tokenAddress } = req.query;
 
-      if (!from || !to || !resolution) {
+      if (!from || !to || !resolution || !tokenAddress) {
         return res.status(400).json({ error: "Missing required parameters" });
       }
+
+      tradingViewService.setTokenAddress(tokenAddress as string);
 
       try {
         const history = await tradingViewService.getHistory(

@@ -1,147 +1,167 @@
 "use client";
 
-import { useEffect, useRef } from 'react';
-import { ENVS } from '@/configuration';
+import { useEffect, useRef } from "react";
+import axios from "axios";
 
-declare global {
-  interface Window {
-    TradingView: any;
-  }
-}
+import {
+  ChartingLibraryWidgetOptions,
+  LanguageCode,
+  OnReadyCallback,
+  ResolutionString,
+  widget,
+  SearchSymbolsCallback,
+  ResolveCallback,
+  DatafeedErrorCallback,
+  SymbolResolveExtension,
+  LibrarySymbolInfo,
+  PeriodParams,
+  HistoryCallback,
+} from "@/public/static/charting_library";
+import { ENVS } from "@/configuration";
+import { symbol } from "zod";
 
 interface TradingViewChartProps {
   tokenAddress: string;
-  tokenSymbol?: string;
+  tokenSymbol: string;
+  tokenName: string;
 }
 
-export default function TradingViewChart({ tokenAddress, tokenSymbol = 'UNKNOWN' }: TradingViewChartProps) {
-  const container = useRef<HTMLDivElement>(null);
+const SUPPORTED_RESOLUTIONS: ResolutionString[] = [
+  "1" as ResolutionString,
+  "5" as ResolutionString,
+  "15" as ResolutionString,
+  "30" as ResolutionString,
+  "60" as ResolutionString,
+  "240" as ResolutionString,
+  "D" as ResolutionString,
+  "W" as ResolutionString,
+  "M" as ResolutionString,
+];
+
+export default function TradingViewChart(props: TradingViewChartProps) {
+  const chartContainerRef =
+    useRef<HTMLDivElement>() as React.MutableRefObject<HTMLInputElement>;
 
   useEffect(() => {
-    if (!container.current) return;
+    const widgetOptions: ChartingLibraryWidgetOptions = {
+      autosize: true,
+      container: chartContainerRef.current,
+      symbol: props.tokenSymbol,
+      interval: "D" as ResolutionString,
+      timezone: "Etc/UTC",
+      theme: "dark",
+      locale: "en" as LanguageCode,
+      library_path: "/static/charting_library/",
+      debug: true,
 
-    const script = document.createElement('script');
-    script.src = 'https://s3.tradingview.com/tv.js';
-    script.type = 'text/javascript';
-    script.async = true;
+      datafeed: {
+        onReady: (callback: OnReadyCallback) => {
+          console.log("[onReady]: Method call");
+          const configurationData = {
+            supports_search: true,
+            supports_group_request: false,
+            supports_marks: true,
+            supports_timescale_marks: true,
+            supports_time: true,
+            exchanges: [
+              {
+                value: "ALPACA",
+                name: "Alpaca Network",
+                desc: "Alpaca Network DEX",
+              },
+            ],
+            symbols_types: [
+              {
+                value: "crypto",
+                name: "Cryptocurrency",
+              },
+            ],
+            supported_resolutions: SUPPORTED_RESOLUTIONS,
+          };
+          setTimeout(() => callback(configurationData));
+        },
+        searchSymbols: (
+          userInput: string,
+          exchange: string,
+          symbolType: string,
+          onResult: SearchSymbolsCallback
+        ) => {
+          console.log("[searchSymbols]: Method call");
+        },
+        resolveSymbol: (
+          symbolName: string,
+          onResolve: ResolveCallback,
+          onError: DatafeedErrorCallback,
+          extension?: SymbolResolveExtension
+        ) => {
+          console.log("resolveSymbol", symbolName);
+          try {
+            const symbolInfo: LibrarySymbolInfo = {
+              ticker: props.tokenSymbol,
+              name: props.tokenName,
+              description: `${props.tokenSymbol}/PACA`,
+              type: "crypto",
+              session: "24x7",
+              timezone: "Etc/UTC",
+              exchange: "ALPACA",
+              minmov: 1,
+              pricescale: 100,
+              has_intraday: false,
+              visible_plots_set: "ohlcv",
+              has_weekly_and_monthly: false,
+              supported_resolutions: SUPPORTED_RESOLUTIONS,
+              volume_precision: 2,
+              data_status: "streaming",
+              listed_exchange: "ALPACA",
+              format: "price",
+            };
+            onResolve(symbolInfo);
+          } catch (err: any) {
+            onError(err.message);
+          }
+        },
+        getBars: async (
+          symbolInfo: LibrarySymbolInfo,
+          resolution: ResolutionString,
+          periodParams: PeriodParams,
+          onResult: HistoryCallback,
+          onError: DatafeedErrorCallback
+        ) => {
+          try {
+            const response = await axios.get(`${ENVS.API_URL}/udf/history`, {
+              params: {
+                tokenAddress: props.tokenAddress,
+                resolution: resolution,
+                from: periodParams.from,
+                to: periodParams.to,
+              },
+            });
+            const data = await response.data;
 
-    script.onload = () => {
-      if (typeof window.TradingView !== 'undefined') {
-        new window.TradingView.widget({
-          autosize: true,
-          symbol: `ALPACA:${tokenSymbol}`,
-          interval: "60",
-          timezone: "Etc/UTC",
-          theme: "dark",
-          style: "1",
-          locale: "en",
-          enable_publishing: false,
-          gridColor: "rgba(255, 255, 255, 0.06)",
-          allow_symbol_change: true,
-          container_id: "tradingview_chart",
-          hide_volume: false,
-          backgroundColor: "rgba(0, 0, 0, 0.2)",
-          library_path: '/charting_library/',
-          custom_css_url: "./tradingview-chart.css",
-          datafeed: {
-            onReady: (callback: any) => {
-              callback({
-                supported_resolutions: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
-                supports_time: true,
-                supports_marks: false,
-                supports_timescale_marks: false,
-              });
-            },
-            searchSymbols: () => {},
-            resolveSymbol: (symbolName: string, onSymbolResolvedCallback: any) => {
-              onSymbolResolvedCallback({
-                name: symbolName,
-                full_name: symbolName,
-                description: tokenSymbol,
-                type: "crypto",
-                session: "24x7",
-                timezone: "Etc/UTC",
-                minmov: 1,
-                pricescale: 100000000,
-                has_intraday: true,
-                has_daily: true,
-                has_weekly_and_monthly: true,
-                supported_resolutions: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
-                volume_precision: 8,
-                data_status: "streaming",
-              });
-            },
-            getBars: async (symbolInfo: any, resolution: string, from: number, to: number, onHistoryCallback: any) => {
-              try {
-                const response = await fetch(`${ENVS.API_URL}/chart/history?token=${tokenAddress}&resolution=${resolution}&from=${from}&to=${to}`);
-                const data = await response.json();
-                
-                if (data.bars && data.bars.length) {
-                  onHistoryCallback(data.bars, { noData: false });
-                } else {
-                  onHistoryCallback([], { noData: true });
-                }
-              } catch (error) {
-                console.error('Error fetching bars:', error);
-                onHistoryCallback([], { noData: true });
-              }
-            },
-            subscribeBars: () => {},
-            unsubscribeBars: () => {},
-          },
-        });
-      }
+            if (data.bars && data.bars.length) {
+              onResult(data.bars, { noData: false });
+            } else {
+              onResult([], { noData: true });
+            }
+          } catch (err: any) {
+            onError(err.message);
+          }
+        },
+        subscribeBars: () => {},
+        unsubscribeBars: () => {},
+      },
     };
 
-    container.current.appendChild(script);
+    const tvWidget = new widget(widgetOptions);
 
     return () => {
-      if (container.current && script.parentNode) {
-        script.parentNode.removeChild(script);
-      }
+      tvWidget.remove();
     };
-  }, [tokenAddress, tokenSymbol]);
-
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      .tv-chart-container,
-      .chart-page,
-      .chart-container,
-      .layout__area--center {
-        background: rgba(0, 0, 0, 0.2) !important;
-      }
-      .chart-container-border {
-        background: transparent !important;
-      }
-      .group-wWM3zP_M- {
-        background-color: rgba(0, 0, 0, 0.2) !important;
-      }
-      .chart-container {
-        border: none !important;
-      }
-      .tv-floating-toolbar {
-        background-color: rgba(0, 0, 0, 0.2) !important;
-        border: 1px solid rgba(255, 255, 255, 0.1) !important;
-      }
-      .tv-symbol-price-quote {
-        background-color: rgba(0, 0, 0, 0.2) !important;
-      }
-    `;
-    document.head.appendChild(style);
-
-    return () => {
-      style.remove();
-    };
-  }, []);
+  }, [props]);
 
   return (
     <div className="w-full h-[calc(100vh-400px)] min-h-[500px] rounded-lg overflow-hidden">
-      <div
-        id="tradingview_chart"
-        ref={container}
-        className="w-full h-full"
-      />
+      <div ref={chartContainerRef} className="w-full h-full" />
     </div>
   );
-} 
+}

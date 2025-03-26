@@ -22,7 +22,7 @@ router.get(
 router.get(
   "/history",
   validateRequest({
-    query: ["from", "to", "resolution"],
+    query: ["from", "to", "resolution", "tokenAddress"],
   }),
   tradingViewController.getHistory
 );
