@@ -318,10 +318,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
               </div>
               <p className="items-center text-center">
                 Disclaimer: Avoid using third-party token lockers during the
-                bonding stage, as it may lead to token loss. Instead, send
-                tokens to Virtuals wallet
-                0xdAd686299FB562f89e55DA05F1D96FaBEb2A2E32 for a secure,
-                immediate 6-month lock.
+                bonding stage, as it may lead to token loss.
               </p>
               <div className="grid mt-10">
                 <PrimaryButton
