@@ -4,7 +4,7 @@ import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
-import { DataTable } from "@/components/data-table";
+import { DataTable } from "@/components/data-table-organisation";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import { createConfig, http, useReadContract } from "wagmi";
