@@ -14,7 +14,12 @@ const fetchWithTimeout = async (url: string, options: RequestInit, timeout: numb
   try {
     const response = await fetch(url, {
       ...options,
-      signal: controller.signal
+      signal: controller.signal,
+      headers: {
+        ...options.headers,
+        'Origin': 'https://models.alpacanetwork.ai',
+        'Referer': 'https://models.alpacanetwork.ai/'
+      }
     });
     clearTimeout(id);
     return response;
@@ -51,6 +56,7 @@ export async function GET(request: NextRequest) {
           method: request.method,
           headers: {
             'Content-Type': 'application/json',
+            'Accept': 'application/json',
           },
         },
         FETCH_TIMEOUT
@@ -64,7 +70,14 @@ export async function GET(request: NextRequest) {
         
         return NextResponse.json(
           { error: `Backend returned error: ${response.status}`, details: errorText },
-          { status: response.status }
+          { 
+            status: response.status,
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+            }
+          }
         );
       }
 
@@ -75,6 +88,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(data, {
         status: response.status,
         headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
           'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'
         }
       });
@@ -85,23 +101,57 @@ export async function GET(request: NextRequest) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return NextResponse.json(
           { error: 'Request timed out while connecting to the backend', details: 'The backend server took too long to respond. Please try again later.' },
-          { status: 504 }
+          { 
+            status: 504,
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+            }
+          }
         );
       }
       
       // For other errors, return a 500 Internal Server Error
       return NextResponse.json(
         { error: 'Failed to fetch data from backend', details: error instanceof Error ? error.message : 'Unknown error' },
-        { status: 500 }
+        { 
+          status: 500,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+          }
+        }
       );
     }
   } catch (error) {
     console.error('Proxy error:', error);
     return NextResponse.json(
       { error: 'Failed to process request', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      { 
+        status: 500,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+        }
+      }
     );
   }
+}
+
+// Handle OPTIONS requests for CORS
+export async function OPTIONS(request: NextRequest) {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '86400'
+    }
+  });
 }
 
 export async function POST(request: NextRequest) {
@@ -134,6 +184,7 @@ export async function POST(request: NextRequest) {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Accept': 'application/json',
           },
           body: JSON.stringify(body),
         },
@@ -147,7 +198,14 @@ export async function POST(request: NextRequest) {
         console.error(`Error response: ${errorText}`);
         return NextResponse.json(
           { error: `Backend returned error: ${response.status}`, details: errorText },
-          { status: response.status }
+          { 
+            status: response.status,
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+            }
+          }
         );
       }
 
@@ -158,6 +216,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(data, {
         status: response.status,
         headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization',
           'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'
         }
       });
@@ -168,21 +229,42 @@ export async function POST(request: NextRequest) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         return NextResponse.json(
           { error: 'Request timed out while connecting to the backend', details: 'The backend server took too long to respond. Please try again later.' },
-          { status: 504 }
+          { 
+            status: 504,
+            headers: {
+              'Access-Control-Allow-Origin': '*',
+              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+              'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+            }
+          }
         );
       }
       
       // For other errors, return a 500 Internal Server Error
       return NextResponse.json(
         { error: 'Failed to fetch data from backend', details: error instanceof Error ? error.message : 'Unknown error' },
-        { status: 500 }
+        { 
+          status: 500,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+          }
+        }
       );
     }
   } catch (error) {
     console.error('Proxy error:', error);
     return NextResponse.json(
       { error: 'Failed to process request', details: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 500 }
+      { 
+        status: 500,
+        headers: {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+          'Access-Control-Allow-Headers': 'Content-Type, Authorization'
+        }
+      }
     );
   }
 } 
