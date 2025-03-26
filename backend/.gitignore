@@ -31,4 +31,18 @@ exceptions.log
 .DS_Store
 Thumbs.db
 
+# SSL certificates and keys
+ssl/
+*.crt
+*.key
+
+# Cache
+cache/
+.cache/
+
+# Test files
+test-token-service.js
+monitor.js
+check-token.js
+
 
