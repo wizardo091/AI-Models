@@ -34,6 +34,7 @@ import Bonding from "@/abi/Bonding.json";
 import { config } from "@/app/client-layout";
 import { ITokenInfo } from "@/lib/interface";
 import { extractTokenData, fetchModelData } from "@/lib/helper";
+import SecondaryButton from "./SecondaryButton";
 
 type Item = {
   Token: string;
@@ -411,6 +412,12 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   return (
     <div className="w-full">
       <div className="rounded-md">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4">
+          <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
+            Models ({tokenList?.length ?? 0})
+          </span>
+          <SecondaryButton name="Add More Models" />
+        </div>
         {/* Desktop View */}
         <div className="hidden md:block">
           <Table>

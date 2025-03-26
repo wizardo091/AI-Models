@@ -548,12 +548,7 @@ export default function Home({
                 {activeSection === "models" && <DataTable />}
               </div>
             </div>
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4">
-              <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
-                Models (63)
-              </span>
-              <SecondaryButton name="Add More Models" />
-            </div>
+
             <div className="overflow-x-auto">
               <DataTable filterAuthor={modelData?.author} />
             </div>
