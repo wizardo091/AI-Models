@@ -313,28 +313,28 @@ export default function Home({
               </div>
 
               {/* Market Cap */}
-              <div className="flex flex-col w-full md:w-auto ">
-                <span className="text-[#FFFFFF50] text-[18px] md:text-[21px] text-start  md:text-center lg:text-end">
+              <div className="flex flex-col w-full md:w-auto">
+                <span className="text-[#FFFFFF50] text-[18px] md:text-[21px] text-start md:text-center lg:text-end">
                   Hugging Face Metrics
                 </span>
-                <div className="flex flex-row gap-2 md:gap-3 p-2 backdrop-blur-[12px] w-full">
-                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2">
-                    <div className="flex flex-row w-auto lg:w-[130px] items-end justify-start gap-2 font-bold text-Ubuntu ">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 md:gap-3 p-2 backdrop-blur-[12px] w-full">
+                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
+                    <div className="flex flex-row items-end justify-start gap-2 font-bold text-Ubuntu">
                       <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px] lg:text-[18px]">
                         Downloads
                       </span>
                     </div>
-                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px]">
+                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
                       {modelData?.downloads ?? "No data available"}
                     </div>
                   </div>
-                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2">
-                    <div className="flex flex-row w-auto lg:w-[130px] items-end justify-start gap-2 font-bold text-Ubuntu ">
+                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
+                    <div className="flex flex-row items-end justify-start gap-2 font-bold text-Ubuntu">
                       <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px] lg:text-[18px]">
                         Last Modified
                       </span>
                     </div>
-                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px]">
+                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
                       {(modelData?.lastModified &&
                         new Date(modelData.lastModified).toLocaleDateString(
                           "en-US"
@@ -342,14 +342,46 @@ export default function Home({
                         "No data available"}
                     </div>
                   </div>
-                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2">
-                    <div className="flex flex-row w-auto lg:w-[130px] items-end justify-start gap-2 font-bold text-Ubuntu ">
+                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
+                    <div className="flex flex-row items-end justify-start gap-2 font-bold text-Ubuntu">
                       <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px] lg:text-[18px]">
                         Likes
                       </span>
                     </div>
-                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px]">
+                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
                       {modelData?.likes ?? "No data available"}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 md:gap-3 p-2 backdrop-blur-[12px] w-full mt-2">
+                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
+                    <div className="flex flex-row items-end justify-start gap-2 font-bold text-Ubuntu">
+                      <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px] lg:text-[18px]">
+                        Author
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
+                      {modelData?.author ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
+                    <div className="flex flex-row items-end justify-start gap-2 font-bold text-Ubuntu">
+                      <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px] lg:text-[18px]">
+                        Id
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
+                      {modelData?.id ?? "No data available"}
+                    </div>
+                  </div>
+                  <div className="flex flex-col border-opacity-20 border border-[#FFFFFF50] rounded-[8px] p-2 h-full">
+                    <div className="flex flex-row items-end justify-start gap-2 font-bold text-Ubuntu">
+                      <span className="text-[#FFFFFF50] font-regular text-[14px] md:text-[16px] lg:text-[18px]">
+                        Pipeline Tag
+                      </span>
+                    </div>
+                    <div className="flex flex-row w-full font-bold justify-start gap-2 font-Ubuntu text-[14px] md:text-[16px] truncate">
+                      {modelData?.pipeline_tag ?? "N/A"}
                     </div>
                   </div>
                 </div>
