@@ -443,7 +443,7 @@ export default function Home({
               <SecondaryButton name="Add More Models" />
             </div>
             <div className="overflow-x-auto">
-              <DataTable />
+              <DataTable filterAuthor={modelData?.author} />
             </div>
           </div>
         </div>

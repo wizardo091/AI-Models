@@ -310,7 +310,7 @@ const columns: ColumnDef<Item>[] = [
   websiteColumn,
 ];
 
-export function DataTable() {
+export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const router = useRouter();
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -340,8 +340,15 @@ export function DataTable() {
       }
 
       const tokens = await response.json();
-      console.log("Tokens received:", tokens.length);
-      setTokenList(tokens);
+      const filteredTokens = tokens.filter((token: Item) => {
+        const match = token.website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
+        if (match) {
+          const creator = match[1];
+          return !filterAuthor || creator === filterAuthor;
+        }
+      });
+      console.log("filteredTokens received:", filteredTokens);
+      setTokenList(filteredTokens);
     } catch (error) {
       console.error("Error fetching tokens:", error);
     } finally {
