@@ -338,7 +338,7 @@ export default function CreatorModelPage({
 
       {/* Main Content Container */}
       <div
-        style={{ zoom: 0.9 }}
+        style={{ zoom: 0.8 }}
         className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 mx-auto w-full"
       >
         <Navbar />
