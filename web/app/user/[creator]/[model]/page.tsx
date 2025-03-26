@@ -193,6 +193,7 @@ export default function Home({
                 setHolderCount(tokenData.data.holderCount);
               }
             }
+            setIsLoading(false);
           } catch (tokenError) {
             console.error("Error fetching token data:", tokenError);
           }
@@ -204,7 +205,6 @@ export default function Home({
         setError(
           error instanceof Error ? error.message : "Failed to fetch data"
         );
-      } finally {
         setIsLoading(false);
       }
     };
@@ -250,7 +250,13 @@ export default function Home({
       setTimeout(() => setCopied(false), 2000); // Reset after 2 seconds
     }
   };
-
+  if (isLoading) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
+      </div>
+    );
+  }
   // Main Layout
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
