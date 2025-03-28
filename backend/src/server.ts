@@ -131,7 +131,7 @@ if (process.env.NODE_ENV !== 'test') {
   if (process.env.USE_HTTPS === 'true' && process.env.SSL_CERT_PATH && process.env.SSL_KEY_PATH) {
     // HTTPS configuration
     try {
-      const projectRoot = path.resolve(__dirname, '../..');
+      const projectRoot = path.resolve(__dirname, '../');
       const certPath = path.resolve(projectRoot, process.env.SSL_CERT_PATH);
       const keyPath = path.resolve(projectRoot, process.env.SSL_KEY_PATH);
       
