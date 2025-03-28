@@ -315,27 +315,72 @@ export function DataTable() {
   const [rowSelection, setRowSelection] = useState({});
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchTokenList = async () => {
     try {
       setLoading(true);
+      setError(null);
       const apiUrl = `${ENVS.API_URL}/tokens`;
       console.log("Fetching tokens from:", apiUrl);
 
-      const response = await fetch(apiUrl);
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("API response not OK:", response.status, errorText);
-        throw new Error(
-          `Failed to fetch tokens: ${response.status} ${errorText}`
-        );
-      }
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+          },
+          cache: 'no-cache',
+          credentials: 'omit', // Don't send cookies with the request
+        });
+        
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("API response not OK:", response.status, errorText);
+          setError(`Failed to fetch tokens: ${response.status} ${errorText.substring(0, 100)}`);
+          return;
+        }
 
-      const tokens = await response.json();
-      console.log("Tokens received:", tokens.length);
-      setTokenList(tokens);
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          const text = await response.text();
+          console.error("Response is not JSON:", contentType, text.substring(0, 200));
+          setError(`Received non-JSON response: ${contentType}`);
+          return;
+        }
+
+        const data = await response.json();
+        console.log("API response:", data);
+        
+        // Check if the response has a 'value' property containing the token array
+        const tokens = data.value || data;
+        
+        if (!Array.isArray(tokens)) {
+          console.error("Tokens is not an array:", tokens);
+          setError("Tokens data is not in expected format");
+          return;
+        }
+        
+        console.log("Tokens processed:", tokens.length);
+        setTokenList(tokens);
+      } catch (fetchError) {
+        console.error("Fetch error:", fetchError);
+        
+        // Check if it might be a mixed content error
+        if (
+          window.location.protocol === 'https:' && 
+          apiUrl.startsWith('http:') && 
+          !(fetchError instanceof TypeError)
+        ) {
+          setError(`Mixed content error: Secure page trying to load insecure API (${apiUrl}). Please update API_URL to use HTTPS.`);
+        } else {
+          setError(`Error fetching tokens: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`);
+        }
+      }
     } catch (error) {
-      console.error("Error fetching tokens:", error);
+      console.error("General error:", error);
+      setError(`Error: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setLoading(false);
     }
@@ -389,6 +434,25 @@ export function DataTable() {
         <div className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF50]">
           Loading tokens...
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full h-64 flex flex-col items-center justify-center">
+        <div className="text-[21px] font-bold font-Ubuntu text-[#FF5252]">
+          Error loading tokens
+        </div>
+        <div className="text-[16px] font-Ubuntu text-[#FFFFFF80] mt-2 max-w-md text-center">
+          {error}
+        </div>
+        <button 
+          onClick={fetchTokenList}
+          className="mt-4 px-4 py-2 bg-[#FFFFFF20] rounded-md hover:bg-[#FFFFFF30] transition-colors"
+        >
+          Try Again
+        </button>
       </div>
     );
   }

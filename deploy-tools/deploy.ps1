@@ -1,9 +1,9 @@
 # Configuration
 $EC2_HOST = "ec2-51-20-108-61.eu-north-1.compute.amazonaws.com"
 $EC2_USER = "ec2-user"
-$KEY_FILE = "deploy-tools/backend.pem"
-$BACKEND_DIR = "backend"
-$WEB_ABI_DIR = "web/abi"
+$KEY_FILE = "backend.pem"
+$BACKEND_DIR = "../backend"
+$WEB_ABI_DIR = "../web/abi"
 $REMOTE_DIR = "/home/ec2-user/paca-models-backend"
 $TEMP_DEPLOY_DIR = "temp-deploy"
 
@@ -17,6 +17,18 @@ if (-not $env:BASESCAN_API_KEY) {
 # Create a temporary deployment directory
 Write-Host "Creating deployment package..."
 New-Item -Path $TEMP_DEPLOY_DIR -ItemType Directory -Force | Out-Null
+
+# Ensure source directories exist
+if (-not (Test-Path $BACKEND_DIR)) {
+  Write-Host "Error: Backend directory not found at $BACKEND_DIR" -ForegroundColor Red
+  exit 1
+}
+
+if (-not (Test-Path $WEB_ABI_DIR)) {
+  Write-Host "Error: Web ABI directory not found at $WEB_ABI_DIR" -ForegroundColor Red
+  exit 1
+}
+
 Copy-Item -Path "$BACKEND_DIR\*" -Destination "$TEMP_DEPLOY_DIR\" -Recurse -Force
 Copy-Item -Path "$BACKEND_DIR\.env" -Destination "$TEMP_DEPLOY_DIR\" -Force
 
@@ -86,50 +98,76 @@ echo 'BASE_MAINNET_RPC_URL=https://mainnet.base.org' >> $REMOTE_DIR/.env
 "@
 ssh -i $KEY_FILE "$EC2_USER@$EC2_HOST" $sshEnvCommand
 
+# Copy .env file to the correct location
+Write-Host "Copying .env file to the correct location..."
+ssh -i $KEY_FILE -o StrictHostKeyChecking=no ec2-user@$EC2_HOST "cp /home/ec2-user/paca-models-backend/.env /home/ec2-user/paca-models-backend/dist/.env"
+
 # Set up backend on EC2
 Write-Host "Setting up backend on EC2..."
 $setupCommands = @"
-# Install Node.js 16
-curl -fsSL https://rpm.nodesource.com/setup_16.x | sudo bash -
-sudo yum install -y nodejs
+# Remove existing Node.js and npm
+sudo yum remove -y nodejs npm
 
-# Install MongoDB
-sudo tee /etc/yum.repos.d/mongodb-org-6.0.repo << EOF
-[mongodb-org-6.0]
+# Install Node.js 20 from NodeSource repository
+curl -fsSL https://rpm.nodesource.com/setup_20.x | sudo bash -
+sudo yum install -y nodejs
+node --version
+npm --version
+
+# Install and configure MongoDB
+echo '[mongodb-org-6.0]
 name=MongoDB Repository
 baseurl=https://repo.mongodb.org/yum/amazon/2023/mongodb-org/6.0/x86_64/
 gpgcheck=1
 enabled=1
-gpgkey=https://www.mongodb.org/static/pgp/server-6.0.asc
-EOF
-
+gpgkey=https://www.mongodb.org/static/pgp/server-6.0.asc' | sudo tee /etc/yum.repos.d/mongodb-org-6.0.repo
 sudo yum install -y mongodb-org
 sudo systemctl start mongod
 sudo systemctl enable mongod
 
-# Install PM2 globally
-sudo npm uninstall -g pm2
-sudo npm install -g pm2@latest
-
-# Set up environment variables
-cat > $REMOTE_DIR/.env << EOF
-NODE_ENV=production
-MONGO_URI=mongodb://127.0.0.1:27017/huggingface_db
-BASESCAN_API_KEY=$($env:BASESCAN_API_KEY)
-BASE_MAINNET_RPC_URL=https://mainnet.base.org
-RPC_URL=https://mainnet.base.org
-EOF
-
 # Install dependencies and build
-cd $REMOTE_DIR
+cd /home/ec2-user/paca-models-backend
 npm install
 npm run build
 
-# Start the application with PM2
+# Verify the correct path exists
+ls -la dist/src/
+if [ ! -f dist/src/server.js ]; then
+  echo "ERROR: server.js not found in expected location"
+  exit 1
+fi
+
+# Copy .env file to the correct location and set up environment variables
+cp .env dist/.env
+cp .env dist/src/.env
+chmod 600 dist/.env
+chmod 600 dist/src/.env
+
+# Create environment file for PM2
+cat > ecosystem.config.js << 'EOF'
+module.exports = {
+  apps : [{
+    name: 'paca-backend',
+    script: 'dist/src/server.js',
+    env: {
+      NODE_ENV: 'production',
+      MONGO_URI: 'mongodb://127.0.0.1:27017/huggingface_db',
+      RPC_URL: 'https://mainnet.base.org',
+      BASE_MAINNET_RPC_URL: 'https://mainnet.base.org',
+      BASESCAN_API_KEY: '${BASESCAN_API_KEY}'
+    }
+  }]
+};
+EOF
+
+# Install PM2 globally and configure
+npm install -g pm2
 pm2 delete paca-backend || true
-pm2 start dist/src/server.js --name paca-backend --interpreter node
+
+# Start the application with PM2 using the ecosystem file
+pm2 start ecosystem.config.js
 pm2 save
-pm2 startup | grep -v "sudo" | bash
+pm2 startup systemd -u ec2-user --hp /home/ec2-user
 
 # Set up SSL certificates
 sudo mkdir -p /etc/nginx/ssl
