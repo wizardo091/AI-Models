@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
 import axios from "axios";
-import { TokenInfo, ITokenContractInfo } from "../types/token";
+import { TokenInfo, GraduatedEvent } from "../types/token";
 import logger from "../config/logger";
 import { BONDING_ABI, FERC20_ABI } from "../abi";
 
@@ -78,15 +78,6 @@ class TokenService {
       try {
         this.provider = new ethers.providers.JsonRpcProvider(rpcUrl);
 
-        // Configure provider after initialization
-        // if (this.provider.connection) {
-        //   this.provider.connection.timeout = 30000; // 30 second timeout
-        //   this.provider.connection.headers = {
-        //     Accept: "application/json",
-        //     "Content-Type": "application/json",
-        //   };
-        // }
-
         logger.info("Provider initialized successfully");
       } catch (error: any) {
         console.log(error.message);
@@ -131,6 +122,41 @@ class TokenService {
     } catch (error: any) {
       logger.error("Error initializing contract:", error);
       throw new Error(`Failed to initialize contract: ${error.message}`);
+    }
+  }
+
+  private async getGraduatedEventForToken(
+    tokenAddress: string
+  ): Promise<GraduatedEvent | null> {
+    try {
+      if (!this.contract) {
+        this.initializeContract();
+      }
+
+      if (!this.contract) {
+        logger.error("Contract initialization failed during token discovery");
+        return null;
+      }
+
+      const filter = this.contract.filters.Graduated(tokenAddress);
+
+      const logs = await this.contract.queryFilter(filter);
+
+      if (logs.length === 0) {
+        logger.info(`No Graduated event found for token: ${tokenAddress}`);
+        return null;
+      }
+
+      const { args, blockNumber } = logs[0];
+
+      return {
+        token: args?.token,
+        agentToken: args?.agentToken,
+        blockNumber,
+      };
+    } catch (error) {
+      console.error("Error fetching events:", error);
+      return null;
     }
   }
 
@@ -302,6 +328,7 @@ class TokenService {
       let tvl = "$0";
       let priceChangePercent = "+0.00%";
       let isGraduated = false;
+      let graduationTime = 0;
 
       try {
         if (this.contract && tokenAddress) {
@@ -347,6 +374,10 @@ class TokenService {
 
           if (tokenInfo) {
             isGraduated = tokenInfo.tradingOnUniswap;
+            if (isGraduated) {
+              const event = await this.getGraduatedEventForToken(tokenAddress);
+              graduationTime = event?.blockNumber ?? 0;
+            }
           }
         }
       } catch (error) {
@@ -400,6 +431,7 @@ class TokenService {
         contractAddress: tokenAddress,
         website: website,
         isGraduated: isGraduated,
+        graduationTime: graduationTime,
       };
     } catch (error: any) {
       logger.error("Error formatting token info:", error);
@@ -416,6 +448,7 @@ class TokenService {
         contractAddress: contractTokenInfo?.token || "",
         website: contractTokenInfo?.website || "",
         isGraduated: false,
+        graduationTime: 0,
       };
     }
   }
@@ -672,6 +705,7 @@ class TokenService {
         contractAddress: tokenAddress,
         website: "",
         isGraduated: false,
+        graduationTime: 0,
         isFallback: true, // Mark as fallback token for future refresh attempts
         fallbackCreatedAt: Date.now(), // Track when the fallback was created
         needsRealData: true, // Flag to indicate this token needs real data urgently
@@ -699,6 +733,7 @@ class TokenService {
         contractAddress: tokenAddress,
         website: "",
         isGraduated: false,
+        graduationTime: 0,
         isFallback: true,
         fallbackCreatedAt: Date.now(),
         needsRealData: true,

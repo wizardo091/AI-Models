@@ -8,6 +8,7 @@ export interface TokenInfo {
   contractAddress: string;
   website: string;
   isGraduated: boolean;
+  graduationTime: number;
   isFallback?: boolean;
   fallbackCreatedAt?: number;
   needsRealData?: boolean;
@@ -23,4 +24,10 @@ export interface ITokenContractInfo {
   liquidity: string;
   token: string;
   website: string;
+}
+
+export interface GraduatedEvent {
+  token: string;
+  agentToken: string;
+  blockNumber: number;
 }

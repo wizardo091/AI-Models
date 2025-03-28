@@ -13,7 +13,6 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useRouter } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 import { ENVS } from "@/configuration";
 
@@ -27,13 +26,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Link from "next/link";
-
-import { readContract } from "@wagmi/core";
-import { Abi, type Address } from "viem";
-import Bonding from "@/abi/Bonding.json";
-import { config } from "@/app/client-layout";
-import { ITokenInfo } from "@/lib/interface";
-import { extractTokenData, fetchModelData } from "@/lib/helper";
 
 type Item = {
   Token: string;
@@ -197,7 +189,7 @@ const columns: ColumnDef<Item>[] = [
     ),
   },
   {
-    accessorKey: "Singularity",
+    accessorKey: "isGraduated",
     header: ({ column }) => {
       return (
         <Button
@@ -210,16 +202,23 @@ const columns: ColumnDef<Item>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        <Button
-          variant="ghost"
-          className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
-        >
-          View
-        </Button>
-      </div>
-    ),
+    cell: ({ row }) => {
+      const isGraduated = row.getValue("isGraduated") as boolean;
+      return (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {isGraduated ? (
+            <img src="/check.svg" className="w-auto h-[50px]" />
+          ) : (
+            <Button
+              variant="ghost"
+              className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
+            >
+              View
+            </Button>
+          )}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "hrChg24",
@@ -265,7 +264,6 @@ const columns: ColumnDef<Item>[] = [
       <div className="capitalize">{row.getValue("contractAddress")}</div>
     ),
   },
-
   {
     accessorKey: "TVL",
 
@@ -311,18 +309,12 @@ const columns: ColumnDef<Item>[] = [
 ];
 
 export function DataTable() {
-  const router = useRouter();
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
-  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
-  const [singularityFilter, setSingularityFilter] = useState<boolean | null>(
-    null
-  );
-  const [marketCapFilter, setMarketCapFilter] = useState<string | null>(null);
 
   const fetchTokenList = async () => {
     try {
