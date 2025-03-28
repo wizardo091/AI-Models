@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 // The backend URL (same as in proxy)
-const BACKEND_URL = 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com';
+const BACKEND_URL = 'https://backend.alpacanetwork.ai';
 
 // Define types for test results
 type TestResult = {

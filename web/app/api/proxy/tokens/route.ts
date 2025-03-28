@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // The actual backend URL
-const BACKEND_URL = 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com';
+const BACKEND_URL = 'https://backend.alpacanetwork.ai';
 
 // Mock token data for use when the backend is unavailable
 const MOCK_TOKENS = [

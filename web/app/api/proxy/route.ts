@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // The actual backend URL (HTTPS since we're using SSL)
-const BACKEND_URL = 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com';
+const BACKEND_URL = 'https://backend.alpacanetwork.ai';
 
 // Timeout for fetch requests in milliseconds (30 seconds)
 const FETCH_TIMEOUT = 30000;
