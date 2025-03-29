@@ -12,7 +12,7 @@ export const ENVS = {
 
   // API Configuration
   // All API calls should go through the API routes
-  API_URL: process.env.NEXT_PUBLIC_API_URL || "/api",
+  API_URL: process.env.NEXT_PUBLIC_API_URL || "/api/proxy",
   PROJECT_ID: process.env.NEXT_PUBLIC_PROJECT_ID || "edf35e22421d4824a9b4a6459f24bf49",
   BASESCAN_API_KEY: process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "",
 

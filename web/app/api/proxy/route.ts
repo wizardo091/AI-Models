@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // The actual backend URL (HTTPS since we're using SSL)
-const BACKEND_URL = 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com';
+const BACKEND_URL = 'https://backend.alpacanetwork.ai';
 
 // Timeout for fetch requests in milliseconds (30 seconds)
 const FETCH_TIMEOUT = 30000;
@@ -56,45 +56,6 @@ const fetchWithTimeout = async (url: string, options: RequestInit, timeout: numb
   }
 };
 
-// Mock data for use when the backend is completely unreachable
-const getMockTokens = () => {
-  return [
-    {
-      "Token": "llama-2-70b",
-      "MarketCap": "$0.00",
-      "hrChg24": "+0.00%",
-      "imgurl": "https://cdn-avatars.huggingface.co/v1/production/uploads/646cf8084eefb026fb8fd8bc/oCTqufkdTkjyGodsx1vo1.png",
-      "TVL": "$0.00",
-      "Holders": "892",
-      "contractAddress": "0x1234567890123456789012345678901234567890",
-      "website": "https://huggingface.co/meta-llama/Llama-2-70b",
-      "isGraduated": false
-    },
-    {
-      "Token": "mistralai-7b",
-      "MarketCap": "$0.00",
-      "hrChg24": "+0.00%",
-      "imgurl": "https://cdn-avatars.huggingface.co/v1/production/uploads/62dac1c7a8ead43d20e3e17a/wrLf5yaGC6ng4XME70w6Z.png",
-      "TVL": "$0.00",
-      "Holders": "485",
-      "contractAddress": "0x2345678901234567890123456789012345678901",
-      "website": "https://huggingface.co/mistralai/Mistral-7B-v0.1",
-      "isGraduated": false
-    },
-    {
-      "Token": "falcon-40b",
-      "MarketCap": "$0.00",
-      "hrChg24": "+0.00%",
-      "imgurl": "https://cdn-avatars.huggingface.co/v1/production/uploads/61a8d1aac664736898ffc84f/AT6cAB5ZNwCcqFMal71WD.jpeg",
-      "TVL": "$0.00",
-      "Holders": "378",
-      "contractAddress": "0x3456789012345678901234567890123456789012",
-      "website": "https://huggingface.co/tiiuae/falcon-40b",
-      "isGraduated": false
-    }
-  ];
-};
-
 export async function GET(request: NextRequest) {
   try {
     const url = new URL(request.url);
@@ -137,21 +98,6 @@ export async function GET(request: NextRequest) {
         const errorText = await response.text();
         console.error(`Error response body:`, errorText);
         
-        // If the path is /tokens and we get an error, return mock data
-        if (targetPath === '/tokens') {
-          console.log('Returning mock token data as fallback');
-          return NextResponse.json(getMockTokens(), {
-            status: 200,
-            headers: {
-              'Access-Control-Allow-Origin': '*',
-              'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-              'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-              'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
-              'X-Data-Source': 'fallback'
-            }
-          });
-        }
-        
         return NextResponse.json(
           { 
             error: `Backend returned error: ${response.status}`, 
@@ -173,25 +119,15 @@ export async function GET(request: NextRequest) {
 
       const data = await response.json();
 
-      // Set appropriate cache headers based on the endpoint
-      let cacheControl = 'public, s-maxage=60, stale-while-revalidate=300';
-      
-      // For token data, use shorter cache duration
-      if (targetPath.includes('/tokens')) {
-        cacheControl = 'public, s-maxage=60, stale-while-revalidate=120';
-      }
-      // For static data like documentation, use longer cache duration
-      else if (targetPath.includes('/docs') || targetPath.includes('/static')) {
-        cacheControl = 'public, s-maxage=3600, stale-while-revalidate=86400';
-      }
-
       return NextResponse.json(data, {
         status: response.status,
         headers: {
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-          'Cache-Control': cacheControl
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
     } catch (error) {
@@ -203,21 +139,6 @@ export async function GET(request: NextRequest) {
         } : error,
         path: targetPath
       });
-      
-      // For tokens endpoint, return mock data when all else fails
-      if (targetPath === '/tokens') {
-        console.log('Returning mock token data after fetch error');
-        return NextResponse.json(getMockTokens(), {
-          status: 200,
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-            'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
-            'X-Data-Source': 'fallback'
-          }
-        });
-      }
       
       if (error instanceof DOMException && error.name === 'AbortError') {
         return NextResponse.json(
@@ -247,7 +168,7 @@ export async function GET(request: NextRequest) {
           timestamp: new Date().toISOString()
         },
         { 
-          status: 500,
+          status: 503,
           headers: {
             'Access-Control-Allow-Origin': '*',
             'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -265,6 +186,7 @@ export async function GET(request: NextRequest) {
         stack: error.stack
       } : error
     });
+    
     return NextResponse.json(
       { 
         error: 'Failed to process request', 

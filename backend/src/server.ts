@@ -69,11 +69,9 @@ app.use((req, res, next) => {
 // Middleware
 app.use(security);
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' 
-    ? ['https://models.alpacanetwork.ai', 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3001', 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:3000'] 
-    : ['http://localhost:3000', 'http://localhost:3001'],
+  origin: '*',  // Allow requests from all origins
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   credentials: true
 }));
 app.use(express.json()); // Enable JSON parsing
@@ -133,7 +131,7 @@ if (process.env.NODE_ENV !== 'test') {
   if (process.env.USE_HTTPS === 'true' && process.env.SSL_CERT_PATH && process.env.SSL_KEY_PATH) {
     // HTTPS configuration
     try {
-      const projectRoot = path.resolve(__dirname, '../..');
+      const projectRoot = path.resolve(__dirname, '../');
       const certPath = path.resolve(projectRoot, process.env.SSL_CERT_PATH);
       const keyPath = path.resolve(projectRoot, process.env.SSL_KEY_PATH);
       
@@ -180,8 +178,7 @@ if (process.env.NODE_ENV !== 'test') {
       nodeVersion: process.version,
       address: typeof addr === 'string' ? addr : addr?.address,
       family: typeof addr === 'string' ? null : addr?.family,
-      url: process.env.USE_HTTPS === 'true' ? `https://localhost:${PORT}` : `http://localhost:${PORT}`
-    });
+      url: process.env.USE_HTTPS === 'true' ? `https://localhost:${PORT}` : `http://localhost:${PORT}`    });
   });
 
   server.on('listening', () => {
@@ -258,3 +255,4 @@ if (process.env.NODE_ENV !== 'test') {
 
 // Export for testing
 export { app, connectDB };
+

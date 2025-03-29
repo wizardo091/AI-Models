@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 // The actual backend URL (HTTPS since we're using SSL)
-const BACKEND_URL = 'https://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com';
+const BACKEND_URL = 'https://backend.alpacanetwork.ai';
 
 // Timeout for fetch requests in milliseconds (30 seconds)
 const FETCH_TIMEOUT = 30000;
@@ -78,7 +78,9 @@ export async function GET(
       return NextResponse.json(data, {
         status: response.status,
         headers: {
-          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
     } catch (error) {
@@ -164,7 +166,9 @@ export async function POST(
       return NextResponse.json(data, {
         status: response.status,
         headers: {
-          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300'
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Pragma': 'no-cache',
+          'Expires': '0'
         }
       });
     } catch (error) {

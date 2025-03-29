@@ -105,7 +105,7 @@
     // "skipDefaultLibCheck": true,                      /* Skip type checking .d.ts files that are included with TypeScript. */
     "skipLibCheck": true                                 /* Skip type checking all .d.ts files. */
   },
-  "include": ["src/**/*", "src/**/*.json"],
-  "exclude": ["test/**/*", "node_modules", "dist"],
+  "include": ["src/**/*", "src/**/*.json", "abi/**/*"],
+  "exclude": ["node_modules", "dist"],
   "rootDir": "."
 }

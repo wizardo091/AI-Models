@@ -5,17 +5,19 @@ export const security: RequestHandler = helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "data:", "https:"],
-      connectSrc: ["'self'", "https://huggingface.co"],
+      imgSrc: ["'self'", "data:", "https:", "*"],
+      connectSrc: ["'self'", "https:", "http:", "*"],
+      frameSrc: ["'self'", "*"],
+      fontSrc: ["'self'", "https:", "data:"],
     },
   },
-  crossOriginEmbedderPolicy: true,
-  crossOriginOpenerPolicy: true,
+  crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: false,
   crossOriginResourcePolicy: { policy: "cross-origin" },
   dnsPrefetchControl: true,
-  frameguard: { action: "deny" },
+  frameguard: false,
   hidePoweredBy: true,
   hsts: {
     maxAge: 31536000,
@@ -24,6 +26,6 @@ export const security: RequestHandler = helmet({
   },
   ieNoOpen: true,
   noSniff: true,
-  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+  referrerPolicy: { policy: "no-referrer-when-downgrade" },
   xssFilter: true
 }); 
