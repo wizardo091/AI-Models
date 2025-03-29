@@ -308,7 +308,7 @@ const columns: ColumnDef<Item>[] = [
   websiteColumn,
 ];
 
-export function DataTable() {
+export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -326,61 +326,83 @@ export function DataTable() {
 
       try {
         const response = await fetch(apiUrl, {
-          method: 'GET',
+          method: "GET",
           headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
+            Accept: "application/json",
+            "Content-Type": "application/json",
           },
-          cache: 'no-cache',
-          credentials: 'omit', // Don't send cookies with the request
+          cache: "no-cache",
+          credentials: "omit", // Don't send cookies with the request
         });
-        
+
         if (!response.ok) {
           const errorText = await response.text();
           console.error("API response not OK:", response.status, errorText);
-          setError(`Failed to fetch tokens: ${response.status} ${errorText.substring(0, 100)}`);
+          setError(
+            `Failed to fetch tokens: ${response.status} ${errorText.substring(0, 100)}`
+          );
           return;
         }
 
-        const contentType = response.headers.get('content-type');
-        if (!contentType || !contentType.includes('application/json')) {
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
           const text = await response.text();
-          console.error("Response is not JSON:", contentType, text.substring(0, 200));
+          console.error(
+            "Response is not JSON:",
+            contentType,
+            text.substring(0, 200)
+          );
           setError(`Received non-JSON response: ${contentType}`);
           return;
         }
 
         const data = await response.json();
         console.log("API response:", data);
-        
+
         // Check if the response has a 'value' property containing the token array
         const tokens = data.value || data;
-        
+
         if (!Array.isArray(tokens)) {
           console.error("Tokens is not an array:", tokens);
           setError("Tokens data is not in expected format");
           return;
         }
-        
+
         console.log("Tokens processed:", tokens.length);
-        setTokenList(tokens);
+        const filteredTokens = tokens.filter((token: Item) => {
+          const match = token.website.match(
+            /huggingface\.co\/([^/]+)\/([^/]+)/
+          );
+          if (match) {
+            const creator = match[1];
+            return !filterAuthor || creator === filterAuthor;
+          }
+        });
+        console.log("filteredTokens received:", filteredTokens);
+        setTokenList(filteredTokens);
       } catch (fetchError) {
         console.error("Fetch error:", fetchError);
-        
+
         // Check if it might be a mixed content error
         if (
-          window.location.protocol === 'https:' && 
-          apiUrl.startsWith('http:') && 
+          window.location.protocol === "https:" &&
+          apiUrl.startsWith("http:") &&
           !(fetchError instanceof TypeError)
         ) {
-          setError(`Mixed content error: Secure page trying to load insecure API (${apiUrl}). Please update API_URL to use HTTPS.`);
+          setError(
+            `Mixed content error: Secure page trying to load insecure API (${apiUrl}). Please update API_URL to use HTTPS.`
+          );
         } else {
-          setError(`Error fetching tokens: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`);
+          setError(
+            `Error fetching tokens: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`
+          );
         }
       }
     } catch (error) {
       console.error("General error:", error);
-      setError(`Error: ${error instanceof Error ? error.message : String(error)}`);
+      setError(
+        `Error: ${error instanceof Error ? error.message : String(error)}`
+      );
     } finally {
       setLoading(false);
     }
@@ -447,7 +469,7 @@ export function DataTable() {
         <div className="text-[16px] font-Ubuntu text-[#FFFFFF80] mt-2 max-w-md text-center">
           {error}
         </div>
-        <button 
+        <button
           onClick={fetchTokenList}
           className="mt-4 px-4 py-2 bg-[#FFFFFF20] rounded-md hover:bg-[#FFFFFF30] transition-colors"
         >
@@ -467,13 +489,16 @@ export function DataTable() {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
+                  style={{
+                    borderColor: "rgba(255, 255, 255, 0.40)",
+                  }}
                   className="border-b border-[#FFFFFF20] bg-[#151515]"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
                       <TableHead
                         key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]"
+                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515]"
                       >
                         {header.isPlaceholder
                           ? null
@@ -487,16 +512,26 @@ export function DataTable() {
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody>
+            <TableBody className="!bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className="backdrop-blur-[12px] bg-[#FFFFFF04] border border-[#FFFFFF20]"
+                    style={{
+                      backgroundColor: "rgba(255, 255, 255, 0.04)",
+                      borderWidth: "0px",
+                    }}
+                    className="backdrop-blur-[12%]  border border-[#FFFFFF20]"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-4">
+                      <TableCell
+                        style={{
+                          backgroundColor: "rgba(255, 255, 255, 0.04)",
+                        }}
+                        key={cell.id}
+                        className="py-4  backdrop-blur-[12%]"
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()

@@ -34,6 +34,8 @@ import Bonding from "@/abi/Bonding.json";
 import { config } from "@/app/client-layout";
 import { ITokenInfo } from "@/lib/interface";
 import { extractTokenData, fetchModelData } from "@/lib/helper";
+import SecondaryButton from "./SecondaryButton";
+import PrimaryButton from "./PrimaryButton";
 
 type Item = {
   Token: string;
@@ -65,7 +67,7 @@ const columns: ColumnDef<Item>[] = [
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Token
+          AI Model Organisation
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       );
@@ -307,10 +309,36 @@ const columns: ColumnDef<Item>[] = [
       </div>
     ),
   },
+  {
+    accessorKey: "balance",
+    header: ({ column }) => {
+      return (
+        <Button
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Balance
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => (
+      <div className="text-[21px] font-bold font-Ubuntu">
+        {parseFloat(row.getValue("balance")).toFixed(2)}
+      </div>
+    ),
+  },
   websiteColumn,
 ];
 
-export function DataTablePortfolio() {
+export function DataTablePortfolio({
+  address,
+  filterAuthor,
+}: {
+  address: string;
+  filterAuthor?: string;
+}) {
   const router = useRouter();
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -324,76 +352,10 @@ export function DataTablePortfolio() {
   );
   const [marketCapFilter, setMarketCapFilter] = useState<string | null>(null);
 
-  // Dummy data for testing
-  const dummyTokens: Item[] = [
-    {
-      Token: "llama-2-70b",
-      MarketCap: "$1,245,000",
-      hrChg24: "+5.2%",
-      imgurl:
-        "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$890,000",
-      Holders: "1,245",
-      contractAddress: "0x1234567890abcdef1234567890abcdef12345678",
-      website: "https://huggingface.co/meta-llama/Llama-2-70b",
-      Singularity: "Yes",
-    },
-    {
-      Token: "mistral-7b",
-      MarketCap: "$980,000",
-      hrChg24: "-2.1%",
-      imgurl:
-        "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$750,000",
-      Holders: "987",
-      contractAddress: "0xabcdef1234567890abcdef1234567890abcdef12",
-      website: "https://huggingface.co/mistralai/Mistral-7B-v0.1",
-      Singularity: "No",
-    },
-    {
-      Token: "gpt-j-6b",
-      MarketCap: "$560,000",
-      hrChg24: "+1.8%",
-      imgurl:
-        "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$420,000",
-      Holders: "654",
-      contractAddress: "0x7890abcdef1234567890abcdef1234567890abcd",
-      website: "https://huggingface.co/EleutherAI/gpt-j-6b",
-      Singularity: "Yes",
-    },
-    {
-      Token: "falcon-40b",
-      MarketCap: "$2,100,000",
-      hrChg24: "+8.7%",
-      imgurl:
-        "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$1,800,000",
-      Holders: "2,134",
-      contractAddress: "0xdef1234567890abcdef1234567890abcdef12345",
-      website: "https://huggingface.co/tiiuae/falcon-40b",
-      Singularity: "Yes",
-    },
-    {
-      Token: "bloom-7b1",
-      MarketCap: "$340,000",
-      hrChg24: "-4.3%",
-      imgurl:
-        "https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-      TVL: "$290,000",
-      Holders: "432",
-      contractAddress: "0x567890abcdef1234567890abcdef1234567890ab",
-      website: "https://huggingface.co/bigscience/bloom-7b1",
-      Singularity: "No",
-    },
-  ];
-
   const fetchTokenList = async () => {
-    // Commented out actual API fetch
-    /*
     try {
       setLoading(true);
-      const apiUrl = `${ENVS.API_URL}/tokens`;
+      const apiUrl = `${ENVS.API_URL}/portfolio/getHolding?address=${address}`;
       console.log("Fetching tokens from:", apiUrl);
 
       const response = await fetch(apiUrl);
@@ -406,18 +368,22 @@ export function DataTablePortfolio() {
       }
 
       const tokens = await response.json();
-      console.log("Tokens received:", tokens.length);
-      setTokenList(tokens);
+      console.log("tokens received:", tokens.data.portfolioItems);
+      let tokenList = tokens.data.portfolioItems;
+      const filteredTokens = tokenList.filter((token: Item) => {
+        const match = token.website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
+        if (match) {
+          const creator = match[1];
+          return !filterAuthor || creator === filterAuthor;
+        }
+      });
+      console.log("filteredTokens received:", filteredTokens);
+      setTokenList(filteredTokens);
     } catch (error) {
       console.error("Error fetching tokens:", error);
     } finally {
       setLoading(false);
     }
-    */
-
-    // Using dummy data instead
-    setTokenList(dummyTokens);
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -475,6 +441,12 @@ export function DataTablePortfolio() {
   return (
     <div className="w-full">
       <div className="rounded-md">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4">
+          <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
+            <PrimaryButton name="Portfolio Page" />
+          </span>
+          <SecondaryButton name="Add More Models" />
+        </div>
         {/* Desktop View */}
         <div className="hidden md:block">
           <Table>
@@ -482,13 +454,16 @@ export function DataTablePortfolio() {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
-                  className="border-b border-[#FFFFFF20] bg-[#000000]"
+                  style={{
+                    borderColor: "rgba(255, 255, 255, 0.40)",
+                  }}
+                  className="border-b border-[#FFFFFF20] bg-[#151515]"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
                       <TableHead
                         key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]"
+                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515]"
                       >
                         {header.isPlaceholder
                           ? null
@@ -502,16 +477,26 @@ export function DataTablePortfolio() {
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody>
+            <TableBody className="!bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className="backdrop-blur-[12px] bg-[#FFFFFF04] border border-[#FFFFFF20]"
+                    style={{
+                      backgroundColor: "rgba(255, 255, 255, 0.04)",
+                      borderWidth: "0px",
+                    }}
+                    className="backdrop-blur-[12%]  border border-[#FFFFFF20]"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-4">
+                      <TableCell
+                        style={{
+                          backgroundColor: "rgba(255, 255, 255, 0.04)",
+                        }}
+                        key={cell.id}
+                        className="py-4  backdrop-blur-[12%]"
+                      >
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()
@@ -558,7 +543,7 @@ export function DataTablePortfolio() {
                     <TableRow
                       key={row.id}
                       data-state={row.getIsSelected() && "selected"}
-                      className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
+                      className="border backdrop-blur-[12px]  text-white"
                     >
                       <TableCell className="py-4">
                         {flexRender(
@@ -593,7 +578,7 @@ export function DataTablePortfolio() {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
+                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px]  text-white">
                         <TableCell
                           colSpan={4}
                           className="p-4 border border-[#FFFFFF20]"
