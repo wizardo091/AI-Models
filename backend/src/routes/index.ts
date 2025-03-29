@@ -5,6 +5,7 @@ import huggingfaceRoutes from "./huggingface";
 import { ApiError } from "../types/error";
 import tradingviewRoutes from "./tradingview.routes";
 import tokenRoutes from "./tokenRoutes";
+import portfolioRoutes from "./portfolioRoutes";
 
 const router = express.Router();
 
@@ -17,6 +18,7 @@ router.use("/udf", tradingviewRoutes);
 
 // Token routes
 router.use("/tokens", tokenRoutes);
+router.use("/portfolio", portfolioRoutes);
 
 // 404 handler - should be last
 router.use((req, res, next) => {

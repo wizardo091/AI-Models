@@ -7,7 +7,7 @@ import Footer from "@/components/ui/Footer";
 
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
-import { createConfig, http, useReadContract } from "wagmi";
+import { createConfig, http, useAccount, useReadContract } from "wagmi";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 import { ModelData } from "@/app/types/ModelDataType";
@@ -43,7 +43,7 @@ export default function Home({
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
   const [ticker, setTicker] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
+  const { address } = useAccount();
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [fromAmount, setFromAmount] = useState("");
   const [toAmount, setToAmount] = useState("");
@@ -277,13 +277,13 @@ export default function Home({
         <Navbar />
 
         {/* Content Grid */}
-        <div className="flex flex-col lg:flex-row justify-between gap-4 mt-40 lg:mt-32 w-full">
+        <div className="flex flex-col lg:flex-row justify-between gap-4 mt-30 lg:mt-16 w-full">
           {/* Left Column */}
           <div className="flex flex-col gap-4 rounded-[8px] w-full">
             {/* Header Section */}
 
             <div className="overflow-x-auto">
-              <DataTablePortfolio />
+              <DataTablePortfolio address={address as string} />
             </div>
           </div>
         </div>

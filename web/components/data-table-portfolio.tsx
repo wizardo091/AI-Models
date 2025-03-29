@@ -309,12 +309,34 @@ const columns: ColumnDef<Item>[] = [
       </div>
     ),
   },
+  {
+    accessorKey: "balance",
+    header: ({ column }) => {
+      return (
+        <Button
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Balance
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => (
+      <div className="text-[21px] font-bold font-Ubuntu">
+        {parseFloat(row.getValue("balance")).toFixed(2)}
+      </div>
+    ),
+  },
   websiteColumn,
 ];
 
 export function DataTablePortfolio({
+  address,
   filterAuthor,
 }: {
+  address: string;
   filterAuthor?: string;
 }) {
   const router = useRouter();
@@ -333,7 +355,7 @@ export function DataTablePortfolio({
   const fetchTokenList = async () => {
     try {
       setLoading(true);
-      const apiUrl = `${ENVS.API_URL}/tokens`;
+      const apiUrl = `${ENVS.API_URL}/portfolio/getHolding?address=${address}`;
       console.log("Fetching tokens from:", apiUrl);
 
       const response = await fetch(apiUrl);
@@ -346,7 +368,9 @@ export function DataTablePortfolio({
       }
 
       const tokens = await response.json();
-      const filteredTokens = tokens.filter((token: Item) => {
+      console.log("tokens received:", tokens.data.portfolioItems);
+      let tokenList = tokens.data.portfolioItems;
+      const filteredTokens = tokenList.filter((token: Item) => {
         const match = token.website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
         if (match) {
           const creator = match[1];
