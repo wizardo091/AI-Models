@@ -1,6 +1,103 @@
 # Deployment Tools
 
-This directory contains scripts and tools for deploying the Paca Models application to production environments.
+This directory contains scripts for deploying, configuring, and testing the AlpacaNetwork backend and API services.
+
+## Consolidated Approach
+
+To simplify deployment and management, we've created a unified deployment script that consolidates the functionality of multiple scripts:
+
+### Unified Deployment Script
+
+The `unified-deploy.ps1` script provides a consolidated interface for common deployment tasks:
+
+```powershell
+# Verify all API endpoints
+.\unified-deploy.ps1 -Action verify-apis
+
+# Deploy the full backend
+.\unified-deploy.ps1 -Action deploy-backend
+
+# Deploy the simple server (for quick testing/debugging)
+.\unified-deploy.ps1 -Action deploy-simple
+
+# Fix the Nginx configuration
+.\unified-deploy.ps1 -Action fix-nginx
+```
+
+### Available Actions
+
+- **verify-apis**: Tests all API endpoints to ensure they're working correctly
+- **deploy-backend**: Builds and deploys the full TypeScript backend
+- **deploy-simple**: Deploys a simplified Express server that implements all API endpoints with mock data
+- **fix-nginx**: Updates the Nginx configuration to properly proxy all API endpoints
+
+## API Endpoints
+
+The backend exposes the following API endpoints:
+
+### UDF API (TradingView)
+
+- `GET /api/udf/health`: Health check endpoint
+- `GET /api/udf/config`: Configuration for the UDF API
+- `GET /api/udf/symbols`: Symbol information (requires `symbol` query parameter)
+- `GET /api/udf/history`: Historical price data (requires `symbol`, `resolution`, `from`, `to` query parameters)
+
+### Token API
+
+- `GET /api/tokens`: List of all tokens
+- `GET /api/tokens/holders/:tokenAddress`: Token holders for a specific token
+
+### Auth API
+
+- `GET /api/auth/status`: Authentication status endpoint
+
+### Portfolio API
+
+- `GET /api/portfolio`: Basic portfolio information
+- `GET /api/portfolio/getHolding`: Detailed portfolio holdings (requires `address` query parameter)
+
+### Assets API
+
+- `GET /api/assets`: List of available assets
+
+### Huggingface API
+
+- `GET /api/huggingface/models`: List of available models
+
+## Legacy Scripts
+
+The following scripts are maintained for backward compatibility but are superseded by the unified deployment script:
+
+### Deployment Scripts
+
+- `deploy.ps1`: Original deployment script
+- `clean-deploy.ps1`: Streamlined deployment script
+- `redeploy-backend.ps1`: Script to redeploy the backend
+
+### API Verification Scripts
+
+- `verify-api.ps1`: Basic API verification
+- `verify-udf-api.ps1`: UDF API verification
+- `verify-all-apis.ps1`: Comprehensive API verification
+
+### Nginx Configuration Scripts
+
+- `fix-nginx.ps1`: Basic Nginx configuration fix
+- `fix-nginx-simple.ps1`: Simplified Nginx configuration
+- `fix-nginx-all-apis.ps1`: Configure Nginx for all API endpoints
+
+### Test Servers
+
+- `simple-server.js`: Minimal test server
+- `simple-udf-server.js`: UDF API test server
+- `simple-test-server.js`: Comprehensive test server with all API endpoints
+
+## Server Information
+
+- EC2 Instance: `ec2-51-20-108-61.eu-north-1.compute.amazonaws.com`
+- Nginx Configuration: `/etc/nginx/nginx.conf`
+- Backend Directory: `~/paca-models-backend`
+- PM2 Service Name: `paca-backend`
 
 ## Directory Structure
 

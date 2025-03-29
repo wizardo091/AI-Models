@@ -9,6 +9,10 @@ const router = Router();
 router.use(rateLimiter);
 
 // UDF API endpoints
+router.get("/health", tradingViewController.getHealth);
+
+router.get("/config", tradingViewController.getConfig);
+
 router.get(
   "/symbols",
   validateRequest({
@@ -20,7 +24,7 @@ router.get(
 router.get(
   "/history",
   validateRequest({
-    query: ["from", "to", "resolution", "tokenAddress"],
+    query: ["from", "to", "resolution"],
   }),
   tradingViewController.getHistory
 );

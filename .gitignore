@@ -6,11 +6,10 @@
 *.key
 deploy-tools/backend.pem
 
-# Deployment and maintenance scripts
-# (Add specific scripts here if they contain sensitive information)
-
-# Token deduplication hotfix files
-deploy-tools/hotfixes/
+# Deployment archives and backups
+deploy-tools/archive/
+*.tar.gz
+*.bak
 
 # Environment files
 .env
@@ -41,6 +40,8 @@ test.html
 monitor.js
 test-token-service.js
 check-token.js
+backend/test-*.js
+backend/simple-test-server.js
 
 # Logs
 logs/
@@ -54,3 +55,7 @@ yarn-error.log*
 .vscode/
 *.swp
 *.swo
+
+# JavaScript archives
+js-archive/
+backend/js-archive/

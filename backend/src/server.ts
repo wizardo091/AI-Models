@@ -34,6 +34,7 @@ console.log('Resolved .env path:', envPath);
 console.log('RPC_URL:', process.env.RPC_URL);
 console.log('BASE_MAINNET_RPC_URL:', process.env.BASE_MAINNET_RPC_URL);
 console.log('BASESCAN_API_KEY:', process.env.BASESCAN_API_KEY);
+console.log('BONDING_CONTRACT_ADDRESS:', process.env.BONDING_CONTRACT_ADDRESS);
 
 import router from "./routes";
 import { errorHandler } from './middleware/errorHandler';
@@ -42,6 +43,9 @@ import { security } from './middleware/security';
 import mongoose from 'mongoose';
 import logger from './config/logger';
 import helmet from "helmet";
+
+// Import our price tracking job
+import { scheduleVirtualTokenPriceTracking } from './jobs/trackVirtualTokenPrices';
 
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
@@ -59,6 +63,9 @@ import helmet from "helmet";
 
 const app = express();
 const PORT = process.env.NODE_ENV === 'test' ? (process.env.TEST_PORT || 5000) : 3001;
+
+// Set trust proxy for proper client IP detection
+app.set("trust proxy", true);
 
 // Set global timeout for all requests - 30 seconds
 app.use(timeout('30s'));
@@ -178,7 +185,16 @@ if (process.env.NODE_ENV !== 'test') {
       nodeVersion: process.version,
       address: typeof addr === 'string' ? addr : addr?.address,
       family: typeof addr === 'string' ? null : addr?.family,
-      url: process.env.USE_HTTPS === 'true' ? `https://localhost:${PORT}` : `http://localhost:${PORT}`    });
+      url: process.env.USE_HTTPS === 'true' ? `https://localhost:${PORT}` : `http://localhost:${PORT}`
+    });
+
+    // Start virtual token price tracking job
+    if (process.env.BONDING_CONTRACT_ADDRESS) {
+      scheduleVirtualTokenPriceTracking();
+      logger.info('Started virtual token price tracking job');
+    } else {
+      logger.warn('BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking');
+    }
   });
 
   server.on('listening', () => {
@@ -254,5 +270,5 @@ if (process.env.NODE_ENV !== 'test') {
 // theseusVaultService.swapAsset(TheseusTokenData[ARBITRUM].SOL.address, TheseusTokenData[ARBITRUM].USDC.address, BigInt(100000));
 
 // Export for testing
-export { app, connectDB };
+export default app;
 

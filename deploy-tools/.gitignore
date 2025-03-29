@@ -13,6 +13,13 @@ temp-deploy/
 *.tmp
 *~
 
+# Ignore archived files
+archive/
+
+# Ignore deployment packages
+*.tar.gz
+deploy.tar.gz
+
 # Ignore OS specific files
 .DS_Store
 Thumbs.db 

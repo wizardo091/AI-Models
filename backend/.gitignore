@@ -44,5 +44,17 @@ cache/
 test-token-service.js
 monitor.js
 check-token.js
+test-*.js
+simple-*.js
+
+# Deployment packages
+*.tar.gz
+deploy.tar.gz
+
+# Temporary ecosystem config
+ecosystem.config.js
+
+# JavaScript archives
+js-archive/
 
 
