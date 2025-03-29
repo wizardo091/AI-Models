@@ -6,33 +6,46 @@ import { ApiError } from "../types/error";
 import tradingviewRoutes from "./tradingview.routes";
 import tokenRoutes from "./tokenRoutes";
 import portfolioRoutes from "./portfolioRoutes";
+import logger from "../config/logger";
 
 const router = express.Router();
 
+// Log all API requests before routing
+router.use((req, res, next) => {
+  logger.info(`API Request: ${req.method} ${req.originalUrl}`);
+  next();
+});
+
 // Enable all API endpoints with proper logging
-console.log("Registering auth routes at /auth");
+logger.info("Registering auth routes at /auth");
 router.use("/auth", authRoutes);
 
-console.log("Registering assets routes at /assets");
+logger.info("Registering assets routes at /assets");
 router.use("/assets", assetsRoutes);
 
-console.log("Registering huggingface routes at /huggingface");
+logger.info("Registering huggingface routes at /huggingface");
 router.use("/huggingface", huggingfaceRoutes);
 
 // TradingView UDF API routes
-console.log("Registering TradingView UDF routes at /udf");
+logger.info("Registering TradingView UDF routes at /udf");
 router.use("/udf", tradingviewRoutes);
 
 // Token routes
-console.log("Registering token routes at /tokens");
+logger.info("Registering token routes at /tokens");
 router.use("/tokens", tokenRoutes);
 
-console.log("Registering portfolio routes at /portfolio");
+logger.info("Registering portfolio routes at /portfolio");
 router.use("/portfolio", portfolioRoutes);
+
+// Add route for /models endpoint that redirects to huggingface/models
+router.get("/models", (req, res) => {
+  logger.info("Redirecting /models to /huggingface/models");
+  res.redirect("/api/huggingface/models");
+});
 
 // 404 handler - should be last
 router.use((req, res, next) => {
-  console.log(`Route not found: ${req.method} ${req.originalUrl}`);
+  logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
   next(new ApiError(404, "Resource not found"));
 });
 

@@ -5,6 +5,7 @@ import User from "../../models/User";
 import { ApiError } from '../../types/error';
 import { validateWalletAddress } from '../../middleware/validators/wallet.validator';
 import { validate } from '../../middleware/validators/validate';
+import logger from "../../config/logger";
 
 const router = express.Router();
 
@@ -12,6 +13,12 @@ interface AuthRequestBody {
   walletAddress: string;
   signature?: string;
 }
+
+// Add status endpoint for health checks
+router.get("/status", (req: Request, res: Response) => {
+  logger.info("Auth status endpoint called");
+  return res.json({ status: "success", authenticated: false, message: "Authentication service is operational" });
+});
 
 // Generate nonce for signing
 router.post(
