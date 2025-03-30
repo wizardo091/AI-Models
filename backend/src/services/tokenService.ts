@@ -57,6 +57,8 @@ class TokenService {
   private isFetchingTokens: boolean = false; // Lock to prevent concurrent fetches
   private knownTokenAddresses: Set<string> = new Set(); // Store known token addresses
   private lastProcessedIndex: number = 0; // Track the last processed index
+  private providerLastInitializedTime: number = 0; // Track when provider was last initialized
+  private readonly PROVIDER_REFRESH_INTERVAL = 15 * 60 * 1000; // Refresh provider every 15 minutes
 
   constructor() {
     // Initialize with empty data
@@ -64,11 +66,36 @@ class TokenService {
     this.lastFetchTime = 0;
     this.knownTokenAddresses = new Set();
     this.lastProcessedIndex = 0;
+    this.providerLastInitializedTime = 0;
+    
+    // Set up periodic provider refresh
+    setInterval(() => {
+      this.refreshProvider();
+    }, this.PROVIDER_REFRESH_INTERVAL);
+  }
+
+  // Refresh provider connection periodically to prevent staleness
+  private refreshProvider() {
+    try {
+      logger.info("Performing periodic provider refresh");
+      
+      // Force provider reinitialization
+      this.provider = null;
+      this.contract = null;
+      
+      // Reinitialize provider and contract
+      this.initializeProvider();
+      this.initializeContract();
+      
+      logger.info("Provider and contract successfully refreshed");
+    } catch (error) {
+      logger.error("Error during provider refresh:", error);
+    }
   }
 
   // Lazy initialization of provider and contract
   private initializeProvider() {
-    if (!this.provider) {
+    if (!this.provider || Date.now() - this.providerLastInitializedTime > this.PROVIDER_REFRESH_INTERVAL) {
       const rpcUrl = process.env.RPC_URL;
       logger.info(`Initializing provider with RPC URL: ${rpcUrl}`);
       if (!rpcUrl) {
@@ -77,7 +104,7 @@ class TokenService {
       }
       try {
         this.provider = new ethers.providers.JsonRpcProvider(rpcUrl);
-
+        this.providerLastInitializedTime = Date.now();
         logger.info("Provider initialized successfully");
       } catch (error: any) {
         console.log(error.message);
@@ -751,12 +778,21 @@ class TokenService {
 
     logger.info("Starting background token details update");
 
+    // Make sure provider is fresh before starting background updates
+    try {
+      // Force provider refresh to avoid stale connections
+      this.refreshProvider();
+    } catch (error) {
+      logger.error("Provider refresh failed in background update:", error);
+      return;
+    }
+
     // Get all known token addresses
     const allAddresses = Array.from(this.knownTokenAddresses);
 
     // First prioritize fallback tokens for refresh
     const fallbackTokens = this.cachedTokens.filter(
-      (token) => token.isFallback === true || token.Token.startsWith("Token-")
+      (token) => token.isFallback === true || token.Token.startsWith('Token-')
     );
 
     let fallbackAddresses: string[] = [];
@@ -765,9 +801,6 @@ class TokenService {
       logger.info(
         `Found ${fallbackTokens.length} fallback tokens to attempt refresh with real data`
       );
-
-      // Try to reinitialize provider to ensure we have a fresh connection
-      this.initializeProvider();
 
       // Process fallback tokens first
       fallbackAddresses = fallbackTokens.map((token) => token.contractAddress);
@@ -1138,13 +1171,30 @@ class TokenService {
       logger.info("Getting all tokens");
 
       // Always try to initialize the provider/contract if not done yet
-      if (!this.provider || !this.contract) {
+      // or if it's been a while since last initialization
+      if (!this.provider || !this.contract || 
+          Date.now() - this.providerLastInitializedTime > this.PROVIDER_REFRESH_INTERVAL) {
         try {
+          logger.info("Reinitializing provider and contract in getAllTokens");
           await this.initializeContract();
         } catch (error) {
           logger.error("Failed to initialize contract in getAllTokens", error);
-          // Return empty array instead of falling back to mock data
-          return [];
+          
+          // If we have cached tokens, return them instead of empty array
+          if (this.cachedTokens && this.cachedTokens.length > 0) {
+            logger.info(`Returning ${this.cachedTokens.length} cached tokens due to contract initialization failure`);
+            return this.cachedTokens;
+          }
+          
+          // If no cached tokens, attempt one more provider refresh before giving up
+          try {
+            logger.info("Attempting provider refresh as last resort");
+            this.refreshProvider();
+            await this.initializeContract();
+          } catch (innerError) {
+            logger.error("Provider refresh failed in getAllTokens", innerError);
+            return [];
+          }
         }
       }
 
@@ -1155,7 +1205,7 @@ class TokenService {
         this.cachedTokens.length > 0 &&
         now - this.lastFetchTime < this.CACHE_DURATION
       ) {
-        logger.info("Returning cached tokens");
+        logger.info(`Returning ${this.cachedTokens.length} cached tokens`);
         return this.cachedTokens;
       }
 
@@ -1171,6 +1221,24 @@ class TokenService {
         // Try to discover new tokens first
         const tokenAddresses = await this.discoverNewTokens();
         logger.info(`Found ${tokenAddresses.length} token addresses`);
+        
+        if (tokenAddresses.length === 0 && this.cachedTokens && this.cachedTokens.length > 0) {
+          logger.warn("No token addresses found but have cached tokens - possible RPC issue");
+          logger.info("Attempting provider refresh and retrying token discovery");
+          
+          // Refresh provider and try again
+          this.refreshProvider();
+          const retryAddresses = await this.discoverNewTokens();
+          
+          if (retryAddresses.length > 0) {
+            logger.info(`Retry successful, found ${retryAddresses.length} token addresses`);
+            tokenAddresses.push(...retryAddresses);
+          } else {
+            logger.error("Token discovery retry failed, returning cached tokens");
+            this.isFetchingTokens = false;
+            return this.cachedTokens;
+          }
+        }
 
         // Fetch token details for all tokens
         const tokenPromises = tokenAddresses.map((address) =>
@@ -1182,6 +1250,13 @@ class TokenService {
 
         // Filter out null values and cast to TokenInfo[]
         const validTokens = tokens.filter((t) => t !== null) as TokenInfo[];
+        
+        if (validTokens.length === 0 && this.cachedTokens && this.cachedTokens.length > 0) {
+          logger.warn("No valid tokens found but have cached tokens - possible data issue");
+          logger.info(`Returning ${this.cachedTokens.length} cached tokens instead of empty list`);
+          this.isFetchingTokens = false;
+          return this.cachedTokens;
+        }
 
         // Update cache
         this.cachedTokens = validTokens;
@@ -1199,7 +1274,11 @@ class TokenService {
         logger.error("Error fetching all tokens", error);
         
         // Return the cached tokens if available, or empty array
-        return this.cachedTokens || [];
+        if (this.cachedTokens && this.cachedTokens.length > 0) {
+          logger.info(`Returning ${this.cachedTokens.length} cached tokens due to fetch error`);
+          return this.cachedTokens;
+        }
+        return [];
       } finally {
         this.isFetchingTokens = false;
       }
@@ -1207,7 +1286,11 @@ class TokenService {
       logger.error("Unexpected error in getAllTokens", error);
       
       // Return the cached tokens if available, or empty array
-      return this.cachedTokens || [];
+      if (this.cachedTokens && this.cachedTokens.length > 0) {
+        logger.info(`Returning ${this.cachedTokens.length} cached tokens due to unexpected error`);
+        return this.cachedTokens;
+      }
+      return [];
     }
   }
 

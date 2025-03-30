@@ -12,7 +12,8 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "heroku-postbuild": "tsc",
     "monitor": "node monitor.js",
-    "test-token-service": "node test-token-service.js"
+    "test-token-service": "node test-token-service.js",
+    "monitor-tokens": "node scripts/monitor-token-service.js"
   },
   "author": "JR",
   "license": "ISC",
