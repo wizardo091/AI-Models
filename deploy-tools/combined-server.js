@@ -7,6 +7,7 @@ const express = require('express');
 const cors = require('cors');
 const app = express();
 const PORT = 3001;
+const axios = require('axios');
 
 // Middleware
 app.use(cors());
@@ -342,67 +343,107 @@ function getTokenInfo(symbol) {
 
 // Function to fetch all tokens
 async function fetchAllTokens() {
-  // For demonstration, return mock token data
-  return [
-    {
-      Token: "Mistralai",
-      MarketCap: "$182.4K",
-      hrChg24: "-50.90%",
-      imgurl: "https://cdn-avatars.huggingface.co/v1/production/uploads/62dac1c7a8ead43d20e3e17a/wrLf5yaGC6ng4XME70w6Z.png",
-      TVL: "$66.2K",
-      Holders: "105",
-      contractAddress: "0xB46F42A146d696b61Cf5D25cE94D9b15eAc31d1e",
-      website: "https://huggingface.co/mistralai",
-      isGraduated: false,
-      graduationTime: 0
-    },
-    {
-      Token: "Llama-2",
-      MarketCap: "$132.4K",
-      hrChg24: "-10.90%",
-      imgurl: "https://cdn-uploads.huggingface.co/production/uploads/6323db77bc5680719a5f02b2/aYcPRvN0aMGFw9LcTGAr2.png",
-      TVL: "$46.2K",
-      Holders: "85",
-      contractAddress: "0xF30e4A848D453B8Fdff63C4F99F0F8Dc332e6d68",
-      website: "https://huggingface.co/meta-llama",
-      isGraduated: false,
-      graduationTime: 0
-    },
-    {
-      Token: "Phi-2",
-      MarketCap: "$82.4K",
-      hrChg24: "+20.90%",
-      imgurl: "https://cdn-uploads.huggingface.co/production/uploads/microsoft/phi-2/ogImage.png",
-      TVL: "$26.2K",
-      Holders: "65",
-      contractAddress: "0x31e81D7E7b9fc92Cf9036114dA87D0Eef74C2D17",
-      website: "https://huggingface.co/microsoft/phi-2",
-      isGraduated: false,
-      graduationTime: 0
+  try {
+    console.log('Attempting to fetch real token data from token service...');
+    
+    // Try to get data from the token service
+    const tokenService = process.env.TOKEN_SERVICE_URL || 'http://localhost:3000'; 
+    const response = await axios.get(`${tokenService}/api/tokens`, {
+      timeout: 5000 // 5 second timeout
+    });
+    
+    if (response.status === 200 && Array.isArray(response.data)) {
+      console.log(`Successfully fetched ${response.data.length} tokens from token service`);
+      return response.data;
+    } else {
+      throw new Error('Invalid response from token service');
     }
-  ];
+  } catch (error) {
+    console.error(`Error fetching real token data: ${error.message}`);
+    console.log('Falling back to mock token data');
+    
+    // For fallback, return mock token data
+    return [
+      {
+        Token: "Mistralai",
+        MarketCap: "$182.4K",
+        hrChg24: "-50.90%",
+        imgurl: "https://cdn-avatars.huggingface.co/v1/production/uploads/62dac1c7a8ead43d20e3e17a/wrLf5yaGC6ng4XME70w6Z.png",
+        TVL: "$66.2K",
+        Holders: "105",
+        contractAddress: "0xB46F42A146d696b61Cf5D25cE94D9b15eAc31d1e",
+        website: "https://huggingface.co/mistralai",
+        isGraduated: false,
+        graduationTime: 0
+      },
+      {
+        Token: "Llama-2",
+        MarketCap: "$132.4K",
+        hrChg24: "-10.90%",
+        imgurl: "https://cdn-uploads.huggingface.co/production/uploads/6323db77bc5680719a5f02b2/aYcPRvN0aMGFw9LcTGAr2.png",
+        TVL: "$46.2K",
+        Holders: "85",
+        contractAddress: "0xF30e4A848D453B8Fdff63C4F99F0F8Dc332e6d68",
+        website: "https://huggingface.co/meta-llama",
+        isGraduated: false,
+        graduationTime: 0
+      },
+      {
+        Token: "Phi-2",
+        MarketCap: "$82.4K",
+        hrChg24: "+20.90%",
+        imgurl: "https://cdn-uploads.huggingface.co/production/uploads/microsoft/phi-2/ogImage.png",
+        TVL: "$26.2K",
+        Holders: "65",
+        contractAddress: "0x31e81D7E7b9fc92Cf9036114dA87D0Eef74C2D17",
+        website: "https://huggingface.co/microsoft/phi-2",
+        isGraduated: false,
+        graduationTime: 0
+      }
+    ];
+  }
 }
 
 // Function to fetch token holders
 async function fetchTokenHolders(tokenAddress) {
-  // Return mock holder data
-  return {
-    nextCursor: null,
-    page: 1,
-    page_size: 20,
-    holders: [
-      {
-        token_address: tokenAddress,
-        address: "0x123...",
-        balance: "1000"
-      },
-      {
-        token_address: tokenAddress,
-        address: "0x456...",
-        balance: "500"
-      }
-    ]
-  };
+  try {
+    console.log(`Attempting to fetch real token holders for ${tokenAddress} from token service...`);
+    
+    // Try to get data from the token service
+    const tokenService = process.env.TOKEN_SERVICE_URL || 'http://localhost:3000';
+    const response = await axios.get(`${tokenService}/api/tokens/holders/${tokenAddress}`, {
+      timeout: 5000 // 5 second timeout
+    });
+    
+    if (response.status === 200 && response.data) {
+      console.log(`Successfully fetched token holders from token service`);
+      return response.data;
+    } else {
+      throw new Error('Invalid response from token service');
+    }
+  } catch (error) {
+    console.error(`Error fetching real token holders: ${error.message}`);
+    console.log('Falling back to mock token holder data');
+    
+    // Return mock holder data as fallback
+    return {
+      nextCursor: null,
+      page: 1,
+      page_size: 20,
+      holders: [
+        {
+          token_address: tokenAddress,
+          address: "0x123...",
+          balance: "1000"
+        },
+        {
+          token_address: tokenAddress,
+          address: "0x456...",
+          balance: "500"
+        }
+      ]
+    };
+  }
 }
 
 // Function to generate price history data

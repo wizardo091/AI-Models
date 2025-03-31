@@ -369,15 +369,18 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         }
 
         console.log("Tokens processed:", tokens.length);
-        const filteredTokens = tokens.filter((token: Item) => {
-          const match = token.website.match(
-            /huggingface\.co\/([^/]+)\/([^/]+)/
-          );
-          if (match) {
-            const creator = match[1];
-            return !filterAuthor || creator === filterAuthor;
-          }
-        });
+        const filteredTokens = filterAuthor
+          ? tokens.filter((token: Item) => {
+              const match = token.website?.match(
+                /huggingface\.co\/([^/]+)\/([^/]+)/
+              );
+              if (match) {
+                const creator = match[1];
+                return creator === filterAuthor;
+              }
+              return false;
+            })
+          : tokens;
         console.log("filteredTokens received:", filteredTokens);
         setTokenList(filteredTokens);
       } catch (fetchError) {
