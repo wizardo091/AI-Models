@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -26,6 +26,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Link from "next/link";
+import SecondaryButton from "./SecondaryButton";
+import PrimaryButton from "./PrimaryButton";
+import { HowWorksPopup } from "./Popup/HowWorksPopup";
 
 type Item = {
   Token: string;
@@ -37,6 +40,7 @@ type Item = {
   contractAddress: string;
   website: string;
   Singularity?: string;
+  isGraduated?: boolean;
 };
 
 const websiteColumn: ColumnDef<Item> = {
@@ -204,17 +208,13 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => {
       const isGraduated = row.getValue("isGraduated") as boolean;
+
       return (
         <div className="text-[21px] font-bold font-Ubuntu">
           {isGraduated ? (
-            <img src="/check.svg" className="w-auto h-[50px]" />
+            <img src="/singularity-check.svg" className="w-auto h-[50px]" />
           ) : (
-            <Button
-              variant="ghost"
-              className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
-            >
-              View
-            </Button>
+            <div className="text-[21px] font-bold font-Ubuntu">No</div>
           )}
         </div>
       );
@@ -316,7 +316,9 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
+  const [marketCapFilter, setMarketCapFilter] = useState<string>("");
+  const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
+  const [isPopupOpen, setIsPopupOpen] = useState<boolean>(false);
   const fetchTokenList = async () => {
     try {
       setLoading(true);
@@ -381,8 +383,15 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
               return false;
             })
           : tokens;
-        console.log("filteredTokens received:", filteredTokens);
         setTokenList(filteredTokens);
+
+        // Apply singularity filter if enabled
+        const filteredTokens2 = singularityFilter
+          ? filteredTokens.filter((token) => token.isGraduated === true)
+          : filteredTokens;
+
+        console.log("filteredTokens2", filteredTokens2);
+        setTokenList(filteredTokens2);
       } catch (fetchError) {
         console.error("Fetch error:", fetchError);
 
@@ -413,11 +422,29 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
 
   useEffect(() => {
     fetchTokenList();
+
     // Refresh data every 5 minutes
     const interval = setInterval(fetchTokenList, 5 * 60 * 1000);
     return () => clearInterval(interval);
+  }, [singularityFilter]);
+
+  // Check for first-time visit on component mount
+  useEffect(() => {
+    // Check if popup has been shown before
+    const hasPopupBeenShown = localStorage.getItem("howWorksPopupShown");
+
+    if (!hasPopupBeenShown) {
+      // If popup hasn't been shown, show it now
+      setIsPopupOpen(true);
+    }
   }, []);
 
+  // Handle closing the popup
+  const handleClosePopup = () => {
+    setIsPopupOpen(false);
+    // Set flag in localStorage to remember that it's been shown
+    localStorage.setItem("howWorksPopupShown", "true");
+  };
   // Toggle row expansion
   const toggleRowExpansion = (rowId: string) => {
     setExpandedRows((prev) => ({
@@ -485,8 +512,44 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   return (
     <div className="w-full">
       <div className="rounded-md">
+        <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
+          {/* Left Buttons */}
+          <div className="flex flex-row flex-wrap gap-2">
+            {marketCapFilter === "Market Cap" ? (
+              <PrimaryButton
+                name="Market Cap"
+                onClick={() => setMarketCapFilter("")}
+              />
+            ) : (
+              <SecondaryButton
+                name="Market Cap"
+                onClick={() => setMarketCapFilter("Market Cap")}
+              />
+            )}
+            {singularityFilter ? (
+              <PrimaryButton
+                name="Singularity"
+                onClick={() => setSingularityFilter(false)}
+              />
+            ) : (
+              <SecondaryButton
+                name="Singularity"
+                onClick={() => setSingularityFilter(true)}
+              />
+            )}
+          </div>
+          {/* Popup - single instance for both first-time and manual triggering */}
+          <HowWorksPopup isOpen={isPopupOpen} onClose={handleClosePopup} />
+          {/* Right Button */}
+          <div className="flex flex-row gap-2">
+            <SecondaryButton
+              name="Learn How It Works"
+              onClick={() => setIsPopupOpen(true)}
+            />
+          </div>
+        </div>
         {/* Desktop View */}
-        <div className="hidden md:block">
+        <div className="hidden md:block h-[100vh] overflow-y-auto">
           <Table>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
