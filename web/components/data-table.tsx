@@ -29,7 +29,7 @@ import Link from "next/link";
 import SecondaryButton from "./SecondaryButton";
 import PrimaryButton from "./PrimaryButton";
 import { HowWorksPopup } from "./Popup/HowWorksPopup";
-
+import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 type Item = {
   Token: string;
   MarketCap: string;
@@ -307,7 +307,10 @@ const columns: ColumnDef<Item>[] = [
   },
   websiteColumn,
 ];
-
+type MarketCapFilter = {
+  operator: "<" | ">" | "=";
+  value: string;
+};
 export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -316,9 +319,13 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [marketCapFilter, setMarketCapFilter] = useState<string>("");
+
   const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
   const [isPopupOpen, setIsPopupOpen] = useState<boolean>(false);
+  const [marketCapFilter, setMarketCapFilter] =
+    useState<MarketCapFilter | null>(null);
+  const [showMarketCapFilter, setShowMarketCapFilter] = useState(false);
+
   const fetchTokenList = async () => {
     try {
       setLoading(true);
@@ -438,7 +445,70 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
       setIsPopupOpen(true);
     }
   }, []);
+  // Add this before the return statement
+  const filteredTokens = useMemo(() => {
+    let result = tokenList;
 
+    // Apply author filter if exists
+    if (filterAuthor) {
+      result = result.filter((token: Item) => {
+        const match = token.website?.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
+        if (match) {
+          const creator = match[1];
+          return creator === filterAuthor;
+        }
+        return false;
+      });
+    }
+
+    // Apply singularity filter if enabled
+    if (singularityFilter) {
+      result = result.filter((token) => token.isGraduated === true);
+    }
+
+    // Apply market cap filter if exists
+    if (marketCapFilter) {
+      const filterValue = parseFloat(
+        marketCapFilter.value.replace(/[^0-9.]/g, "")
+      );
+      if (!isNaN(filterValue)) {
+        result = result.filter((token) => {
+          const marketCapString = token.MarketCap;
+          let marketCapValue = 0;
+
+          if (marketCapString.includes("K")) {
+            marketCapValue =
+              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000;
+          } else if (marketCapString.includes("M")) {
+            marketCapValue =
+              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000;
+          } else if (marketCapString.includes("B")) {
+            marketCapValue =
+              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000000;
+          } else {
+            marketCapValue = parseFloat(
+              marketCapString.replace(/[^0-9.]/g, "")
+            );
+          }
+
+          if (isNaN(marketCapValue)) return false;
+
+          switch (marketCapFilter.operator) {
+            case "<":
+              return marketCapValue < filterValue;
+            case ">":
+              return marketCapValue > filterValue;
+            case "=":
+              return marketCapValue === filterValue;
+            default:
+              return true;
+          }
+        });
+      }
+    }
+
+    return result;
+  }, [tokenList, filterAuthor, singularityFilter, marketCapFilter]);
   // Handle closing the popup
   const handleClosePopup = () => {
     setIsPopupOpen(false);
@@ -462,7 +532,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
 
   // Create table with explicit column definitions
   const table = useReactTable({
-    data: tokenList,
+    data: filteredTokens,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -515,15 +585,15 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
           {/* Left Buttons */}
           <div className="flex flex-row flex-wrap gap-2">
-            {marketCapFilter === "Market Cap" ? (
+            {marketCapFilter ? (
               <PrimaryButton
                 name="Market Cap"
-                onClick={() => setMarketCapFilter("")}
+                onClick={() => setShowMarketCapFilter(true)}
               />
             ) : (
               <SecondaryButton
                 name="Market Cap"
-                onClick={() => setMarketCapFilter("Market Cap")}
+                onClick={() => setShowMarketCapFilter(true)}
               />
             )}
             {singularityFilter ? (
@@ -764,6 +834,12 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Button>
         </div>
       </div>
+      <MarketCapFilterPopup
+        isOpen={showMarketCapFilter}
+        onClose={() => setShowMarketCapFilter(false)}
+        onApply={(filter) => setMarketCapFilter(filter)}
+        currentFilter={marketCapFilter}
+      />
     </div>
   );
 }
