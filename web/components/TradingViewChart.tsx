@@ -14,6 +14,7 @@ import {
   LibrarySymbolInfo,
   PeriodParams,
   HistoryCallback,
+  SubscribeBarsCallback,
 } from "@/public/static/charting_library";
 import { ENVS } from "@/configuration";
 
@@ -49,7 +50,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
       theme: "dark",
       locale: "en" as LanguageCode,
       library_path: "/static/charting_library/",
-      debug: true,
+      // debug: true,
 
       datafeed: {
         onReady: (callback: OnReadyCallback) => {
@@ -119,35 +120,62 @@ export default function TradingViewChart(props: TradingViewChartProps) {
             onError("unknown symbol");
           }
         },
-        getBars: async (
+        getBars: (
           symbolInfo: LibrarySymbolInfo,
           resolution: ResolutionString,
           periodParams: PeriodParams,
-          onResult: HistoryCallback,
-          onError: DatafeedErrorCallback
+          onHistoryCallback: HistoryCallback,
+          onErrorCallback: DatafeedErrorCallback
         ) => {
-          try {
-            const response = await axios.get(`${ENVS.API_URL}/udf/history`, {
-              params: {
-                tokenAddress: props.tokenAddress,
-                resolution: resolution,
-                from: periodParams.from,
-                to: periodParams.to,
-              },
-            });
-            const data = await response.data;
+          setTimeout(async () => {
+            try {
+              console.log(periodParams);
 
-            if (data.bars && data.bars.length) {
-              onResult(data.bars, { noData: false });
-            } else {
-              onResult([], { noData: true });
+              const response = await axios.get(`${ENVS.API_URL}/udf/history`, {
+                params: {
+                  tokenAddress: props.tokenAddress,
+                  resolution: resolution,
+                  from: periodParams.from,
+                  to: periodParams.to,
+                },
+              });
+
+              const data = response.data;
+
+              const bars = [];
+
+              if (data && data.o && data.o.length) {
+                for (let i = 0; i < data.o.length; i++) {
+                  bars.push({
+                    open: data.o[i],
+                    high: data.h[i],
+                    low: data.l[i],
+                    close: data.c[i],
+                    time: data.t[i] * 1000, // convert to ms if needed
+                  });
+                }
+
+                onHistoryCallback(bars);
+              } else {
+                onHistoryCallback([], { noData: true });
+              }
+            } catch (err: any) {
+              onErrorCallback(err.message);
             }
-          } catch (err: any) {
-            onError(err.message);
-          }
+          }, 50);
         },
-        subscribeBars: () => {},
-        unsubscribeBars: () => {},
+        subscribeBars: (
+          symbolInfo: LibrarySymbolInfo,
+          resolution: ResolutionString,
+          onTick: SubscribeBarsCallback,
+          listenerGuid: string,
+          onResetCacheNeededCallback: () => void
+        ) => {
+          return;
+        },
+        unsubscribeBars: (listenerGuid: string) => {
+          return;
+        },
       },
     };
 
