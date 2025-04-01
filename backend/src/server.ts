@@ -2,21 +2,11 @@ import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import path from "path";
-import timeout from "connect-timeout";
 import https from 'https';
 import http from 'http';
 import fs from 'fs';
 import { config } from 'dotenv';
 import { join } from 'path';
-
-// Add type declaration for the timedout property
-declare global {
-  namespace Express {
-    interface Request {
-      timedout: boolean;
-    }
-  }
-}
 
 // Load environment variables from the correct path
 const envPath = path.resolve(__dirname, '../.env');
@@ -66,12 +56,6 @@ const PORT = process.env.NODE_ENV === 'test' ? (process.env.TEST_PORT || 5000) :
 
 // Set trust proxy for proper client IP detection
 app.set("trust proxy", true);
-
-// Set global timeout for all requests - 30 seconds
-app.use(timeout('30s'));
-app.use((req, res, next) => {
-  if (!req.timedout) next();
-});
 
 // Middleware
 app.use(security);
@@ -205,9 +189,6 @@ if (process.env.NODE_ENV !== 'test') {
       family: typeof addr === 'string' ? null : addr?.family
     });
   });
-
-  // Set server timeout to 60 seconds
-  server.timeout = 60000;
 
   // Handle server errors
   server.on('error', (error) => {

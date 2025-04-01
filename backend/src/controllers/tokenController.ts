@@ -20,10 +20,10 @@ export const getAllTokens = async (req: Request, res: Response) => {
       }
     }
     
-    return res.json(uniqueTokens);
+    res.json(uniqueTokens);
   } catch (error) {
     logger.error("Error in getAllTokens controller:", error);
-    return res.status(500).json({ error: "Failed to fetch tokens", details: error instanceof Error ? error.message : String(error) });
+    res.status(500).json({ error: "Failed to fetch tokens", details: error instanceof Error ? error.message : String(error) });
   }
 };
 
@@ -39,10 +39,10 @@ export const getTokenHolders = async (req: Request, res: Response) => {
       parseInt(limit as string) || 20, 
       cursor as string || undefined);
     
-    return res.json(holdersData);
+    res.json(holdersData);
   } catch (error) {
     logger.error("Error in getTokenHolders controller:", error);
-    return res.status(500).json({ 
+    res.status(500).json({ 
       error: "Failed to fetch token holders", 
       details: error instanceof Error ? error.message : String(error) 
     });

@@ -6,8 +6,57 @@
 const express = require('express');
 const cors = require('cors');
 const app = express();
-const PORT = 3001;
+const PORT = process.env.PORT || 3000;  // Use environment variable or default to 3000
 const axios = require('axios');
+const path = require('path');
+
+// Load environment variables from the correct path
+require('dotenv').config({ path: path.join(__dirname, '.env') });
+
+// Token configuration - single source of truth
+const TOKEN_CONFIG = {
+  "MISTRAL": {
+    id: "mistral",
+    name: "Mistral AI",
+    symbol: "MISTRAL",
+    address: "0xB46F42A146d696b61Cf5D25cE94D9b15eAc31d1e",
+    virtualToken: true,
+    decimals: 18,
+    basePrice: 1.2
+  },
+  "LLAMA": {
+    id: "llama",
+    name: "Llama 2",
+    symbol: "LLAMA",
+    address: "0xF30e4A848D453B8Fdff63C4F99F0F8Dc332e6d68",
+    virtualToken: true,
+    decimals: 18,
+    basePrice: 0.8
+  },
+  "PHI": {
+    id: "phi",
+    name: "Phi-2",
+    symbol: "PHI",
+    address: "0x31e81D7E7b9fc92Cf9036114dA87D0Eef74C2D17",
+    virtualToken: true,
+    decimals: 18,
+    basePrice: 0.5
+  }
+};
+
+// Initialize token service with proper error handling
+let tokenService;
+try {
+  const { TokenService } = require('./dist/services/tokenService');
+  tokenService = new TokenService({
+    rpcUrl: process.env.RPC_URL || process.env.BASE_MAINNET_RPC_URL,
+    bondingContractAddress: process.env.BONDING_CONTRACT_ADDRESS
+  });
+  console.log('TokenService initialized successfully');
+} catch (error) {
+  console.error('Failed to initialize TokenService:', error);
+  console.log('Using mock data for token operations');
+}
 
 // Middleware
 app.use(cors());
@@ -70,7 +119,7 @@ app.get('/api/udf/symbols', (req, res) => {
 
   // Format according to TradingView UDF requirements
   const symbolInfo = {
-    name: tokenInfo.symbol,
+    name: tokenInfo.name,
     ticker: tokenInfo.symbol,
     description: `${tokenInfo.name} (Virtual Token)`,
     type: "crypto",
@@ -310,146 +359,76 @@ app.get('/api/assets', (req, res) => {
 
 // Function to get token information from our database/blockchain
 function getTokenInfo(symbol) {
-  // This would be replaced with actual data fetching logic
-  const tokens = {
-    "MISTRAL": {
-      id: "mistral",
-      name: "Mistral AI",
-      symbol: "MISTRAL",
-      address: "0xB46F42A146d696b61Cf5D25cE94D9b15eAc31d1e",
-      virtualToken: true,
-      decimals: 18
-    },
-    "LLAMA": {
-      id: "llama",
-      name: "Llama 2",
-      symbol: "LLAMA",
-      address: "0xF30e4A848D453B8Fdff63C4F99F0F8Dc332e6d68",
-      virtualToken: true,
-      decimals: 18
-    },
-    "PHI": {
-      id: "phi",
-      name: "Phi-2",
-      symbol: "PHI",
-      address: "0x31e81D7E7b9fc92Cf9036114dA87D0Eef74C2D17",
-      virtualToken: true,
-      decimals: 18
-    }
-  };
-  
-  return tokens[symbol?.toUpperCase()] || null;
+  return TOKEN_CONFIG[symbol?.toUpperCase()] || null;
 }
 
 // Function to fetch all tokens
 async function fetchAllTokens() {
   try {
-    console.log('Attempting to fetch real token data from token service...');
-    
-    // Try to get data from the token service
-    const tokenService = process.env.TOKEN_SERVICE_URL || 'http://localhost:3000'; 
-    const response = await axios.get(`${tokenService}/api/tokens`, {
-      timeout: 5000 // 5 second timeout
-    });
-    
-    if (response.status === 200 && Array.isArray(response.data)) {
-      console.log(`Successfully fetched ${response.data.length} tokens from token service`);
-      return response.data;
-    } else {
-      throw new Error('Invalid response from token service');
+    if (!tokenService) {
+      console.log('TokenService not available, using mock data');
+      return Object.values(TOKEN_CONFIG);
     }
+
+    console.log('Fetching tokens from TokenService...');
+    const tokens = await tokenService.getAllTokens();
+    console.log(`Successfully fetched ${tokens.length} tokens`);
+    return tokens;
   } catch (error) {
-    console.error(`Error fetching real token data: ${error.message}`);
-    console.log('Falling back to mock token data');
-    
-    // For fallback, return mock token data
-    return [
-      {
-        Token: "Mistralai",
-        MarketCap: "$182.4K",
-        hrChg24: "-50.90%",
-        imgurl: "https://cdn-avatars.huggingface.co/v1/production/uploads/62dac1c7a8ead43d20e3e17a/wrLf5yaGC6ng4XME70w6Z.png",
-        TVL: "$66.2K",
-        Holders: "105",
-        contractAddress: "0xB46F42A146d696b61Cf5D25cE94D9b15eAc31d1e",
-        website: "https://huggingface.co/mistralai",
-        isGraduated: false,
-        graduationTime: 0
-      },
-      {
-        Token: "Llama-2",
-        MarketCap: "$132.4K",
-        hrChg24: "-10.90%",
-        imgurl: "https://cdn-uploads.huggingface.co/production/uploads/6323db77bc5680719a5f02b2/aYcPRvN0aMGFw9LcTGAr2.png",
-        TVL: "$46.2K",
-        Holders: "85",
-        contractAddress: "0xF30e4A848D453B8Fdff63C4F99F0F8Dc332e6d68",
-        website: "https://huggingface.co/meta-llama",
-        isGraduated: false,
-        graduationTime: 0
-      },
-      {
-        Token: "Phi-2",
-        MarketCap: "$82.4K",
-        hrChg24: "+20.90%",
-        imgurl: "https://cdn-uploads.huggingface.co/production/uploads/microsoft/phi-2/ogImage.png",
-        TVL: "$26.2K",
-        Holders: "65",
-        contractAddress: "0x31e81D7E7b9fc92Cf9036114dA87D0Eef74C2D17",
-        website: "https://huggingface.co/microsoft/phi-2",
-        isGraduated: false,
-        graduationTime: 0
-      }
-    ];
+    console.error('Error fetching tokens from TokenService:', error);
+    console.log('Falling back to mock data');
+    return Object.values(TOKEN_CONFIG);
   }
 }
 
 // Function to fetch token holders
 async function fetchTokenHolders(tokenAddress) {
   try {
-    console.log(`Attempting to fetch real token holders for ${tokenAddress} from token service...`);
-    
-    // Try to get data from the token service
-    const tokenService = process.env.TOKEN_SERVICE_URL || 'http://localhost:3000';
-    const response = await axios.get(`${tokenService}/api/tokens/holders/${tokenAddress}`, {
-      timeout: 5000 // 5 second timeout
-    });
-    
-    if (response.status === 200 && response.data) {
-      console.log(`Successfully fetched token holders from token service`);
-      return response.data;
-    } else {
-      throw new Error('Invalid response from token service');
+    if (!tokenService) {
+      console.log('TokenService not available, using mock data');
+      return getMockHolders(tokenAddress);
     }
+
+    console.log(`Attempting to fetch real token holders for ${tokenAddress}...`);
+    const holdersData = await tokenService.getTokenHolders(tokenAddress);
+    console.log(`Successfully fetched token holders`);
+    return holdersData;
   } catch (error) {
     console.error(`Error fetching real token holders: ${error.message}`);
-    console.log('Falling back to mock token holder data');
-    
-    // Return mock holder data as fallback
-    return {
-      nextCursor: null,
-      page: 1,
-      page_size: 20,
-      holders: [
-        {
-          token_address: tokenAddress,
-          address: "0x123...",
-          balance: "1000"
-        },
-        {
-          token_address: tokenAddress,
-          address: "0x456...",
-          balance: "500"
-        }
-      ]
-    };
+    console.log('Falling back to mock data');
+    return getMockHolders(tokenAddress);
   }
+}
+
+// Add mock holders function
+function getMockHolders(tokenAddress) {
+  return {
+    nextCursor: null,
+    page: 1,
+    page_size: 20,
+    holders: [
+      {
+        token_address: tokenAddress,
+        address: "0x123...",
+        balance: "1000"
+      },
+      {
+        token_address: tokenAddress,
+        address: "0x456...",
+        balance: "500"
+      }
+    ]
+  };
 }
 
 // Function to generate price history data
 async function generatePriceHistory(fromTimestamp, toTimestamp, resolution, symbol = "UNKNOWN") {
   try {
     console.log(`Generating price history for ${symbol} from ${fromTimestamp} to ${toTimestamp}`);
+    
+    // Get base price from token config
+    const tokenInfo = TOKEN_CONFIG[symbol?.toUpperCase()];
+    const basePrice = tokenInfo?.basePrice || 1.0;
     
     // Calculate time step based on resolution
     let timeStep;
@@ -480,13 +459,8 @@ async function generatePriceHistory(fromTimestamp, toTimestamp, resolution, symb
     const closes = [];
     const volumes = [];
     
-    // Starting price depends on token
-    let price = 1.0;
-    if (symbol === 'MISTRAL') price = 1.2;
-    else if (symbol === 'LLAMA') price = 0.8;
-    else if (symbol === 'PHI') price = 0.5;
-    
     // Generate OHLCV data for each time point
+    let price = basePrice;
     for (let i = 0; i < numPoints; i++) {
       const time = startTime + i * timeStep;
       
