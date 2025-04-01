@@ -4,21 +4,23 @@ function PrimaryButton({
   className,
   type,
   width,
+  disabled,
 }: {
   name: string;
   onClick?: () => void;
   className?: string;
   type?: "button" | "submit";
   width?: string;
+  disabled?: boolean;
 }) {
   return (
     <div
-      className={`rounded-[8px] bg-custom-gradient cursor-pointer p-[2px] inline-block ${width || "w-auto"}`}
-      onClick={onClick}
+      className={`rounded-[8px] bg-custom-gradient ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} p-[2px] inline-block ${width || "w-auto"}`}
+      onClick={disabled ? undefined : onClick}
       role="button"
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
           onClick && onClick();
         }
       }}
