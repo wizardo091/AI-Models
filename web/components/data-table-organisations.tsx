@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -13,7 +13,6 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useRouter } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 import { ENVS } from "@/configuration";
 
@@ -27,15 +26,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Link from "next/link";
-
-import { readContract } from "@wagmi/core";
-import { Abi, type Address } from "viem";
-import Bonding from "@/abi/Bonding.json";
-import { config } from "@/app/client-layout";
-import { ITokenInfo } from "@/lib/interface";
-import { extractTokenData, fetchModelData } from "@/lib/helper";
 import SecondaryButton from "./SecondaryButton";
-
+import PrimaryButton from "./PrimaryButton";
+import { HowWorksPopup } from "./Popup/HowWorksPopup";
+import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 type Item = {
   Token: string;
   MarketCap: string;
@@ -46,6 +40,7 @@ type Item = {
   contractAddress: string;
   website: string;
   Singularity?: string;
+  isGraduated?: boolean;
 };
 
 const websiteColumn: ColumnDef<Item> = {
@@ -66,7 +61,7 @@ const columns: ColumnDef<Item>[] = [
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Token
+          Organisation
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       );
@@ -87,7 +82,7 @@ const columns: ColumnDef<Item>[] = [
           if (urlModel) {
             return (
               <Link
-                href={`/${creator}/${urlModel}`}
+                href={`/organisation/${creator}/`}
                 className="flex items-center gap-4"
               >
                 <img
@@ -98,48 +93,7 @@ const columns: ColumnDef<Item>[] = [
                 <div className="flex flex-col">
                   <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
                   <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate max-w-[120px]">
-                        {(row.getValue("contractAddress") as string)?.slice(
-                          0,
-                          6
-                        )}
-                        ...
-                        {(row.getValue("contractAddress") as string)?.slice(-4)}
-                      </span>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigator.clipboard.writeText(
-                            row.getValue("contractAddress") as string
-                          );
-                        }}
-                        className="p-1 rounded-md hover:bg-white/10"
-                        title="Copy address"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <rect
-                            x="9"
-                            y="9"
-                            width="13"
-                            height="13"
-                            rx="2"
-                            ry="2"
-                          ></rect>
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                      </button>
-                    </div>
+                    <div className="flex items-center gap-2"></div>
                   </p>
                 </div>
               </Link>
@@ -198,7 +152,7 @@ const columns: ColumnDef<Item>[] = [
     ),
   },
   {
-    accessorKey: "Singularity",
+    accessorKey: "isGraduated",
     header: ({ column }) => {
       return (
         <Button
@@ -211,16 +165,19 @@ const columns: ColumnDef<Item>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        <Button
-          variant="ghost"
-          className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
-        >
-          View
-        </Button>
-      </div>
-    ),
+    cell: ({ row }) => {
+      const isGraduated = row.getValue("isGraduated") as boolean;
+
+      return (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {isGraduated ? (
+            <img src="/singularity-check.svg" className="w-auto h-[50px]" />
+          ) : (
+            <div className="text-[21px] font-bold font-Ubuntu">No</div>
+          )}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "hrChg24",
@@ -266,7 +223,6 @@ const columns: ColumnDef<Item>[] = [
       <div className="capitalize">{row.getValue("contractAddress")}</div>
     ),
   },
-
   {
     accessorKey: "TVL",
 
@@ -310,48 +266,176 @@ const columns: ColumnDef<Item>[] = [
   },
   websiteColumn,
 ];
-
-export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
-  const router = useRouter();
+type MarketCapFilter = {
+  operator: "<" | ">" | "=";
+  value: string;
+};
+export function DataTableOrganisations({
+  filterAuthor,
+}: {
+  filterAuthor?: string;
+}) {
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
-  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
-  const [singularityFilter, setSingularityFilter] = useState<boolean | null>(
-    null
-  );
-  const [marketCapFilter, setMarketCapFilter] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
+  const [isPopupOpen, setIsPopupOpen] = useState<boolean>(false);
+  const [marketCapFilter, setMarketCapFilter] =
+    useState<MarketCapFilter | null>(null);
+  const [showMarketCapFilter, setShowMarketCapFilter] = useState(false);
 
   const fetchTokenList = async () => {
     try {
       setLoading(true);
+      setError(null);
       const apiUrl = `${ENVS.API_URL}/tokens`;
       console.log("Fetching tokens from:", apiUrl);
 
-      const response = await fetch(apiUrl);
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("API response not OK:", response.status, errorText);
-        throw new Error(
-          `Failed to fetch tokens: ${response.status} ${errorText}`
-        );
-      }
+      try {
+        const response = await fetch(apiUrl, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+          },
+          cache: "no-cache",
+          credentials: "omit", // Don't send cookies with the request
+        });
 
-      const tokens = await response.json();
-      const filteredTokens = tokens.filter((token: Item) => {
-        const match = token.website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
-        if (match) {
-          const creator = match[1];
-          return !filterAuthor || creator === filterAuthor;
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("API response not OK:", response.status, errorText);
+          setError(
+            `Failed to fetch tokens: ${response.status} ${errorText.substring(0, 100)}`
+          );
+          return;
         }
-      });
-      console.log("filteredTokens received:", filteredTokens);
-      setTokenList(filteredTokens);
+
+        const contentType = response.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          const text = await response.text();
+          console.error(
+            "Response is not JSON:",
+            contentType,
+            text.substring(0, 200)
+          );
+          setError(`Received non-JSON response: ${contentType}`);
+          return;
+        }
+
+        const data = await response.json();
+        console.log("API response:", data);
+
+        // Check if the response has a 'value' property containing the token array
+        const tokens = data.value || data;
+
+        if (!Array.isArray(tokens)) {
+          console.error("Tokens is not an array:", tokens);
+          setError("Tokens data is not in expected format");
+          return;
+        }
+        console.log("Tokens processed:", tokens.length);
+
+        // Process tokens to extract creators from website URLs
+        // First extract creators from all tokens
+        const processedTokens = tokens.map((token: Item) => {
+          const website = token.website || "";
+          const match = website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
+
+          if (match) {
+            // Extract creator from the URL
+            const creator = match[1];
+            return {
+              ...token,
+              creator: creator,
+            };
+          }
+
+          // If no match, use the first part of the token name as fallback
+          const fullName = token.Token || "";
+          const model = fullName.replace("model ", "");
+          const creator = model.split("-")[0];
+
+          return {
+            ...token,
+            creator: creator,
+          };
+        });
+
+        // Get unique creators
+        const uniqueCreators = Array.from(
+          new Set(processedTokens.map((token: any) => token.creator))
+        ).map((creator) => {
+          // Find the first token for this creator to use as representative
+          const representativeToken = processedTokens.find(
+            (token: any) => token.creator === creator
+          );
+          return {
+            creator: creator,
+            // Include any other relevant information from the representative token
+            Token: creator,
+            MarketCap: representativeToken?.MarketCap || "0",
+            hrChg24: representativeToken?.hrChg24 || "0%",
+            imgurl: representativeToken?.imgurl || "",
+            TVL: representativeToken?.TVL || "0",
+            Holders: representativeToken?.Holders || "0",
+            contractAddress: representativeToken?.contractAddress || "",
+            website: representativeToken?.website || "",
+          };
+        });
+
+        // Apply initial filtering if filterAuthor is provided
+        const filteredTokens = filterAuthor
+          ? processedTokens.filter((token: Item) => {
+              const match = token.website?.match(
+                /huggingface\.co\/([^/]+)\/([^/]+)/
+              );
+              if (match) {
+                const creator = match[1];
+                return creator === filterAuthor;
+              }
+              return false;
+            })
+          : processedTokens;
+
+        // Apply singularity filter if enabled
+        const finalFilteredTokens = singularityFilter
+          ? filteredTokens.filter((token) => token.isGraduated === true)
+          : filteredTokens;
+
+        console.log("Filtered tokens:", finalFilteredTokens.length);
+        console.log("processedTokens tokens:", processedTokens);
+        console.log("uniqueCreators tokens:", uniqueCreators);
+
+        setTokenList(uniqueCreators);
+      } catch (fetchError) {
+        console.error("Fetch error:", fetchError);
+
+        // Check if it might be a mixed content error
+        if (
+          window.location.protocol === "https:" &&
+          apiUrl.startsWith("http:") &&
+          !(fetchError instanceof TypeError)
+        ) {
+          setError(
+            `Mixed content error: Secure page trying to load insecure API (${apiUrl}). Please update API_URL to use HTTPS.`
+          );
+        } else {
+          setError(
+            `Error fetching tokens: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}`
+          );
+        }
+      }
     } catch (error) {
-      console.error("Error fetching tokens:", error);
+      console.error("General error:", error);
+      setError(
+        `Error: ${error instanceof Error ? error.message : String(error)}`
+      );
     } finally {
       setLoading(false);
     }
@@ -359,11 +443,92 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
 
   useEffect(() => {
     fetchTokenList();
+
     // Refresh data every 5 minutes
     const interval = setInterval(fetchTokenList, 5 * 60 * 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [singularityFilter]);
 
+  // Check for first-time visit on component mount
+  useEffect(() => {
+    // Check if popup has been shown before
+    const hasPopupBeenShown = localStorage.getItem("howWorksPopupShown");
+
+    if (!hasPopupBeenShown) {
+      // If popup hasn't been shown, show it now
+      setIsPopupOpen(true);
+    }
+  }, []);
+  // Add this before the return statement
+  const filteredTokens = useMemo(() => {
+    let result = tokenList;
+
+    // Apply author filter if exists
+    if (filterAuthor) {
+      result = result.filter((token: Item) => {
+        const match = token.website?.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
+        if (match) {
+          const creator = match[1];
+          return creator === filterAuthor;
+        }
+        return false;
+      });
+    }
+
+    // Apply singularity filter if enabled
+    if (singularityFilter) {
+      result = result.filter((token) => token.isGraduated === true);
+    }
+
+    // Apply market cap filter if exists
+    if (marketCapFilter) {
+      const filterValue = parseFloat(
+        marketCapFilter.value.replace(/[^0-9.]/g, "")
+      );
+      if (!isNaN(filterValue)) {
+        result = result.filter((token) => {
+          const marketCapString = token.MarketCap;
+          let marketCapValue = 0;
+
+          if (marketCapString.includes("K")) {
+            marketCapValue =
+              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000;
+          } else if (marketCapString.includes("M")) {
+            marketCapValue =
+              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000;
+          } else if (marketCapString.includes("B")) {
+            marketCapValue =
+              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000000;
+          } else {
+            marketCapValue = parseFloat(
+              marketCapString.replace(/[^0-9.]/g, "")
+            );
+          }
+
+          if (isNaN(marketCapValue)) return false;
+
+          switch (marketCapFilter.operator) {
+            case "<":
+              return marketCapValue < filterValue;
+            case ">":
+              return marketCapValue > filterValue;
+            case "=":
+              return marketCapValue === filterValue;
+            default:
+              return true;
+          }
+        });
+      }
+    }
+
+    return result;
+  }, [tokenList, filterAuthor, singularityFilter, marketCapFilter]);
+  // Handle closing the popup
+  const handleClosePopup = () => {
+    setIsPopupOpen(false);
+    // Set flag in localStorage to remember that it's been shown
+    localStorage.setItem("howWorksPopupShown", "true");
+  };
   // Toggle row expansion
   const toggleRowExpansion = (rowId: string) => {
     setExpandedRows((prev) => ({
@@ -377,11 +542,16 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
     imgurl: false,
     contractAddress: false,
     website: false,
+    TVL: false,
+    MarketCap: false,
+    isGraduated: false,
+    hrChg24: false,
+    Holders: false,
   });
 
   // Create table with explicit column definitions
   const table = useReactTable({
-    data: tokenList,
+    data: filteredTokens,
     columns,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
@@ -403,8 +573,27 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
     return (
       <div className="w-full h-64 flex items-center justify-center">
         <div className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF50]">
-          Loading tokens...
+          Loading organisations...
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="w-full h-64 flex flex-col items-center justify-center">
+        <div className="text-[21px] font-bold font-Ubuntu text-[#FF5252]">
+          Error loading tokens
+        </div>
+        <div className="text-[16px] font-Ubuntu text-[#FFFFFF80] mt-2 max-w-md text-center">
+          {error}
+        </div>
+        <button
+          onClick={fetchTokenList}
+          className="mt-4 px-4 py-2 bg-[#FFFFFF20] rounded-md hover:bg-[#FFFFFF30] transition-colors"
+        >
+          Try Again
+        </button>
       </div>
     );
   }
@@ -412,16 +601,50 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   return (
     <div className="w-full">
       <div className="rounded-md">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4">
-          <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
-            Models ({tokenList?.length ?? 0})
-          </span>
-          <SecondaryButton name="Add More Models" />
-        </div>
+        {/* <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
+
+          <div className="flex flex-row flex-wrap gap-2">
+            {marketCapFilter ? (
+              <PrimaryButton
+                name="Market Cap"
+                onClick={() => setShowMarketCapFilter(true)}
+              />
+            ) : (
+              <SecondaryButton
+                name="Market Cap"
+                onClick={() => setShowMarketCapFilter(true)}
+              />
+            )}
+            {singularityFilter ? (
+              <PrimaryButton
+                name="Singularity"
+                onClick={() => setSingularityFilter(false)}
+              />
+            ) : (
+              <SecondaryButton
+                name="Singularity"
+                onClick={() => setSingularityFilter(true)}
+              />
+            )}
+          </div>
+
+          <HowWorksPopup isOpen={isPopupOpen} onClose={handleClosePopup} />
+
+          <div className="flex flex-row gap-2">
+            <SecondaryButton
+              name="Learn How It Works"
+              onClick={() => setIsPopupOpen(true)}
+            />
+          </div>
+        </div> */}
         {/* Desktop View */}
-        <div className="hidden md:block">
+        <div className="hidden md:block h-[100vh] overflow-y-auto">
           <Table>
-            <TableHeader>
+            <TableHeader
+              style={{
+                borderLeft: "1px !important",
+              }}
+            >
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
@@ -433,8 +656,9 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                   {headerGroup.headers.map((header) => {
                     return (
                       <TableHead
+                        style={{ borderLeft: "3px solid #484848" }}
                         key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515]"
+                        className="text-[14px] font-regular font-Ubuntu !border-l-[3px] text-[#FFFFFF50] !bg-[#151515]"
                       >
                         {header.isPlaceholder
                           ? null
@@ -464,6 +688,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       <TableCell
                         style={{
                           backgroundColor: "rgba(255, 255, 255, 0.04)",
+                          borderLeft: "3px solid #484848",
                         }}
                         key={cell.id}
                         className="py-4  backdrop-blur-[12%]"
@@ -514,7 +739,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                     <TableRow
                       key={row.id}
                       data-state={row.getIsSelected() && "selected"}
-                      className="border backdrop-blur-[12px]  text-white"
+                      className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
                     >
                       <TableCell className="py-4">
                         {flexRender(
@@ -522,18 +747,18 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           row.getVisibleCells()[0].getContext()
                         )}
                       </TableCell>
-                      <TableCell className="py-4">
+                      {/* <TableCell className="py-4">
                         {flexRender(
                           row.getVisibleCells()[1].column.columnDef.cell,
                           row.getVisibleCells()[1].getContext()
                         )}
-                      </TableCell>
-                      <TableCell className="py-4">
+                      </TableCell> */}
+                      {/* <TableCell className="py-4">
                         {flexRender(
                           row.getVisibleCells()[2].column.columnDef.cell,
                           row.getVisibleCells()[2].getContext()
                         )}
-                      </TableCell>
+                      </TableCell> */}
                       <TableCell className="py-4">
                         <Button
                           variant="ghost"
@@ -549,7 +774,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px]  text-white">
+                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
                         <TableCell
                           colSpan={4}
                           className="p-4 border border-[#FFFFFF20]"
@@ -563,6 +788,10 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                                 if (
                                   cell.column.id === "imgurl" ||
                                   cell.column.id === "contractAddress" ||
+                                  cell.column.id === "MarketCap" ||
+                                  cell.column.id === "isGraduated" ||
+                                  cell.column.id === "hrChg24" ||
+                                  cell.column.id === "TVL" ||
                                   cell.column.id === "website"
                                 ) {
                                   return null;
@@ -634,6 +863,12 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Button>
         </div>
       </div>
+      <MarketCapFilterPopup
+        isOpen={showMarketCapFilter}
+        onClose={() => setShowMarketCapFilter(false)}
+        onApply={(filter) => setMarketCapFilter(filter)}
+        currentFilter={marketCapFilter}
+      />
     </div>
   );
 }

@@ -24,8 +24,8 @@ import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
 
 import { IModel } from "@/lib/interface";
 import axios from "axios";
-import { useAccount, useBalance } from 'wagmi';
-import { formatUnits } from 'viem';
+import { useAccount, useBalance } from "wagmi";
+import { formatUnits } from "viem";
 
 type TokenDetail = {
   Price: number;
@@ -36,7 +36,7 @@ type TokenDetail = {
 };
 
 // Type definitions
-type Token = 'PACA' | 'USDC' | 'WETH';
+type Token = "PACA" | "USDC" | "WETH";
 
 type TokenInfo = {
   icon: string;
@@ -62,7 +62,9 @@ export default function CreatorModelPage({
   const [tokenAddress, setTokenAddress] = useState<string | null>(null);
   const [ticker, setTicker] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<"biography" | "holders" | "models">("biography");
+  const [activeSection, setActiveSection] = useState<
+    "biography" | "holders" | "models"
+  >("biography");
   const [modelData, setModelData] = useState<IModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [holderCount, setHolderCount] = useState(0);
@@ -268,25 +270,25 @@ export default function CreatorModelPage({
   const tokens = {
     PACA: {
       icon: "/alpaca.png",
-      price: 1.20,
+      price: 1.2,
       decimals: 18,
       address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-      balance: pacaBalance?.formatted || "0"
+      balance: pacaBalance?.formatted || "0",
     },
     USDC: {
       icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
-      price: 1.00,
+      price: 1.0,
       decimals: 6,
       address: ENVS.USDC_CONTRACT_ADDRESS as Address,
-      balance: usdcBalance?.formatted || "0"
+      balance: usdcBalance?.formatted || "0",
     },
     WETH: {
       icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
-      price: 2500.00,
+      price: 2500.0,
       decimals: 18,
       address: ENVS.WETH_CONTRACT_ADDRESS as Address,
-      balance: wethBalance?.formatted || "0"
-    }
+      balance: wethBalance?.formatted || "0",
+    },
   } as const satisfies TokenDetails;
 
   if (isLoading) {
@@ -685,7 +687,10 @@ export default function CreatorModelPage({
               </span>
               <div className="flex flex-col w-full items-center justify-between border-t border-[#FFFFFF50] border-opacity-20 rounded-[8px] gap-4 p-4">
                 {/* Swap Interface */}
-                <SwapInterface modelData={modelData} tokenAddress={tokenAddress} />
+                <SwapInterface
+                  modelData={modelData}
+                  tokenAddress={tokenAddress}
+                />
               </div>
             </div>
 
@@ -725,9 +730,12 @@ const MetricItem = ({
   </div>
 );
 
-const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }) => {
+const SwapInterface: React.FC<SwapInterfaceProps> = ({
+  modelData,
+  tokenAddress,
+}) => {
   const { address: userAddress, isConnected } = useAccount();
-  
+
   // State declarations
   const [selectedToken, setSelectedToken] = useState<Token>("PACA");
   const [fromAmount, setFromAmount] = useState("");
@@ -738,125 +746,160 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
 
   // Get token balances
   const { data: modelTokenBalance } = useBalance(
-    userAddress && tokenAddress ? {
-      address: userAddress,
-      token: tokenAddress as Address,
-    } : undefined
+    userAddress && tokenAddress
+      ? {
+          address: userAddress,
+          token: tokenAddress as Address,
+        }
+      : undefined
   );
 
   const { data: pacaBalance } = useBalance(
-    userAddress ? {
-      address: userAddress,
-      token: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-    } : undefined
+    userAddress
+      ? {
+          address: userAddress,
+          token: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
+        }
+      : undefined
   );
 
   const { data: usdcBalance } = useBalance(
-    userAddress ? {
-      address: userAddress,
-      token: ENVS.USDC_CONTRACT_ADDRESS as Address,
-    } : undefined
+    userAddress
+      ? {
+          address: userAddress,
+          token: ENVS.USDC_CONTRACT_ADDRESS as Address,
+        }
+      : undefined
   );
 
   const { data: wethBalance } = useBalance(
-    userAddress ? {
-      address: userAddress,
-      token: ENVS.WETH_CONTRACT_ADDRESS as Address,
-    } : undefined
+    userAddress
+      ? {
+          address: userAddress,
+          token: ENVS.WETH_CONTRACT_ADDRESS as Address,
+        }
+      : undefined
   );
 
   const tokens: TokenDetails = {
     PACA: {
       icon: "/alpaca.png",
-      price: 1.20,
+      price: 1.2,
       decimals: 18,
       address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-      balance: pacaBalance?.formatted || "0"
+      balance: pacaBalance?.formatted || "0",
     },
     USDC: {
       icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
-      price: 1.00,
+      price: 1.0,
       decimals: 6,
       address: ENVS.USDC_CONTRACT_ADDRESS as Address,
-      balance: usdcBalance?.formatted || "0"
+      balance: usdcBalance?.formatted || "0",
     },
     WETH: {
       icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
-      price: 2500.00,
+      price: 2500.0,
       decimals: 18,
       address: ENVS.WETH_CONTRACT_ADDRESS as Address,
-      balance: wethBalance?.formatted || "0"
-    }
+      balance: wethBalance?.formatted || "0",
+    },
   };
 
   // Calculate output amount when input changes
-  const calculateOutputAmount = useCallback(async (inputAmount: string) => {
-    if (!inputAmount || !isConnected || !tokenAddress) {
-      console.log('Early return:', { inputAmount, isConnected, tokenAddress });
-      setToAmount("0");
-      return;
-    }
+  const calculateOutputAmount = useCallback(
+    async (inputAmount: string) => {
+      if (!inputAmount || !isConnected || !tokenAddress) {
+        console.log("Early return:", {
+          inputAmount,
+          isConnected,
+          tokenAddress,
+        });
+        setToAmount("0");
+        return;
+      }
 
-    try {
-      const amountIn = parseEther(inputAmount);
-      const token = isBuyMode ? tokenAddress : tokens[selectedToken].address;
-      const assetToken_ = isBuyMode ? tokens[selectedToken].address : tokenAddress;
+      try {
+        const amountIn = parseEther(inputAmount);
+        const token = isBuyMode ? tokenAddress : tokens[selectedToken].address;
+        const assetToken_ = isBuyMode
+          ? tokens[selectedToken].address
+          : tokenAddress;
 
-      console.log('Calculating output:', {
-        token,
-        assetToken_,
-        amountIn: formatEther(amountIn)
-      });
+        console.log("Calculating output:", {
+          token,
+          assetToken_,
+          amountIn: formatEther(amountIn),
+        });
 
-      const amountOut = await readContract(config, {
-        address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-        abi: FRouter.abi as Abi,
-        functionName: "getAmountsOut",
-        args: [token, assetToken_, amountIn],
-      }) as bigint;
+        const amountOut = (await readContract(config, {
+          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+          abi: FRouter.abi as Abi,
+          functionName: "getAmountsOut",
+          args: [token, assetToken_, amountIn],
+        })) as bigint;
 
-      console.log('Amount out:', formatEther(amountOut));
-      setToAmount(formatEther(amountOut));
-    } catch (error) {
-      console.error("Error calculating output amount:", error);
-      setToAmount("0");
-    }
-  }, [isBuyMode, selectedToken, tokenAddress, isConnected, tokens]);
+        console.log("Amount out:", formatEther(amountOut));
+        setToAmount(formatEther(amountOut));
+      } catch (error) {
+        console.error("Error calculating output amount:", error);
+        setToAmount("0");
+      }
+    },
+    [isBuyMode, selectedToken, tokenAddress, isConnected, tokens]
+  );
 
   // Calculate USD value
-  const calculateUsdValue = useCallback(async (amount: string, token: Token) => {
-    if (!amount || isNaN(Number(amount))) return "0.00";
-    try {
-      const amountIn = parseEther(amount);
-      const amountOut = await readContract(config, {
-        address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-        abi: FRouter.abi as Abi,
-        functionName: "getAmountsOut",
-        args: [tokens[token].address, ENVS.USDC_CONTRACT_ADDRESS as Address, amountIn],
-      }) as bigint;
-      
-      return formatUnits(amountOut, 6); // USDC has 6 decimals
-    } catch (error) {
-      console.error("Error calculating USD value:", error);
-      return "0.00";
-    }
-  }, [tokens]);
+  const calculateUsdValue = useCallback(
+    async (amount: string, token: Token) => {
+      if (!amount || isNaN(Number(amount))) return "0.00";
+      try {
+        const amountIn = parseEther(amount);
+        const amountOut = (await readContract(config, {
+          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+          abi: FRouter.abi as Abi,
+          functionName: "getAmountsOut",
+          args: [
+            tokens[token].address,
+            ENVS.USDC_CONTRACT_ADDRESS as Address,
+            amountIn,
+          ],
+        })) as bigint;
+
+        return formatUnits(amountOut, 6); // USDC has 6 decimals
+      } catch (error) {
+        console.error("Error calculating USD value:", error);
+        return "0.00";
+      }
+    },
+    [tokens]
+  );
 
   // Handle max button click
   const handleMaxClick = useCallback(() => {
-    const maxAmount = isBuyMode ? tokens[selectedToken].balance : modelTokenBalance?.formatted || "0";
+    const maxAmount = isBuyMode
+      ? tokens[selectedToken].balance
+      : modelTokenBalance?.formatted || "0";
     setFromAmount(maxAmount);
     calculateOutputAmount(maxAmount);
-  }, [isBuyMode, selectedToken, modelTokenBalance, tokens, calculateOutputAmount]);
+  }, [
+    isBuyMode,
+    selectedToken,
+    modelTokenBalance,
+    tokens,
+    calculateOutputAmount,
+  ]);
 
   // Validate amount
-  const validateAmount = useCallback((value: string) => {
-    const numValue = Number(value);
-    const maxBalance = isBuyMode 
-      ? Number(tokens[selectedToken].balance)
-      : Number(modelTokenBalance?.formatted || "0");
-    return !isNaN(numValue) && numValue <= maxBalance && numValue > 0;
-  }, [tokens, selectedToken, isBuyMode, modelTokenBalance]);
+  const validateAmount = useCallback(
+    (value: string) => {
+      const numValue = Number(value);
+      const maxBalance = isBuyMode
+        ? Number(tokens[selectedToken].balance)
+        : Number(modelTokenBalance?.formatted || "0");
+      return !isNaN(numValue) && numValue <= maxBalance && numValue > 0;
+    },
+    [tokens, selectedToken, isBuyMode, modelTokenBalance]
+  );
 
   // Handle swap execution
   const handleSwap = useCallback(async () => {
@@ -942,7 +985,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
         <div className="flex justify-between items-center">
           {isBuyMode ? (
             <div className="relative">
-              <div 
+              <div
                 className="flex items-center gap-2 cursor-pointer hover:bg-[#252525] p-2 rounded-lg"
                 onClick={() => setShowTokenDropdown(!showTokenDropdown)}
               >
@@ -951,25 +994,36 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
                   className="w-8 h-8 rounded-full"
                   alt={selectedToken}
                 />
-                <span className="text-white text-lg font-medium">{selectedToken}</span>
-                <svg 
-                  width="10" 
-                  height="6" 
-                  viewBox="0 0 10 6" 
-                  fill="none" 
+                <span className="text-white text-lg font-medium">
+                  {selectedToken}
+                </span>
+                <svg
+                  width="10"
+                  height="6"
+                  viewBox="0 0 10 6"
+                  fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                   className="opacity-50"
                 >
-                  <path d="M1 1L5 5L9 1" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path
+                    d="M1 1L5 5L9 1"
+                    stroke="white"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </svg>
               </div>
-              
+
               {showTokenDropdown && (
                 <>
-                  <div className="fixed inset-0 bg-black/50 z-[100]" onClick={() => setShowTokenDropdown(false)} />
-                  <div 
+                  <div
+                    className="fixed inset-0 bg-black/50 z-[100]"
+                    onClick={() => setShowTokenDropdown(false)}
+                  />
+                  <div
                     className="absolute top-full left-0 mt-2 w-48 bg-[#151515] border border-[#333333] rounded-xl shadow-lg z-[101]"
-                    onClick={e => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
                   >
                     {(Object.keys(tokens) as Token[]).map((token) => (
                       <div
@@ -982,7 +1036,11 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
                           setToAmount("");
                         }}
                       >
-                        <img src={tokens[token].icon} className="w-8 h-8 rounded-full" alt={token} />
+                        <img
+                          src={tokens[token].icon}
+                          className="w-8 h-8 rounded-full"
+                          alt={token}
+                        />
                         <span className="text-white text-lg">{token}</span>
                       </div>
                     ))}
@@ -997,7 +1055,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
                 className="w-8 h-8 rounded-full"
                 alt="Token"
               />
-              <span className="text-white text-lg font-medium">{modelData.id}</span>
+              <span className="text-white text-lg font-medium">
+                {modelData.id}
+              </span>
             </div>
           )}
           <input
@@ -1017,20 +1077,28 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
 
         <div className="flex justify-between items-center">
           <span className="text-[#666666] text-sm">
-            {formatBalance(isBuyMode ? tokens[selectedToken].balance : modelTokenBalance?.formatted || "0", selectedToken)}
+            {formatBalance(
+              isBuyMode
+                ? tokens[selectedToken].balance
+                : modelTokenBalance?.formatted || "0",
+              selectedToken
+            )}
           </span>
           <div className="flex items-center gap-2">
             <button
               onClick={handleMaxClick}
               className="px-2 py-0.5 text-xs text-white rounded relative"
               style={{
-                background: 'linear-gradient(#151515, #151515) padding-box, linear-gradient(93.06deg, #FF6B6B 2.66%, #6FCFB2 98.99%) border-box',
-                border: '1px solid transparent'
+                background:
+                  "linear-gradient(#151515, #151515) padding-box, linear-gradient(93.06deg, #FF6B6B 2.66%, #6FCFB2 98.99%) border-box",
+                border: "1px solid transparent",
               }}
             >
               MAX
             </button>
-            <span className="text-[#666666] text-sm">≈ ${Number(usdEquivalent).toFixed(2)}</span>
+            <span className="text-[#666666] text-sm">
+              ≈ ${Number(usdEquivalent).toFixed(2)}
+            </span>
           </div>
         </div>
       </div>
@@ -1063,7 +1131,11 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
             <img
-              src={!isBuyMode ? tokens[selectedToken].icon : modelData.authorData.avatarUrl}
+              src={
+                !isBuyMode
+                  ? tokens[selectedToken].icon
+                  : modelData.authorData.avatarUrl
+              }
               className="w-8 h-8 rounded-full"
               alt="Token"
             />
@@ -1089,10 +1161,11 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
 
       {/* Swap Button */}
       {isConnected ? (
-        <div 
-          className={`w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl ${!fromAmount || fromAmount === "0" ? 'opacity-50' : ''}`}
+        <div
+          className={`w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl ${!fromAmount || fromAmount === "0" ? "opacity-50" : ""}`}
           style={{
-            backgroundImage: 'linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)'
+            backgroundImage:
+              "linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)",
           }}
         >
           <button
@@ -1104,15 +1177,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({ modelData, tokenAddress }
           </button>
         </div>
       ) : (
-        <div 
+        <div
           className="w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl"
           style={{
-            backgroundImage: 'linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)'
+            backgroundImage:
+              "linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)",
           }}
         >
-          <button 
-            className="w-full h-14 rounded-xl font-medium text-lg bg-[#151515] text-white hover:bg-opacity-90 transition-all"
-          >
+          <button className="w-full h-14 rounded-xl font-medium text-lg bg-[#151515] text-white hover:bg-opacity-90 transition-all">
             Connect Wallet
           </button>
         </div>
@@ -1246,6 +1318,13 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => (
           className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
         >
           View Profile
+        </a>
+        <a
+          href={`/organisation/${modelData.author}`}
+          rel="noopener noreferrer"
+          className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
+        >
+          Organisation
         </a>
       </div>
     </div>

@@ -4,7 +4,7 @@ import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
-import { DataTable } from "@/components/data-table-organisation";
+import { DataTableModelDetail } from "@/components/data-table-model-detail";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import { createConfig, http, useReadContract } from "wagmi";
@@ -298,9 +298,12 @@ export default function Home({
                     ${ticker || "N/A"}
                   </span>
                   <div className="flex flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
-                    <div className="flex flex-row gap-2 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
-                      Company
-                    </div>
+                    <a
+                      href="/organisation"
+                      className="flex flex-row gap-2 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2"
+                    >
+                      Organisation
+                    </a>
                     <div className="flex flex-row gap-2 border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2">
                       Edit Profile
                     </div>
@@ -545,12 +548,12 @@ export default function Home({
                   </div>
                 )}
 
-                {activeSection === "models" && <DataTable />}
+                {activeSection === "models" && <DataTableModelDetail />}
               </div>
             </div>
 
             <div className="overflow-x-auto">
-              <DataTable filterAuthor={modelData?.author} />
+              <DataTableModelDetail filterAuthor={modelData?.author} />
             </div>
           </div>
         </div>
