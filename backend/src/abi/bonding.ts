@@ -1,19 +1,5 @@
 import { ethers, BigNumber } from "ethers";
 
-export const BONDING_ABI = [
-  // Events
-  "event Launched(address indexed token, address indexed pair, uint)",
-  "event Deployed(address indexed token, uint256 amount0, uint256 amount1)",
-  "event Graduated(address indexed token, address agentToken)",
-
-  // Read functions
-  "function tokenInfo(address tokenAddress) view returns (tuple(address creator, address token, address agentToken, address pair, tuple(address token, string name, string _name, string ticker, uint256 supply, uint256 price, uint256 marketCap, uint256 liquidity, uint256 volume, uint256 volume24H, uint256 prevPrice, uint256 lastUpdated) data, string description, uint8[] cores, string image, string twitter, string telegram, string youtube, string website, bool trading, bool tradingOnUniswap, uint256 launchTimestamp))",
-
-  // Write functions 
-  "function buy(uint256 amountIn, address tokenAddress) payable returns (bool)",
-  "function sell(uint256 amountIn, address tokenAddress) returns (bool)"
-];
-
 /**
  * TokenInfo structure returned by the Bonding contract
  */

@@ -1,7 +1,8 @@
 import { ethers } from "ethers";
 import logger from "../config/logger";
 import priceHistoryService from "../services/priceHistory.service";
-import { BONDING_ABI, calculatePrice } from "../abi/bonding";
+import { BONDING_ABI } from "../abi";
+import { calculatePrice } from "../abi/bonding";
 
 /**
  * Job that periodically tracks prices of all virtual tokens

@@ -2,7 +2,8 @@ import { ethers } from "ethers";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import { Bar, UdfHistoryResponse } from "../types/tradingview";
-import { BONDING_ABI, TokenInfo, calculatePrice } from "../abi/bonding";
+import { BONDING_ABI } from "../abi";
+import { TokenInfo, calculatePrice } from "../abi/bonding";
 
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
@@ -72,7 +73,6 @@ class PriceHistoryService {
         logger.warn(`Token ${tokenAddress} not found in bonding contract`);
         return [];
       }
-
       // For virtual tokens we need to reconstruct prices from buy/sell events
       const buyFilter = this.bondingContract.filters.Launched(tokenAddress);
       const sellFilter = this.bondingContract.filters.Deployed(tokenAddress);
