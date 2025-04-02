@@ -119,6 +119,16 @@ export default function Navbar() {
                         </li>
                         <li className="row-span-3 ">
                           <NavigationMenuLink asChild>
+                            <PrimaryButton
+                              className="flex "
+                              width="w-full"
+                              name="Organisation"
+                              onClick={() => navigate.push("/organisation")}
+                            />
+                          </NavigationMenuLink>
+                        </li>
+                        <li className="row-span-3 ">
+                          <NavigationMenuLink asChild>
                             <CustomButton />
                           </NavigationMenuLink>
                         </li>
