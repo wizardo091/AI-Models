@@ -15,9 +15,9 @@ interface AuthRequestBody {
 }
 
 // Add status endpoint for health checks
-router.get("/status", (req: Request, res: Response) => {
+router.get("/status", (_req: Request, res: Response) => {
   logger.info("Auth status endpoint called");
-  return res.json({ status: "success", authenticated: false, message: "Authentication service is operational" });
+  res.json({ status: "success", authenticated: false, message: "Authentication service is operational" });
 });
 
 // Generate nonce for signing
@@ -36,7 +36,7 @@ router.post(
         await user.save();
       }
 
-      return res.json({ nonce: user.nonce });
+      res.json({ nonce: user.nonce });
     } catch (error) {
       next(new ApiError(500, "Failed to process signup"));
     }
@@ -82,10 +82,11 @@ router.post(
       user.nonce = Math.floor(Math.random() * 1000000);
       await user.save();
 
-      return res.json({ token });
+      res.json({ token });
     } catch (error) {
       if (error instanceof ApiError) {
-        return next(error);
+        next(error);
+        return;
       }
       next(new ApiError(500, "Login failed"));
     }
@@ -94,7 +95,7 @@ router.post(
 
 // Logout (optional, JWT-based)
 router.post("/logout", (_req: Request, res: Response) => {
-  return res.json({ message: "Logged out successfully" });
+  res.json({ message: "Logged out successfully" });
 });
 
 export default router;

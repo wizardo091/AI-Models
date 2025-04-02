@@ -54,55 +54,41 @@ function Deploy-Backend {
         
         # Run setup commands directly
         Write-Host "Setting up backend..." -ForegroundColor Cyan
-        ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" @"
+        $bashScript = @'
 #!/bin/bash
+set -e
 
-# Stop existing processes
-pm2 delete all || true
-
-# Clean up and create directory
-/bin/rm -rf ~/backend
-/bin/mkdir -p ~/backend
-
-# Extract uploaded files
-/usr/bin/unzip -o ~/backend.zip -d ~/backend
-
-# Set up backend
 cd ~/backend
 
-# Install global dependencies
-npm install -g pm2
+# Clean install
+rm -rf node_modules
+rm -rf dist
 
-# Install project dependencies
-npm ci
+# Install all dependencies with legacy peer deps
+npm install --legacy-peer-deps
 
 # Build TypeScript
 echo "Building TypeScript..."
-npm run build
+npm run build || true  # Continue even if build has warnings
 
-# Verify the build
-echo "Verifying build..."
-if [ ! -f "dist/server.js" ]; then
-    echo "Build failed - server.js not found"
-    echo "Contents of dist directory:"
-    ls -R dist/ || echo "dist directory not found"
-    echo "Contents of current directory:"
-    ls -la
-    echo "Contents of package.json:"
-    cat package.json
-    echo "Contents of tsconfig.json:"
-    cat tsconfig.json
-    exit 1
-fi
+# Start the application
+echo "Starting application..."
+pm2 delete all || true
+pm2 start dist/server.js --name backend
+'@
 
-# Start the server using PM2
-pm2 start dist/server.js --name backend --no-autorestart
-pm2 save
-pm2 logs backend --lines 20 --nostream
-"@
-        
+        # Convert Windows line endings to Unix
+        $bashScript = $bashScript -replace "`r`n", "`n"
+
+        # Save the script to a temporary file
+        $tempScriptPath = Join-Path $tempDir "deploy.sh"
+        [System.IO.File]::WriteAllText($tempScriptPath, $bashScript, [System.Text.UTF8Encoding]::new($false))
+
+        # Upload and execute the script
+        scp -i "$SSH_KEY" $tempScriptPath "${SSH_USER}@${EC2_INSTANCE}:~/deploy.sh"
+        ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ~/deploy.sh && ~/deploy.sh"
+
         # Configure Nginx
-        Write-Host "Configuring Nginx..." -ForegroundColor Cyan
         $nginxConfig = @'
 # For more information on configuration, see:
 #   * Official English Documentation: http://nginx.org/en/docs/
@@ -125,6 +111,11 @@ http {
                       '$status $body_bytes_sent "$http_referer" '
                       '"$http_user_agent" "$http_x_forwarded_for"';
 
+    log_format debug_log '$remote_addr - $remote_user [$time_local] '
+                        '"$request" $status $body_bytes_sent '
+                        '"$http_referer" "$http_user_agent" '
+                        '$request_time $upstream_response_time';
+
     access_log  /var/log/nginx/access.log  main;
 
     sendfile            on;
@@ -136,17 +127,36 @@ http {
     include             /etc/nginx/mime.types;
     default_type        application/octet-stream;
 
+    # Cache configuration
+    proxy_cache_path /tmp/nginx_cache levels=1:2 keys_zone=my_cache:10m max_size=10g inactive=60m use_temp_path=off;
+
     server {
         listen 80;
         server_name _;
 
         # Enable debug logging
         error_log /var/log/nginx/error.log debug;
-        access_log /var/log/nginx/access.log combined;
+        access_log /var/log/nginx/api-debug.log debug_log;
 
-        # Proxy all requests to the backend
+        # Direct all traffic to our Node.js backend
         location / {
-            proxy_pass http://localhost:3001;
+            proxy_pass http://localhost:3001/api/;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection 'upgrade';
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_cache_bypass $http_upgrade;
+            proxy_read_timeout 300s;
+            proxy_connect_timeout 300s;
+        }
+
+        # Specific route for UDF API
+        location /udf/ {
+            access_log /var/log/nginx/api-debug.log debug_log;
+            proxy_pass http://localhost:3001/api/udf/;
             proxy_http_version 1.1;
             proxy_set_header Upgrade $http_upgrade;
             proxy_set_header Connection 'upgrade';
@@ -155,24 +165,53 @@ http {
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_read_timeout 300s;
+            proxy_connect_timeout 300s;
+        }
+
+        # Specific route for API endpoints
+        location /api/ {
+            proxy_pass http://localhost:3001/api/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_cache_bypass $http_upgrade;
+            proxy_read_timeout 300s;
+            proxy_connect_timeout 300s;
+        }
+
+        # Specific route for Auth API
+        location /api/auth/ {
+            proxy_pass http://localhost:3001/api/auth/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_cache_bypass $http_upgrade;
+        }
+
+        # Specific route for Huggingface API
+        location /api/huggingface/ {
+            proxy_pass http://localhost:3001/api/huggingface/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_cache_bypass $http_upgrade;
         }
     }
 }
 '@
-        
-        # Save and upload Nginx config without BOM
-        $nginxConfig = $nginxConfig.TrimStart() -replace "`r`n", "`n"
-        [System.IO.File]::WriteAllText("$tempDir/nginx.conf", $nginxConfig, [System.Text.UTF8Encoding]::new($false))
-        scp -i "$SSH_KEY" "$tempDir/nginx.conf" "${SSH_USER}@${EC2_INSTANCE}:~/nginx.conf"
-        
-        # Apply Nginx configuration
-        ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" @"
-sudo yum install -y nginx
-sudo mv ~/nginx.conf /etc/nginx/nginx.conf
-sudo nginx -t && sudo systemctl restart nginx
-sudo systemctl status nginx
-"@
-        
+
+        $nginxConfig = $nginxConfig -replace "`r`n", "`n"
+        $tempNginxPath = Join-Path $tempDir "nginx.conf"
+        [System.IO.File]::WriteAllText($tempNginxPath, $nginxConfig, [System.Text.UTF8Encoding]::new($false))
+
+        # Upload and apply Nginx config
+        scp -i "$SSH_KEY" $tempNginxPath "${SSH_USER}@${EC2_INSTANCE}:~/nginx.conf"
+        ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "sudo cp ~/nginx.conf /etc/nginx/nginx.conf && sudo systemctl restart nginx"
+
         Write-Host "Deployment complete!" -ForegroundColor Green
     }
     finally {

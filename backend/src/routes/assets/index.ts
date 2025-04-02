@@ -42,11 +42,12 @@ router.get("/:id", [
       throw new ApiError(404, "Asset not found");
     }
 
-    return res.json(asset);
+    res.json(asset);
   } catch (error) {
     // Don't wrap ApiErrors in another error
     if (error instanceof ApiError) {
-      return next(error);
+      next(error);
+      return;
     }
     // Only wrap unknown errors as 500
     next(new ApiError(500, "Server error"));
@@ -79,7 +80,11 @@ router.put("/:id", async (req: Request, res: Response, next: NextFunction) => {
 
     res.json(updatedAsset);
   } catch (error) {
-    next(error instanceof ApiError ? error : new ApiError(400, "Invalid update data"));
+    if (error instanceof ApiError) {
+      next(error);
+      return;
+    }
+    next(new ApiError(400, "Invalid update data"));
   }
 });
 

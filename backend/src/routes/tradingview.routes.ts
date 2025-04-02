@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import tradingViewController from "../controllers/tradingview.controller";
 import { rateLimiter } from "../middleware/rateLimiter";
 import { validateRequest } from "../middleware/validateRequest";
@@ -9,16 +9,37 @@ const router = Router();
 router.use(rateLimiter);
 
 // UDF API endpoints
-router.get("/health", tradingViewController.getHealth);
+router.get("/health", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const result = await tradingViewController.getHealth(req, res);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
 
-router.get("/config", tradingViewController.getConfig);
+router.get("/config", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const result = await tradingViewController.getConfig(req, res);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.get(
   "/symbols",
   validateRequest({
     query: ["symbol"],
   }),
-  tradingViewController.getSymbolInfo
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await tradingViewController.getSymbolInfo(req, res);
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
 );
 
 router.get(
@@ -26,7 +47,14 @@ router.get(
   validateRequest({
     query: ["from", "to", "resolution"],
   }),
-  tradingViewController.getHistory
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await tradingViewController.getHistory(req, res);
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
 );
 
 router.get(
@@ -34,7 +62,14 @@ router.get(
   validateRequest({
     query: ["query"],
   }),
-  tradingViewController.search
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await tradingViewController.search(req, res);
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
 );
 
 export default router;
