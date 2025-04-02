@@ -325,7 +325,25 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
-        {parseFloat(row.getValue("balance")).toFixed(2)}
+        {(() => {
+          const balance = parseFloat(row.getValue("balance"));
+          if (isNaN(balance)) return "0";
+
+          // Format with K, M, B suffixes
+          if (balance >= 1_000_000_000) {
+            return `${(balance / 1_000_000_000).toFixed(2)}B`;
+          } else if (balance >= 1_000_000) {
+            return `${(balance / 1_000_000).toFixed(2)}M`;
+          } else if (balance >= 1_000) {
+            return `${(balance / 1_000).toFixed(2)}K`;
+          } else {
+            // Add commas for thousands separator
+            return balance.toLocaleString("en-US", {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            });
+          }
+        })()}
       </div>
     ),
   },
