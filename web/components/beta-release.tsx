@@ -11,7 +11,7 @@ export default function BetaLabel() {
       Beta Release: The website is in early development.{" "}
       <a
         target="_blank"
-        href="https://discord.com/channels/1279031414876147773/1344124351003230319"
+        href="https://discord.gg/QcBVzc6yUq"
         className="text-blue-700"
       >
         Feedback?
