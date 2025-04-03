@@ -7,6 +7,7 @@ import http from 'http';
 import fs from 'fs';
 import { config } from 'dotenv';
 import { join } from 'path';
+import compression from 'compression';
 
 // Load environment variables from the correct path
 const envPath = path.resolve(__dirname, '../.env');
@@ -59,6 +60,7 @@ app.set("trust proxy", true);
 
 // Middleware
 app.use(security);
+app.use(compression()); // Add compression middleware
 app.use(cors({
   origin: '*',  // Allow requests from all origins
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],

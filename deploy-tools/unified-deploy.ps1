@@ -18,7 +18,20 @@ function Deploy-Backend {
     Write-Host "Deploying backend..." -ForegroundColor Cyan
     
     # Create a temporary directory for our files
-    $tempDir = New-Item -ItemType Directory -Path "$env:TEMP\backend-deploy" -Force
+    $tempDir = "$env:TEMP\backend-deploy"
+    $archivePath = "$tempDir.zip"
+    
+    # Clean up any existing temporary files
+    if (Test-Path $tempDir) {
+        Write-Host "Cleaning up existing temporary directory..." -ForegroundColor Cyan
+        Remove-Item -Path $tempDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    if (Test-Path $archivePath) {
+        Remove-Item -Path $archivePath -Force -ErrorAction SilentlyContinue
+    }
+    
+    # Create a fresh temporary directory
+    $tempDir = New-Item -ItemType Directory -Path $tempDir -Force
     
     try {
         # Copy only necessary files
@@ -35,17 +48,16 @@ function Deploy-Backend {
             $sourcePath = Join-Path "$PSScriptRoot/../backend" $file
             if (Test-Path $sourcePath) {
                 if (Test-Path $sourcePath -PathType Container) {
-                    Copy-Item -Path $sourcePath -Destination $tempDir -Recurse
+                    Copy-Item -Path $sourcePath -Destination $tempDir -Recurse -Force
                 }
                 else {
-                    Copy-Item -Path $sourcePath -Destination $tempDir
+                    Copy-Item -Path $sourcePath -Destination $tempDir -Force
                 }
             }
         }
         
         # Create archive
         Write-Host "Creating deployment archive..." -ForegroundColor Cyan
-        $archivePath = "$tempDir.zip"
         Compress-Archive -Path "$tempDir/*" -DestinationPath $archivePath -Force
         
         # Upload to server
@@ -115,6 +127,8 @@ include /usr/share/nginx/modules/*.conf;
 
 events {
     worker_connections 1024;
+    multi_accept on;
+    use epoll;
 }
 
 http {
@@ -134,6 +148,37 @@ http {
     tcp_nodelay         on;
     keepalive_timeout   65;
     types_hash_max_size 4096;
+    server_tokens       off;
+
+    # Gzip Settings
+    gzip                on;
+    gzip_disable        "msie6";
+    gzip_vary           on;
+    gzip_proxied        any;
+    gzip_comp_level     6;
+    gzip_types          text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+
+    # Buffer size for POST submissions
+    client_body_buffer_size 10K;
+    client_max_body_size 8m;
+
+    # Buffer size for Headers
+    client_header_buffer_size 1k;
+
+    # Max time to receive client headers/body
+    client_body_timeout 12;
+    client_header_timeout 12;
+
+    # Max time to keep a connection open
+    keepalive_timeout 15;
+
+    # Max time for the client to accept/receive a response
+    send_timeout 10;
+
+    # Skip buffering for static files
+    sendfile on;
+    tcp_nopush on;
+    tcp_nodelay on;
 
     include             /etc/nginx/mime.types;
     default_type        application/octet-stream;
@@ -162,6 +207,12 @@ http {
             proxy_cache_bypass $http_upgrade;
             proxy_read_timeout 300s;
             proxy_connect_timeout 300s;
+            
+            # Cache settings
+            proxy_cache my_cache;
+            proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+            proxy_cache_valid 200 60m;
+            add_header X-Cache-Status $upstream_cache_status;
         }
 
         # Specific route for UDF API
@@ -178,6 +229,12 @@ http {
             proxy_set_header X-Forwarded-Proto $scheme;
             proxy_read_timeout 300s;
             proxy_connect_timeout 300s;
+            
+            # Cache settings
+            proxy_cache my_cache;
+            proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+            proxy_cache_valid 200 60m;
+            add_header X-Cache-Status $upstream_cache_status;
         }
 
         # Specific route for API endpoints
@@ -190,6 +247,12 @@ http {
             proxy_cache_bypass $http_upgrade;
             proxy_read_timeout 300s;
             proxy_connect_timeout 300s;
+            
+            # Cache settings
+            proxy_cache my_cache;
+            proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+            proxy_cache_valid 200 60m;
+            add_header X-Cache-Status $upstream_cache_status;
         }
 
         # Specific route for Auth API
@@ -200,6 +263,10 @@ http {
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_cache_bypass $http_upgrade;
+            
+            # No caching for auth endpoints
+            proxy_no_cache 1;
+            proxy_cache_bypass 1;
         }
 
         # Specific route for Huggingface API
@@ -210,6 +277,12 @@ http {
             proxy_set_header X-Real-IP $remote_addr;
             proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
             proxy_cache_bypass $http_upgrade;
+            
+            # Cache settings
+            proxy_cache my_cache;
+            proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+            proxy_cache_valid 200 60m;
+            add_header X-Cache-Status $upstream_cache_status;
         }
     }
 }
