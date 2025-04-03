@@ -1,9 +1,16 @@
 import { ethers } from "ethers";
+import axios from "axios";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import { Bar, UdfHistoryResponse } from "../types/tradingview";
 import { BONDING_ABI } from "../abi";
 import { TokenInfo, calculatePrice } from "../abi/bonding";
+
+// Add timeout for axios requests
+const axiosInstance = axios.create({
+  timeout: 10000, // 10 second timeout
+});
+
 
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
@@ -74,13 +81,13 @@ class PriceHistoryService {
         return [];
       }
       // For virtual tokens we need to reconstruct prices from buy/sell events
-      const buyFilter = this.bondingContract.filters.Launched(tokenAddress);
+      const buyFilter = this.bondingContract.filters.Launched(tokenAddress, tokenInfo.pair);
       const sellFilter = this.bondingContract.filters.Deployed(tokenAddress);
       const graduationFilter = this.bondingContract.filters.Graduated(tokenAddress);
 
       // Get all events in the time range
-      const fromBlock = await this.findBlockByTimestamp(from);
-      const toBlock = await this.findBlockByTimestamp(to);
+      const fromBlock = Number(await this.findBlockByTimestamp(from));
+      const toBlock = Number(await this.findBlockByTimestamp(to));
 
       logger.info(`Fetching events from block ${fromBlock} to ${toBlock}`);
 
@@ -113,21 +120,33 @@ class PriceHistoryService {
    * Find the block number closest to a given timestamp
    */
   private async findBlockByTimestamp(timestamp: number): Promise<number> {
-    if (!this.provider) {
-      throw new Error("Provider not initialized");
+    console.log(timestamp);
+    const etherscanV2Url = "https://api.etherscan.io/v2/api";
+    const apiKey = process.env.BASESCAN_API_KEY;
+
+    if (!apiKey) {
+      throw new Error(
+        "BaseScan API key is missing, falling back to generated count"
+      );
     }
 
     try {
-      // Binary search would be more efficient, but for simplicity
-      // we'll use a recent block and estimate
-      const latestBlock = await this.provider.getBlock("latest");
-      const latestTimestamp = latestBlock.timestamp;
-      
-      // Estimate block number based on 2 seconds per block on Base
-      const blockDiff = Math.floor((latestTimestamp - timestamp) / 2);
-      const estimatedBlockNumber = Math.max(1, latestBlock.number - blockDiff);
-      
-      return estimatedBlockNumber;
+      const response = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "block",
+          action: "getblocknobytime",
+          timestamp: timestamp,
+          closest: "before",
+          apikey: apiKey,
+        },
+      });
+
+      let blockNumber = 0;
+      if (response.data?.status === "1" && response.data?.result) {
+        blockNumber = response.data.result;
+      }
+      return blockNumber;
     } catch (error) {
       logger.error(`Error finding block by timestamp ${timestamp}:`, error);
       throw error;
