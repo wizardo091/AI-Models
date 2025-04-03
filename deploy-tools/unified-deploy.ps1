@@ -71,10 +71,21 @@ npm install --legacy-peer-deps
 echo "Building TypeScript..."
 npm run build || true  # Continue even if build has warnings
 
-# Start the application
+# Start the application with PM2
 echo "Starting application..."
 pm2 delete all || true
-pm2 start dist/server.js --name backend
+pm2 start dist/server.js --name backend \
+    --max-memory-restart 1G \
+    --node-args="--max-old-space-size=1024" \
+    --log ~/backend/logs/pm2.log \
+    --time \
+    --no-daemon
+
+# Save PM2 configuration
+pm2 save
+
+# Setup PM2 to start on system boot
+pm2 startup | tail -n 1 | bash
 '@
 
         # Convert Windows line endings to Unix
