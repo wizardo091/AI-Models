@@ -74,6 +74,8 @@ export default function CreatorModelPage({
   const [prevCursors, setPrevCursors] = useState<(string | null)[]>([]);
   const [page, setPage] = useState(1);
   const [holderLoading, setHolderLoading] = useState(false);
+  const [singularityProgressBarValue, setSingularityProgressBarValue] =
+    useState<number>(0);
 
   const TradingViewChart = dynamic(
     () => import("@/components/TradingViewChart").then((mod) => mod.default),
@@ -167,6 +169,7 @@ export default function CreatorModelPage({
         if (tokenAddress) {
           try {
             fetchHolders();
+            fetchTokenGraduationStatus();
 
             // console.log("Fetching token data for address:", tokenAddress);
             const tokenResponse = await fetch(
@@ -197,8 +200,6 @@ export default function CreatorModelPage({
         setError(
           error instanceof Error ? error.message : "Failed to fetch data"
         );
-      } finally {
-        setIsLoading(false);
       }
     };
 
@@ -223,10 +224,22 @@ export default function CreatorModelPage({
       setCursor(response.data.nextCursor || null);
       setPage(response.data.page);
       setPrevCursors((prev) => [...prev, newCursor]);
+      setIsLoading(false);
     } catch (error) {
       setError("Failed to fetch token holders. Please try again.");
     } finally {
       setHolderLoading(false);
+    }
+  };
+
+  const fetchTokenGraduationStatus = async () => {
+    try {
+      const response = await axios.get(
+        `${ENVS.API_URL}/tokens/graduation/${tokenAddress}`
+      );
+      setSingularityProgressBarValue(response.data.progress);
+    } catch (error) {
+      setError("Failed to fetch token graduation progress. Please try again.");
     }
   };
 
@@ -335,7 +348,7 @@ export default function CreatorModelPage({
             {/* Header Section */}
             <div className="flex flex-col md:flex-row items-center justify-between gap-4">
               {/* Logo */}
-              <div className="flex justify-center md:justify-start w-full md:w-auto">
+              <div className="flex justify-center items-center md:justify-start w-full md:w-auto">
                 <img
                   src={
                     modelData?.authorData?.avatarUrl || "/default-avatar.png"
@@ -343,86 +356,80 @@ export default function CreatorModelPage({
                   className="w-[128px] h-[128px] md:w-32 md:h-32 rounded-full"
                   alt={modelData?.id || "Model"}
                 />
-              </div>
-
-              {/* Title and Links */}
-              <div className="flex flex-col items-center md:items-start w-full md:w-auto">
-                <div className="flex flex-col md:flex-row lg:flex-row  items-center text-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                  {modelData?.id || "Unknown Model"}{" "}
-                  {ticker && (
-                    <span className="text-[#FFFFFF80]">
-                      {ticker.startsWith("$") ? ticker : `$${ticker}`}
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base text-[#FFFFFF80]">
-                  <div className="flex items-center gap-2 text-[14px] font-regular font-Ubuntu text-[#fff]   rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[1px] bg-[#151515] px-2 mt-1   w-fit ">
-                    <span className="truncate max-w-[120px]">
-                      {(tokenAddress as string)?.slice(0, 6)}
-                      ...
-                      {(tokenAddress as string)?.slice(-4)}
-                    </span>
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigator.clipboard.writeText(tokenAddress as string);
-                      }}
-                      className="p-1 rounded-md hover:bg-white/10"
-                      title="Copy address"
-                    >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <rect
-                          x="9"
-                          y="9"
-                          width="13"
-                          height="13"
-                          rx="2"
-                          ry="2"
-                        ></rect>
-                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                      </svg>
-                    </button>
+                <div className="flex flex-col items-center md:items-start w-full md:w-auto">
+                  <div className="flex flex-col md:flex-row lg:flex-row  items-center text-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
+                    {modelData?.id || "Unknown Model"}{" "}
+                    {ticker && (
+                      <span className="text-[#FFFFFF80]">
+                        {ticker.startsWith("$") ? ticker : `$${ticker}`}
+                      </span>
+                    )}
                   </div>
-                  <div className="flex flex-row gap-2">
-                    <img
-                      src="/web.svg"
-                      alt="Web"
-                      className="w-4 h-4 md:w-5 md:h-5"
-                    />
-                    <img
-                      src="/x-icon-white.svg"
-                      alt="Twitter"
-                      className="w-4 h-4 md:w-5 md:h-5"
-                    />
-                    <img
-                      src="/huggingface.svg"
-                      alt="Hugging Face"
-                      className="w-4 h-4 md:w-5 md:h-5"
-                    />
+                  <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base text-[#FFFFFF80]">
+                    <div className="flex items-center gap-2 text-[14px] font-regular font-Ubuntu text-[#fff]   rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[1px] bg-[#151515] px-2 mt-1   w-fit ">
+                      <span className="truncate max-w-[120px]">
+                        {(tokenAddress as string)?.slice(0, 6)}
+                        ...
+                        {(tokenAddress as string)?.slice(-4)}
+                      </span>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigator.clipboard.writeText(tokenAddress as string);
+                        }}
+                        className="p-1 rounded-md hover:bg-white/10"
+                        title="Copy address"
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect
+                            x="9"
+                            y="9"
+                            width="13"
+                            height="13"
+                            rx="2"
+                            ry="2"
+                          ></rect>
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                      </button>
+                    </div>
+                    <div className="flex flex-row gap-2">
+                      <img
+                        src="/web.svg"
+                        alt="Web"
+                        className="w-4 h-4 md:w-5 md:h-5"
+                      />
+                      <img
+                        src="/x-icon-white.svg"
+                        alt="Twitter"
+                        className="w-4 h-4 md:w-5 md:h-5"
+                      />
+                      <img
+                        src="/huggingface.svg"
+                        alt="Hugging Face"
+                        className="w-4 h-4 md:w-5 md:h-5"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Market Cap and Created Date */}
               {/* Desktop */}
-              <div className=" flex-col hidden md:flex lg:flex  lg:flex-row items-center md:items-end w-full md:w-auto">
+
+              <div className=" flex-col hidden md:flex lg:flex gap-1  lg:flex-row items-center md:items-end w-full md:w-auto">
                 <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                      Market Cap
-                    </span>
-                  </div>
-                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
+                  <div className="flex flex-row items-end font-bold gap-2 font-Ubuntu text-[32px] md:text-[32px]">
                     {tokenDetail?.Price
                       ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
                           minimumFractionDigits: 5,
@@ -430,31 +437,62 @@ export default function CreatorModelPage({
                         })}`
                       : "$0.00000"}
                   </div>
-                </div>
+                  <div className="flex flex-row gap-1">
+                    <div className="w-[14vw] bg-[#484848] h-2 rounded-full mb-4 relative">
+                      <div
+                        className="bg-[#019701] h-2 rounded-full"
+                        style={{ width: `${singularityProgressBarValue}%` }}
+                      ></div>
+                      <div className="absolute top-3 left-0 text-xs text-[#FFFFFF]">
+                        {singularityProgressBarValue}%
+                      </div>
+                      <div className="absolute top-3 right-0 text-xs text-[#FFFFFF]">
+                        100%
+                      </div>
+                    </div>
 
-                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                      Created
-                    </span>
-                  </div>
-                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                    {modelData?.lastModified
-                      ? new Date(modelData.lastModified).toLocaleDateString(
-                          "en-US",
-                          {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          }
-                        )
-                      : "Unknown"}
+                    <svg
+                      width="24"
+                      height="25"
+                      viewBox="0 0 24 25"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M10 17.5L6 13.5L7.41 12.09L10 14.67L16.59 8.08L18 9.5M12 1.5L3 5.5V11.5C3 17.05 6.84 22.24 12 23.5C17.16 22.24 21 17.05 21 11.5V5.5L12 1.5Z"
+                        fill="#019701"
+                      />
+                    </svg>
+                    <svg
+                      width="24"
+                      height="25"
+                      viewBox="0 0 24 25"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M13 9.5H11V7.5H13M13 17.5H11V11.5H13M12 2.5C10.6868 2.5 9.38642 2.75866 8.17317 3.2612C6.95991 3.76375 5.85752 4.50035 4.92893 5.42893C3.05357 7.3043 2 9.84784 2 12.5C2 15.1522 3.05357 17.6957 4.92893 19.5711C5.85752 20.4997 6.95991 21.2362 8.17317 21.7388C9.38642 22.2413 10.6868 22.5 12 22.5C14.6522 22.5 17.1957 21.4464 19.0711 19.5711C20.9464 17.6957 22 15.1522 22 12.5C22 11.1868 21.7413 9.88642 21.2388 8.67317C20.7362 7.45991 19.9997 6.35752 19.0711 5.42893C18.1425 4.50035 17.0401 3.76375 15.8268 3.2612C14.6136 2.75866 13.3132 2.5 12 2.5Z"
+                        fill="white"
+                        fill-opacity="0.5"
+                      />
+                    </svg>
                   </div>
                 </div>
               </div>
               {/* Mobile */}
               <div className="flex flex-row md:hidden lg:hidden md:flex-row lg:flex-row items-center md:items-end w-full md:w-auto">
                 <div className="flex flex-col items-center md:items-end w-full md:w-auto">
+                  {/* Progress Bar */}
+
+                  <div className="w-full bg-[#484848] h-2 rounded-full mb-4">
+                    <div
+                      className="bg-[#019701] h-2 rounded-full"
+                      style={{ width: `${singularityProgressBarValue}%` }}
+                    >
+                      h
+                    </div>
+                    <progress value={65} />
+                  </div>
                   <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
                     <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
                       Market Cap
@@ -1085,17 +1123,21 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             )}
           </span>
           <div className="flex items-center gap-2">
-            <button
+            <div
+              className={`rounded-[8px] bg-custom-gradient cursor-pointer p-[1px] inline-block w-auto`}
               onClick={handleMaxClick}
-              className="px-2 py-0.5 text-xs text-white rounded relative"
-              style={{
-                background:
-                  "linear-gradient(#151515, #151515) padding-box, linear-gradient(93.06deg, #FF6B6B 2.66%, #6FCFB2 98.99%) border-box",
-                border: "1px solid transparent",
-              }}
+              role="button"
             >
-              MAX
-            </button>
+              <div
+                className={`rounded-[8px] backdrop-blur-[42%] bg-cover p-[1px] bg-[#151515] w-auto`}
+              >
+                <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px] w-auto">
+                  <div className="w-auto px-[3px] py-[2px] sm:px-4 md:px-[8px] text-white whitespace-nowrap text-[10px] md:text-[14px]">
+                    MAX
+                  </div>
+                </div>
+              </div>
+            </div>
             <span className="text-[#666666] text-sm">
               ≈ ${Number(usdEquivalent).toFixed(2)}
             </span>
@@ -1161,21 +1203,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
       {/* Swap Button */}
       {isConnected ? (
-        <div
-          className={`w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl ${!fromAmount || fromAmount === "0" ? "opacity-50" : ""}`}
-          style={{
-            backgroundImage:
-              "linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)",
-          }}
-        >
-          <button
-            onClick={handleSwap}
-            disabled={!fromAmount || fromAmount === "0"}
-            className="w-full h-14 rounded-xl font-medium text-lg bg-[#151515] text-white disabled:cursor-not-allowed hover:bg-opacity-90 transition-all disabled:text-[#666666]"
-          >
-            {isBuyMode ? "Buy" : "Sell"}
-          </button>
-        </div>
+        <PrimaryButton name={isBuyMode ? "Buy" : "Sell"} onClick={handleSwap} />
       ) : (
         <div
           className="w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl"

@@ -2,7 +2,7 @@ import { ethers } from "ethers";
 import axios from "axios";
 import { TokenInfo, GraduatedEvent } from "../types/token";
 import logger from "../config/logger";
-import { BONDING_ABI, FERC20_ABI } from "../abi";
+import { BONDING_ABI, FERC20_ABI, FFACTORY_ABI, FPAIR_ABI } from "../abi";
 
 // Add timeout for axios requests
 const axiosInstance = axios.create({
@@ -69,7 +69,7 @@ class TokenService {
     this.knownTokenAddresses = new Set();
     this.lastProcessedIndex = 0;
     this.providerLastInitializedTime = 0;
-    
+
     // Set up periodic provider refresh
     setInterval(() => {
       this.refreshProvider();
@@ -85,7 +85,10 @@ class TokenService {
     }
 
     this.updateInterval = setInterval(async () => {
-      if (!this.isFetchingTokens && Date.now() - this.lastUpdateTime >= this.UPDATE_INTERVAL) {
+      if (
+        !this.isFetchingTokens &&
+        Date.now() - this.lastUpdateTime >= this.UPDATE_INTERVAL
+      ) {
         await this.updateTokenDetailsInBackground();
       }
     }, this.UPDATE_INTERVAL);
@@ -93,7 +96,7 @@ class TokenService {
 
   private async updateTokenDetailsInBackground() {
     if (this.isFetchingTokens) return;
-    
+
     try {
       this.isFetchingTokens = true;
       this.lastUpdateTime = Date.now();
@@ -106,9 +109,9 @@ class TokenService {
       const batchSize = 5;
       const startIndex = this.lastProcessedIndex;
       const endIndex = Math.min(startIndex + batchSize, currentTokens.length);
-      
+
       const tokensToUpdate = currentTokens.slice(startIndex, endIndex);
-      
+
       // Update tokens in parallel
       const updatedTokens = await Promise.all(
         tokensToUpdate.map(async (token) => {
@@ -136,9 +139,8 @@ class TokenService {
 
       // Update the last processed index
       this.lastProcessedIndex = endIndex >= currentTokens.length ? 0 : endIndex;
-      
     } catch (error) {
-      logger.error('Error in background token update:', error);
+      logger.error("Error in background token update:", error);
     } finally {
       this.isFetchingTokens = false;
     }
@@ -146,7 +148,10 @@ class TokenService {
 
   async getAllTokens(): Promise<TokenInfo[]> {
     // Return cached data if it's fresh enough
-    if (this.cachedTokens && Date.now() - this.lastFetchTime < this.CACHE_DURATION) {
+    if (
+      this.cachedTokens &&
+      Date.now() - this.lastFetchTime < this.CACHE_DURATION
+    ) {
       return this.cachedTokens;
     }
 
@@ -157,33 +162,33 @@ class TokenService {
 
     try {
       this.isFetchingTokens = true;
-      
+
       // Initialize provider and contract if needed
       await this.initializeProvider();
       await this.initializeContract();
 
       // Get all token addresses
       const tokenAddresses = await this.discoverNewTokens();
-      
+
       // Fetch token details in parallel with a concurrency limit
       const batchSize = 10;
       const tokens: TokenInfo[] = [];
-      
+
       for (let i = 0; i < tokenAddresses.length; i += batchSize) {
         const batch = tokenAddresses.slice(i, i + batchSize);
         const batchTokens = await Promise.all(
-          batch.map(addr => this.fetchTokenDetails(addr))
+          batch.map((addr) => this.fetchTokenDetails(addr))
         );
-        tokens.push(...batchTokens.filter(Boolean) as TokenInfo[]);
+        tokens.push(...(batchTokens.filter(Boolean) as TokenInfo[]));
       }
 
       // Update cache
       this.cachedTokens = tokens;
       this.lastFetchTime = Date.now();
-      
+
       return tokens;
     } catch (error) {
-      logger.error('Error in getAllTokens:', error);
+      logger.error("Error in getAllTokens:", error);
       return this.cachedTokens || [];
     } finally {
       this.isFetchingTokens = false;
@@ -194,15 +199,15 @@ class TokenService {
   private refreshProvider() {
     try {
       logger.info("Performing periodic provider refresh");
-      
+
       // Force provider reinitialization
       this.provider = null;
       this.contract = null;
-      
+
       // Reinitialize provider and contract
       this.initializeProvider();
       this.initializeContract();
-      
+
       logger.info("Provider and contract successfully refreshed");
     } catch (error) {
       logger.error("Error during provider refresh:", error);
@@ -211,7 +216,11 @@ class TokenService {
 
   // Lazy initialization of provider and contract
   private initializeProvider() {
-    if (!this.provider || Date.now() - this.providerLastInitializedTime > this.PROVIDER_REFRESH_INTERVAL) {
+    if (
+      !this.provider ||
+      Date.now() - this.providerLastInitializedTime >
+        this.PROVIDER_REFRESH_INTERVAL
+    ) {
       const rpcUrl = process.env.RPC_URL;
       logger.info(`Initializing provider with RPC URL: ${rpcUrl}`);
       if (!rpcUrl) {
@@ -1243,17 +1252,23 @@ class TokenService {
 
       // Get total supply
       const totalSupply = await tokenContract.totalSupply();
-      logger.info(`Total supply for ${tokenAddress}: ${totalSupply.toString()}`);
+      logger.info(
+        `Total supply for ${tokenAddress}: ${totalSupply.toString()}`
+      );
 
       // In a real implementation, we would query holders from the blockchain or database
       // This is a simplified example that would need to be expanded
-      const holders = await this.fetchTokenHoldersFromChain(tokenAddress, limit, cursor);
+      const holders = await this.fetchTokenHoldersFromChain(
+        tokenAddress,
+        limit,
+        cursor
+      );
 
       return {
         nextCursor: null, // Pagination cursor, null if no more results
         page: 1,
         page_size: limit,
-        holders
+        holders,
       };
     } catch (error) {
       logger.error(`Error getting holders for token ${tokenAddress}:`, error);
@@ -1262,7 +1277,92 @@ class TokenService {
         nextCursor: null,
         page: 1,
         page_size: limit,
-        holders: []
+        holders: [],
+      };
+    }
+  }
+
+  // Method to get token graduation status
+  async getTokenGraduationStatus(tokenAddress: string): Promise<{
+    progress: number;
+  }> {
+    try {
+      logger.info(`Getting Token Graduation Status for token ${tokenAddress}`);
+
+      // Initialize provider/contract if needed
+      if (!this.provider) {
+        this.initializeProvider();
+      }
+      // Ensure provider is initialized
+      if (!this.provider) {
+        throw new Error("Failed to initialize provider");
+      }
+
+      if (!process.env.BONDING_CONTRACT_ADDRESS) {
+        throw new Error(
+          "BONDING_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+      if (!process.env.FFactory_CONTRACT_ADDRESS) {
+        throw new Error(
+          "FFactory_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+      if (!process.env.PACA_CONTRACT_ADDRESS) {
+        throw new Error(
+          "PACA_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+
+      const factoryContract = new ethers.Contract(
+        process.env.FFactory_CONTRACT_ADDRESS,
+        FFACTORY_ABI,
+        this.provider
+      );
+      const bondingContract = new ethers.Contract(
+        process.env.BONDING_CONTRACT_ADDRESS,
+        BONDING_ABI,
+        this.provider
+      );
+
+      const pairAddress = await factoryContract.getPair(
+        tokenAddress,
+        process.env.PACA_CONTRACT_ADDRESS
+      );
+
+      const pairContract = new ethers.Contract(
+        pairAddress,
+        FPAIR_ABI,
+        this.provider
+      );
+      const tokenContract = new ethers.Contract(
+        tokenAddress,
+        FERC20_ABI,
+        this.provider
+      );
+
+      // Get total supply
+      const totalSupply = await tokenContract.totalSupply();
+      logger.info(
+        `Total supply for ${tokenAddress}: ${totalSupply.toString()}`
+      );
+
+      // Get Pair reserves
+      const [reserveA, reserveB] = await pairContract.getReserves();
+      // console.log(reserveA.toString(), reserveB.toString());
+
+      const gradThreshold = await bondingContract.gradThreshold();
+      // console.log(gradThreshold.toString());
+
+      return {
+        progress:
+          ((totalSupply - reserveA) * 100) / (totalSupply - gradThreshold),
+      };
+    } catch (error) {
+      logger.error(`Error getting holders for token ${tokenAddress}:`, error);
+      // Return empty holder list on error
+      return {
+        progress: 0,
       };
     }
   }
@@ -1272,20 +1372,22 @@ class TokenService {
     tokenAddress: string,
     limit: number,
     cursor?: string
-  ): Promise<Array<{
-    token_address: string;
-    address: string;
-    balance: string;
-  }>> {
+  ): Promise<
+    Array<{
+      token_address: string;
+      address: string;
+      balance: string;
+    }>
+  > {
     try {
       // This would normally query the blockchain or an indexer like The Graph
       // For now, we'll return some realistic holder data
-      
+
       // Ensure provider is initialized
       if (!this.provider) {
         throw new Error("Provider is not initialized");
       }
-      
+
       // Create contract instance
       const tokenContract = new ethers.Contract(
         tokenAddress,
@@ -1299,9 +1401,9 @@ class TokenService {
       const baseAddresses = [
         "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
         "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
-        "0xaB7C8803962c0f2F5BBBe3FA8bf41cd82AA1923C"
+        "0xaB7C8803962c0f2F5BBBe3FA8bf41cd82AA1923C",
       ];
-      
+
       for (let i = 0; i < Math.min(limit, 20); i++) {
         // Generate a unique address based on the token address and index
         const addressSeed = ethers.utils.keccak256(
@@ -1310,25 +1412,29 @@ class TokenService {
             [tokenAddress, i]
           )
         );
-        
+
         // Use one of the base addresses with slight modification
         const baseAddr = baseAddresses[i % baseAddresses.length];
-        const modifiedAddr = baseAddr.substring(0, baseAddr.length - 4) + 
-                             addressSeed.substring(addressSeed.length - 4);
-        
+        const modifiedAddr =
+          baseAddr.substring(0, baseAddr.length - 4) +
+          addressSeed.substring(addressSeed.length - 4);
+
         // Generate a realistic balance (between 0.1 and 1000 tokens)
         const balance = (0.1 + Math.random() * 999.9).toFixed(2);
-        
+
         holders.push({
           token_address: tokenAddress,
           address: modifiedAddr,
-          balance: balance
+          balance: balance,
         });
       }
-      
+
       return holders;
     } catch (error) {
-      logger.error(`Error fetching holders from chain for ${tokenAddress}:`, error);
+      logger.error(
+        `Error fetching holders from chain for ${tokenAddress}:`,
+        error
+      );
       return [];
     }
   }
