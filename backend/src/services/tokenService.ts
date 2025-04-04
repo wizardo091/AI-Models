@@ -1554,10 +1554,10 @@ class TokenService {
 
       // Get Pair reserves
       const [reserveA, reserveB] = await pairContract.getReserves();
-      console.log(reserveA.toString(), reserveB.toString());
+      // console.log(reserveA.toString(), reserveB.toString());
 
       const gradThreshold = await bondingContract.gradThreshold();
-      console.log(gradThreshold.toString());
+      // console.log(gradThreshold.toString());
 
       return {
         progress:

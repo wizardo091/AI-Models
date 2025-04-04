@@ -75,7 +75,7 @@ export default function CreatorModelPage({
   const [page, setPage] = useState(1);
   const [holderLoading, setHolderLoading] = useState(false);
   const [singularityProgressBarValue, setSingularityProgressBarValue] =
-    useState<number>(65);
+    useState<number>(0);
 
   const TradingViewChart = dynamic(
     () => import("@/components/TradingViewChart").then((mod) => mod.default),
@@ -169,6 +169,7 @@ export default function CreatorModelPage({
         if (tokenAddress) {
           try {
             fetchHolders();
+            fetchTokenGraduationStatus();
 
             // console.log("Fetching token data for address:", tokenAddress);
             const tokenResponse = await fetch(
@@ -228,6 +229,17 @@ export default function CreatorModelPage({
       setError("Failed to fetch token holders. Please try again.");
     } finally {
       setHolderLoading(false);
+    }
+  };
+
+  const fetchTokenGraduationStatus = async () => {
+    try {
+      const response = await axios.get(
+        `${ENVS.API_URL}/tokens/graduation/${tokenAddress}`
+      );
+      setSingularityProgressBarValue(response.data.progress);
+    } catch (error) {
+      setError("Failed to fetch token graduation progress. Please try again.");
     }
   };
 
