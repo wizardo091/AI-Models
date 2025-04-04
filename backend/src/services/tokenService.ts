@@ -52,16 +52,18 @@ class TokenService {
   private contract: ethers.Contract | null = null;
   private cachedTokens: TokenInfo[] | null = null;
   private lastFetchTime: number = 0;
-  private readonly CACHE_DURATION = 60 * 60 * 1000; // 1 hour
+  private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
   private useMockData: boolean = false;
-  private isFetchingTokens: boolean = false; // Lock to prevent concurrent fetches
-  private knownTokenAddresses: Set<string> = new Set(); // Store known token addresses
-  private lastProcessedIndex: number = 0; // Track the last processed index
-  private providerLastInitializedTime: number = 0; // Track when provider was last initialized
-  private readonly PROVIDER_REFRESH_INTERVAL = 15 * 60 * 1000; // Refresh provider every 15 minutes
+  private isFetchingTokens: boolean = false;
+  private knownTokenAddresses: Set<string> = new Set();
+  private lastProcessedIndex: number = 0;
+  private providerLastInitializedTime: number = 0;
+  private readonly PROVIDER_REFRESH_INTERVAL = 30 * 60 * 1000; // 30 minutes
+  private updateInterval: NodeJS.Timeout | null = null;
+  private lastUpdateTime: number = 0;
+  private readonly UPDATE_INTERVAL = 60 * 1000; // 1 minute
 
   constructor() {
-    // Initialize with empty data
     this.cachedTokens = [];
     this.lastFetchTime = 0;
     this.knownTokenAddresses = new Set();
@@ -72,6 +74,125 @@ class TokenService {
     setInterval(() => {
       this.refreshProvider();
     }, this.PROVIDER_REFRESH_INTERVAL);
+
+    // Start the update interval
+    this.startUpdateInterval();
+  }
+
+  private startUpdateInterval() {
+    if (this.updateInterval) {
+      clearInterval(this.updateInterval);
+    }
+
+    this.updateInterval = setInterval(async () => {
+      if (
+        !this.isFetchingTokens &&
+        Date.now() - this.lastUpdateTime >= this.UPDATE_INTERVAL
+      ) {
+        await this.updateTokenDetailsInBackground();
+      }
+    }, this.UPDATE_INTERVAL);
+  }
+
+  private async updateTokenDetailsInBackground() {
+    if (this.isFetchingTokens) return;
+
+    try {
+      this.isFetchingTokens = true;
+      this.lastUpdateTime = Date.now();
+
+      // Get current tokens
+      const currentTokens = this.cachedTokens || [];
+      if (currentTokens.length === 0) return;
+
+      // Update a subset of tokens each time
+      const batchSize = 5;
+      const startIndex = this.lastProcessedIndex;
+      const endIndex = Math.min(startIndex + batchSize, currentTokens.length);
+
+      const tokensToUpdate = currentTokens.slice(startIndex, endIndex);
+
+      // Update tokens in parallel
+      const updatedTokens = await Promise.all(
+        tokensToUpdate.map(async (token) => {
+          try {
+            const updatedToken = await this.fetchTokenDetails(token.Token);
+            return updatedToken || token;
+          } catch (error) {
+            logger.error(`Error updating token ${token.Token}:`, error);
+            return token;
+          }
+        })
+      );
+
+      // Update the cache with new data
+      if (this.cachedTokens) {
+        const newTokens = [...this.cachedTokens];
+        for (let i = 0; i < updatedTokens.length; i++) {
+          const index = startIndex + i;
+          if (index < newTokens.length) {
+            newTokens[index] = updatedTokens[i];
+          }
+        }
+        this.cachedTokens = newTokens;
+      }
+
+      // Update the last processed index
+      this.lastProcessedIndex = endIndex >= currentTokens.length ? 0 : endIndex;
+    } catch (error) {
+      logger.error("Error in background token update:", error);
+    } finally {
+      this.isFetchingTokens = false;
+    }
+  }
+
+  async getAllTokens(): Promise<TokenInfo[]> {
+    // Return cached data if it's fresh enough
+    if (
+      this.cachedTokens &&
+      Date.now() - this.lastFetchTime < this.CACHE_DURATION
+    ) {
+      return this.cachedTokens;
+    }
+
+    // If we're already fetching, return the current cache
+    if (this.isFetchingTokens) {
+      return this.cachedTokens || [];
+    }
+
+    try {
+      this.isFetchingTokens = true;
+
+      // Initialize provider and contract if needed
+      await this.initializeProvider();
+      await this.initializeContract();
+
+      // Get all token addresses
+      const tokenAddresses = await this.discoverNewTokens();
+
+      // Fetch token details in parallel with a concurrency limit
+      const batchSize = 10;
+      const tokens: TokenInfo[] = [];
+
+      for (let i = 0; i < tokenAddresses.length; i += batchSize) {
+        const batch = tokenAddresses.slice(i, i + batchSize);
+        const batchTokens = await Promise.all(
+          batch.map((addr) => this.fetchTokenDetails(addr))
+        );
+        tokens.push(...(batchTokens.filter(Boolean) as TokenInfo[]));
+      }
+
+      // Update cache
+      this.cachedTokens = tokens;
+      this.lastFetchTime = Date.now();
+
+      return tokens;
+    } catch (error) {
+      logger.error("Error in getAllTokens:", error);
+      return this.cachedTokens || [];
+    } finally {
+      this.isFetchingTokens = false;
+    }
   }
 
   // Refresh provider connection periodically to prevent staleness
@@ -774,174 +895,6 @@ class TokenService {
     }
   }
 
-  // Update token details in the background
-  private async updateTokenDetailsInBackground() {
-    if (!this.cachedTokens) {
-      return;
-    }
-
-    logger.info("Starting background token details update");
-
-    // Make sure provider is fresh before starting background updates
-    try {
-      // Force provider refresh to avoid stale connections
-      this.refreshProvider();
-    } catch (error) {
-      logger.error("Provider refresh failed in background update:", error);
-      return;
-    }
-
-    // Get all known token addresses
-    const allAddresses = Array.from(this.knownTokenAddresses);
-
-    // First prioritize fallback tokens for refresh
-    const fallbackTokens = this.cachedTokens.filter(
-      (token) => token.isFallback === true || token.Token.startsWith("Token-")
-    );
-
-    let fallbackAddresses: string[] = [];
-
-    if (fallbackTokens.length > 0) {
-      logger.info(
-        `Found ${fallbackTokens.length} fallback tokens to attempt refresh with real data`
-      );
-
-      // Process fallback tokens first
-      fallbackAddresses = fallbackTokens.map((token) => token.contractAddress);
-      await this.refreshFallbackTokens(fallbackAddresses);
-    }
-
-    // Then find addresses that don't have complete token info yet
-    const incompleteTokens = allAddresses.filter((address) => {
-      const existingToken = this.cachedTokens!.find(
-        (token) => token.contractAddress === address
-      );
-      // Consider tokens with no name or minimal info as incomplete (but not fallbacks we just processed)
-      return (
-        !existingToken ||
-        (existingToken.Token.startsWith("Token-") && !existingToken.isFallback)
-      );
-    });
-
-    logger.info(
-      `Found ${incompleteTokens.length} tokens with incomplete information to update`
-    );
-
-    // Process tokens in small batches to avoid overwhelming the server
-    const BATCH_SIZE = 3;
-
-    // Process incomplete tokens
-    for (let i = 0; i < incompleteTokens.length; i += BATCH_SIZE) {
-      const batch = incompleteTokens.slice(i, i + BATCH_SIZE);
-
-      // Process batch in parallel
-      const batchPromises = batch.map(async (tokenAddress) => {
-        try {
-          // Check if we already have this token in cache
-          const existingTokenIndex = this.cachedTokens!.findIndex(
-            (token) => token.contractAddress === tokenAddress
-          );
-
-          // Fetch updated details
-          const updatedToken = await this.fetchTokenDetails(tokenAddress);
-
-          if (updatedToken) {
-            if (existingTokenIndex >= 0) {
-              // Update existing token
-              this.cachedTokens![existingTokenIndex] = updatedToken;
-            } else {
-              // Add new token
-              this.cachedTokens!.push(updatedToken);
-            }
-            return true;
-          }
-          return false;
-        } catch (error) {
-          logger.error(`Error updating token ${tokenAddress}:`, error);
-          return false;
-        }
-      });
-
-      // Wait for batch to complete
-      await Promise.all(batchPromises);
-
-      // Save updated cache after each batch
-      this.lastFetchTime = Date.now();
-      this.updateCachedTokens(this.cachedTokens!);
-
-      // Add a small delay between batches
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-
-    // Then process remaining tokens if time permits
-    const completeTokens = allAddresses.filter(
-      (address) =>
-        !incompleteTokens.includes(address) &&
-        !fallbackAddresses.includes(address)
-    );
-
-    // Only process a few complete tokens per update to avoid overwhelming the server
-    const MAX_COMPLETE_TOKENS = 5;
-    const tokensToUpdate = completeTokens.slice(0, MAX_COMPLETE_TOKENS);
-
-    if (tokensToUpdate.length > 0) {
-      logger.info(
-        `Updating ${tokensToUpdate.length} tokens with complete information`
-      );
-
-      for (let i = 0; i < tokensToUpdate.length; i += BATCH_SIZE) {
-        const batch = tokensToUpdate.slice(i, i + BATCH_SIZE);
-
-        // Process batch in parallel
-        const batchPromises = batch.map(async (tokenAddress) => {
-          try {
-            // Check if we already have this token in cache
-            const existingTokenIndex = this.cachedTokens!.findIndex(
-              (token) => token.contractAddress === tokenAddress
-            );
-
-            // Fetch updated details
-            const updatedToken = await this.fetchTokenDetails(tokenAddress);
-
-            if (updatedToken) {
-              if (existingTokenIndex >= 0) {
-                // Update existing token
-                this.cachedTokens![existingTokenIndex] = updatedToken;
-              } else {
-                // Add new token
-                this.cachedTokens!.push(updatedToken);
-              }
-              return true;
-            }
-            return false;
-          } catch (error) {
-            logger.error(`Error updating token ${tokenAddress}:`, error);
-            return false;
-          }
-        });
-
-        // Wait for batch to complete
-        await Promise.all(batchPromises);
-
-        // Save updated cache after each batch
-        this.lastFetchTime = Date.now();
-        this.updateCachedTokens(this.cachedTokens!);
-
-        // Add a small delay between batches
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-      }
-    }
-
-    // Log statistics about fallback vs real tokens
-    const currentFallbacks = this.cachedTokens.filter(
-      (token) => token.isFallback === true || token.Token.startsWith("Token-")
-    ).length;
-
-    logger.info(
-      `Background token details update completed. Current stats: ${this.cachedTokens.length} total tokens, ${currentFallbacks} fallbacks`
-    );
-  }
-
   // New method to specifically attempt to refresh fallback tokens with real data
   private async refreshFallbackTokens(fallbackAddresses: string[]) {
     if (!this.cachedTokens || fallbackAddresses.length === 0) {
@@ -1167,164 +1120,6 @@ class TokenService {
         ).map((token) => token.contractAddress);
         this.refreshFallbackTokens(fallbackAddresses);
       }, 30000); // Try again in 30 seconds
-    }
-  }
-
-  async getAllTokens(): Promise<TokenInfo[]> {
-    try {
-      logger.info("Getting all tokens");
-
-      // Always try to initialize the provider/contract if not done yet
-      // or if it's been a while since last initialization
-      if (
-        !this.provider ||
-        !this.contract ||
-        Date.now() - this.providerLastInitializedTime >
-          this.PROVIDER_REFRESH_INTERVAL
-      ) {
-        try {
-          logger.info("Reinitializing provider and contract in getAllTokens");
-          await this.initializeContract();
-        } catch (error) {
-          logger.error("Failed to initialize contract in getAllTokens", error);
-
-          // If we have cached tokens, return them instead of empty array
-          if (this.cachedTokens && this.cachedTokens.length > 0) {
-            logger.info(
-              `Returning ${this.cachedTokens.length} cached tokens due to contract initialization failure`
-            );
-            return this.cachedTokens;
-          }
-
-          // If no cached tokens, attempt one more provider refresh before giving up
-          try {
-            logger.info("Attempting provider refresh as last resort");
-            this.refreshProvider();
-            await this.initializeContract();
-          } catch (innerError) {
-            logger.error("Provider refresh failed in getAllTokens", innerError);
-            return [];
-          }
-        }
-      }
-
-      // Check if cache is valid
-      const now = Date.now();
-      if (
-        this.cachedTokens &&
-        this.cachedTokens.length > 0 &&
-        now - this.lastFetchTime < this.CACHE_DURATION
-      ) {
-        logger.info(`Returning ${this.cachedTokens.length} cached tokens`);
-        return this.cachedTokens;
-      }
-
-      // Check if already fetching tokens
-      if (this.isFetchingTokens) {
-        logger.info("Already fetching tokens, returning cached data");
-        return this.cachedTokens || [];
-      }
-
-      this.isFetchingTokens = true;
-
-      try {
-        // Try to discover new tokens first
-        const tokenAddresses = await this.discoverNewTokens();
-        logger.info(`Found ${tokenAddresses.length} token addresses`);
-
-        if (
-          tokenAddresses.length === 0 &&
-          this.cachedTokens &&
-          this.cachedTokens.length > 0
-        ) {
-          logger.warn(
-            "No token addresses found but have cached tokens - possible RPC issue"
-          );
-          logger.info(
-            "Attempting provider refresh and retrying token discovery"
-          );
-
-          // Refresh provider and try again
-          this.refreshProvider();
-          const retryAddresses = await this.discoverNewTokens();
-
-          if (retryAddresses.length > 0) {
-            logger.info(
-              `Retry successful, found ${retryAddresses.length} token addresses`
-            );
-            tokenAddresses.push(...retryAddresses);
-          } else {
-            logger.error(
-              "Token discovery retry failed, returning cached tokens"
-            );
-            this.isFetchingTokens = false;
-            return this.cachedTokens;
-          }
-        }
-
-        // Fetch token details for all tokens
-        const tokenPromises = tokenAddresses.map((address) =>
-          this.fetchTokenDetails(address)
-        );
-
-        // Wait for all token details to be fetched
-        const tokens = await Promise.all(tokenPromises);
-
-        // Filter out null values and cast to TokenInfo[]
-        const validTokens = tokens.filter((t) => t !== null) as TokenInfo[];
-
-        if (
-          validTokens.length === 0 &&
-          this.cachedTokens &&
-          this.cachedTokens.length > 0
-        ) {
-          logger.warn(
-            "No valid tokens found but have cached tokens - possible data issue"
-          );
-          logger.info(
-            `Returning ${this.cachedTokens.length} cached tokens instead of empty list`
-          );
-          this.isFetchingTokens = false;
-          return this.cachedTokens;
-        }
-
-        // Update cache
-        this.cachedTokens = validTokens;
-        this.lastFetchTime = now;
-
-        // Continue to update missing tokens in the background
-        // without blocking the response
-        setImmediate(() => {
-          this.updateTokenDetailsInBackground();
-        });
-
-        logger.info(`Returning ${validTokens.length} tokens`);
-        return validTokens;
-      } catch (error) {
-        logger.error("Error fetching all tokens", error);
-
-        // Return the cached tokens if available, or empty array
-        if (this.cachedTokens && this.cachedTokens.length > 0) {
-          logger.info(
-            `Returning ${this.cachedTokens.length} cached tokens due to fetch error`
-          );
-          return this.cachedTokens;
-        }
-        return [];
-      } finally {
-        this.isFetchingTokens = false;
-      }
-    } catch (error) {
-      logger.error("Unexpected error in getAllTokens", error);
-
-      // Return the cached tokens if available, or empty array
-      if (this.cachedTokens && this.cachedTokens.length > 0) {
-        logger.info(
-          `Returning ${this.cachedTokens.length} cached tokens due to unexpected error`
-        );
-        return this.cachedTokens;
-      }
-      return [];
     }
   }
 
