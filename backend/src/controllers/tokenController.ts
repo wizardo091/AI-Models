@@ -2,10 +2,23 @@ import { Request, Response } from "express";
 import tokenService from "../services/tokenService";
 import logger from "../config/logger";
 
+// Cache configuration
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+let cachedTokens: any[] | null = null;
+let lastFetchTime: number = 0;
+
 export const getAllTokens = async (req: Request, res: Response) => {
   try {
     logger.info("Token controller called - getAllTokens");
     
+    // Check if we have valid cached data
+    const now = Date.now();
+    if (cachedTokens && now - lastFetchTime < CACHE_DURATION) {
+      logger.info(`Returning ${cachedTokens.length} cached tokens`);
+      return res.json(cachedTokens);
+    }
+
+    // If cache is invalid or missing, fetch new data
     const tokens = await tokenService.getAllTokens();
     logger.info(`Retrieved ${tokens.length} tokens from service`);
     
@@ -19,10 +32,21 @@ export const getAllTokens = async (req: Request, res: Response) => {
         uniqueTokens.push(token);
       }
     }
+
+    // Update cache
+    cachedTokens = uniqueTokens;
+    lastFetchTime = now;
     
     res.json(uniqueTokens);
   } catch (error) {
     logger.error("Error in getAllTokens controller:", error);
+    
+    // If we have cached data, return it even on error
+    if (cachedTokens) {
+      logger.info("Returning cached tokens due to error");
+      return res.json(cachedTokens);
+    }
+    
     res.status(500).json({ error: "Failed to fetch tokens", details: error instanceof Error ? error.message : String(error) });
   }
 };
