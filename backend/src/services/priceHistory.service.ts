@@ -252,7 +252,7 @@ class PriceHistoryService {
         reserve1 = newReserve1;
       }
 
-      console.log(priceHistory);
+      // console.log(priceHistory);
 
       // Calculate resolution in seconds
       const resolutionInSeconds = this.getResolutionInSeconds(resolution);
