@@ -11,7 +11,6 @@ const axiosInstance = axios.create({
   timeout: 10000, // 10 second timeout
 });
 
-
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
   private bondingContract: ethers.Contract | null = null;
@@ -22,11 +21,12 @@ class PriceHistoryService {
 
   private initializeProvider(): void {
     try {
-      const rpcUrl = process.env.BASE_MAINNET_RPC_URL || 
-                    process.env.RPC_URL || 
-                    "https://mainnet.base.org";
+      const rpcUrl =
+        process.env.BASE_MAINNET_RPC_URL ||
+        process.env.RPC_URL ||
+        "https://mainnet.base.org";
       this.provider = new ethers.providers.JsonRpcProvider(rpcUrl);
-      
+
       // Initialize bonding contract if BONDING_CONTRACT_ADDRESS is set
       const bondingContractAddress = process.env.BONDING_CONTRACT_ADDRESS;
       if (bondingContractAddress && this.provider) {
@@ -37,7 +37,9 @@ class PriceHistoryService {
         );
         logger.info("Bonding contract initialized");
       } else {
-        logger.warn("Bonding contract not initialized: missing address or provider");
+        logger.warn(
+          "Bonding contract not initialized: missing address or provider"
+        );
       }
     } catch (error) {
       logger.error("Failed to initialize provider:", error);
@@ -47,7 +49,9 @@ class PriceHistoryService {
   /**
    * Fetch virtual token data from the bonding contract
    */
-  private async getVirtualTokenData(tokenAddress: string): Promise<TokenInfo | null> {
+  private async getVirtualTokenData(
+    tokenAddress: string
+  ): Promise<TokenInfo | null> {
     try {
       if (!this.bondingContract) {
         throw new Error("Bonding contract not initialized");
@@ -56,7 +60,10 @@ class PriceHistoryService {
       const tokenInfo = await this.bondingContract.tokenInfo(tokenAddress);
       return tokenInfo as TokenInfo;
     } catch (error) {
-      logger.error(`Error fetching virtual token data for ${tokenAddress}:`, error);
+      logger.error(
+        `Error fetching virtual token data for ${tokenAddress}:`,
+        error
+      );
       return null;
     }
   }
@@ -81,9 +88,13 @@ class PriceHistoryService {
         return [];
       }
       // For virtual tokens we need to reconstruct prices from buy/sell events
-      const buyFilter = this.bondingContract.filters.Launched(tokenAddress, tokenInfo.pair);
+      const buyFilter = this.bondingContract.filters.Launched(
+        tokenAddress,
+        tokenInfo.pair
+      );
       const sellFilter = this.bondingContract.filters.Deployed(tokenAddress);
-      const graduationFilter = this.bondingContract.filters.Graduated(tokenAddress);
+      const graduationFilter =
+        this.bondingContract.filters.Graduated(tokenAddress);
 
       // Get all events in the time range
       const fromBlock = Number(await this.findBlockByTimestamp(from));
@@ -94,24 +105,29 @@ class PriceHistoryService {
       const events = await Promise.all([
         this.bondingContract.queryFilter(buyFilter, fromBlock, toBlock),
         this.bondingContract.queryFilter(sellFilter, fromBlock, toBlock),
-        this.bondingContract.queryFilter(graduationFilter, fromBlock, toBlock)
+        this.bondingContract.queryFilter(graduationFilter, fromBlock, toBlock),
       ]);
 
       // Flatten events and sort by block number
-      const allEvents = events.flat().sort((a, b) => a.blockNumber - b.blockNumber);
-      
+      const allEvents = events
+        .flat()
+        .sort((a, b) => a.blockNumber - b.blockNumber);
+
       // For each event, get its block to determine timestamp
       const eventPromises = allEvents.map(async (event) => {
         const block = await this.provider!.getBlock(event.blockNumber);
         return {
           ...event,
-          timestamp: block.timestamp
+          timestamp: block.timestamp,
         };
       });
 
       return await Promise.all(eventPromises);
     } catch (error) {
-      logger.error(`Error fetching historical events for ${tokenAddress}:`, error);
+      logger.error(
+        `Error fetching historical events for ${tokenAddress}:`,
+        error
+      );
       return [];
     }
   }
@@ -171,23 +187,25 @@ class PriceHistoryService {
     try {
       // Upsert price history
       await PriceHistory.updateOne(
-        { 
-          tokenAddress, 
+        {
+          tokenAddress,
           resolution,
-          isVirtual: true 
+          isVirtual: true,
         },
-        { 
+        {
           $set: { updatedAt: new Date() },
-          $push: { 
-            pricePoints: { 
-              $each: pricePoints 
-            } 
-          } 
+          $push: {
+            pricePoints: {
+              $each: pricePoints,
+            },
+          },
         },
         { upsert: true }
       );
 
-      logger.info(`Price history saved for ${tokenAddress} at resolution ${resolution}`);
+      logger.info(
+        `Price history saved for ${tokenAddress} at resolution ${resolution}`
+      );
     } catch (error) {
       logger.error(`Error saving price history for ${tokenAddress}:`, error);
       throw error;
@@ -204,20 +222,22 @@ class PriceHistoryService {
     resolution: string
   ): Promise<UdfHistoryResponse> {
     try {
-      logger.info(`Getting history for ${tokenAddress} from ${from} to ${to} at resolution ${resolution}`);
-      
+      logger.info(
+        `Getting history for ${tokenAddress} from ${from} to ${to} at resolution ${resolution}`
+      );
+
       // Attempt to get real data
       if (!this.bondingContract || !this.provider) {
         // Reinitialize the provider and contract if not available
         this.initializeProvider();
-        
+
         if (!this.bondingContract || !this.provider) {
           logger.error("Failed to initialize bonding contract or provider");
           // Return fallback data instead of error
           return this.generateSampleHistoryData(from, to, resolution);
         }
       }
-      
+
       try {
         // Fetch virtual token data
         const tokenInfo = await this.getVirtualTokenData(tokenAddress);
@@ -226,19 +246,24 @@ class PriceHistoryService {
           // Return fallback data if token info not found
           return this.generateSampleHistoryData(from, to, resolution);
         }
-        
+
         // Generate bars for this token
-        const bars = await this.generateVirtualTokenBars(tokenAddress, from, to, resolution);
-        
+        const bars = await this.generateVirtualTokenBars(
+          tokenAddress,
+          from,
+          to,
+          resolution
+        );
+
         if (bars && bars.length > 0) {
           // Convert the bars to UDF response format
-          const times = bars.map(bar => bar.time);
-          const opens = bars.map(bar => bar.open);
-          const highs = bars.map(bar => bar.high);
-          const lows = bars.map(bar => bar.low);
-          const closes = bars.map(bar => bar.close);
-          const volumes = bars.map(bar => bar.volume);
-          
+          const times = bars.map((bar) => bar.time);
+          const opens = bars.map((bar) => bar.open);
+          const highs = bars.map((bar) => bar.high);
+          const lows = bars.map((bar) => bar.low);
+          const closes = bars.map((bar) => bar.close);
+          const volumes = bars.map((bar) => bar.volume);
+
           return {
             s: "ok",
             t: times,
@@ -246,18 +271,20 @@ class PriceHistoryService {
             h: highs,
             l: lows,
             c: closes,
-            v: volumes
+            v: volumes,
           };
         }
       } catch (error) {
-        logger.error(`Error generating real price data for ${tokenAddress}:`, error);
+        logger.error(
+          `Error generating real price data for ${tokenAddress}:`,
+          error
+        );
         // Continue to fallback data
       }
-      
+
       // If no real data available, return sample data
       logger.info(`Returning sample price data for ${tokenAddress}`);
       return this.generateSampleHistoryData(from, to, resolution);
-      
     } catch (error) {
       logger.error(`Error getting history for ${tokenAddress}:`, error);
       // Return fallback data instead of error
@@ -276,43 +303,46 @@ class PriceHistoryService {
   ): UdfHistoryResponse {
     try {
       logger.info(`Generating sample price history data from ${from} to ${to}`);
-      
+
       // Calculate time step based on resolution
       const resolutionInSeconds = this.getResolutionInSeconds(resolution);
       const timeRange = to - from;
-      
+
       // Calculate number of data points
       const maxPoints = 200; // Limit max points to avoid generating too much data
-      const numPoints = Math.min(Math.ceil(timeRange / resolutionInSeconds), maxPoints);
-      
+      const numPoints = Math.min(
+        Math.ceil(timeRange / resolutionInSeconds),
+        maxPoints
+      );
+
       if (numPoints <= 0) {
         return { s: "no_data" };
       }
-      
+
       const times: number[] = [];
       const opens: number[] = [];
       const highs: number[] = [];
       const lows: number[] = [];
       const closes: number[] = [];
       const volumes: number[] = [];
-      
+
       // Start with a sample price around $1
       let price = 1.0 + 0.2 * Math.random();
       const timeStep = Math.floor(timeRange / numPoints);
-      
+
       for (let i = 0; i < numPoints; i++) {
         const timestamp = from + i * timeStep;
-        
+
         // Generate price movement (slightly trending upwards for sample data)
         const changePercent = 0.02 * (Math.random() * 2 - 0.8); // -0.8% to +1.2% change
         price = Math.max(0.1, price * (1 + changePercent));
-        
+
         const open = price;
         const close = price * (1 + 0.005 * (Math.random() * 2 - 1)); // ±0.5% from opening
         const high = Math.max(open, close) * (1 + 0.01 * Math.random()); // Up to 1% higher
         const low = Math.min(open, close) * (1 - 0.01 * Math.random()); // Up to 1% lower
         const volume = 10000 + Math.floor(Math.random() * 90000); // 10k-100k volume
-        
+
         times.push(timestamp);
         opens.push(parseFloat(open.toFixed(6)));
         highs.push(parseFloat(high.toFixed(6)));
@@ -320,7 +350,7 @@ class PriceHistoryService {
         closes.push(parseFloat(close.toFixed(6)));
         volumes.push(volume);
       }
-      
+
       return {
         s: "ok",
         t: times,
@@ -328,7 +358,7 @@ class PriceHistoryService {
         h: highs,
         l: lows,
         c: closes,
-        v: volumes
+        v: volumes,
       };
     } catch (error) {
       logger.error("Error generating sample history data:", error);
@@ -362,92 +392,101 @@ class PriceHistoryService {
 
       // Calculate resolution in seconds
       const resolutionInSeconds = this.getResolutionInSeconds(resolution);
-      
+
       // Group events by time intervals based on resolution
       const timeIntervals: { [timestamp: number]: any[] } = {};
-      
+
       for (const event of events) {
         // Round timestamp to resolution
-        const roundedTimestamp = Math.floor(event.timestamp / resolutionInSeconds) * resolutionInSeconds;
-        
+        const roundedTimestamp =
+          Math.floor(event.timestamp / resolutionInSeconds) *
+          resolutionInSeconds;
+
         if (!timeIntervals[roundedTimestamp]) {
           timeIntervals[roundedTimestamp] = [];
         }
-        
+
         timeIntervals[roundedTimestamp].push(event);
       }
-      
+
       // Process each time interval to create bars
       const bars: Bar[] = [];
-      
-      for (const [timestampStr, intervalEvents] of Object.entries(timeIntervals)) {
+
+      for (const [timestampStr, intervalEvents] of Object.entries(
+        timeIntervals
+      )) {
         const timestamp = parseInt(timestampStr);
-        
+
         if (timestamp < from || timestamp > to) {
           continue;
         }
-        
+
         // Sort events by block number within this interval
         intervalEvents.sort((a, b) => a.blockNumber - b.blockNumber);
-        
+
         let open = 0;
         let high = 0;
         let low = Number.MAX_VALUE;
         let close = 0;
         let volume = 0;
-        
+
         // Process each event to calculate OHLCV
         for (let i = 0; i < intervalEvents.length; i++) {
           const event = intervalEvents[i];
-          
+
           // Extract price and volume information
           let price = 0;
           let eventVolume = 0;
-          
+
           if (event.event === "Launched") {
             // Initial token launch - use initial price
-            price = calculatePrice(tokenInfo.data.supply, tokenInfo.data.liquidity);
-            eventVolume = parseFloat(ethers.utils.formatEther(event.args[2] || 0));
+            price = calculatePrice(
+              tokenInfo.data.supply,
+              tokenInfo.data.liquidity
+            );
+            eventVolume = parseFloat(
+              ethers.utils.formatEther(event.args[2] || 0)
+            );
           } else if (event.event === "Deployed" || event.name === "buy") {
             // Buy event - price increases
             const amount0 = event.args.amount0 || event.args[0] || 0;
             const amount1 = event.args.amount1 || event.args[1] || 0;
-            
+
             price = calculatePrice(
               tokenInfo.data.supply.add(amount0),
               tokenInfo.data.liquidity.add(amount1)
             );
-            
+
             eventVolume = parseFloat(ethers.utils.formatEther(amount1));
           } else if (event.name === "sell") {
             // Sell event - price decreases
             const amount0 = event.args.amount0 || event.args[0] || 0;
             const amount1 = event.args.amount1 || event.args[1] || 0;
-            
+
             price = calculatePrice(
               tokenInfo.data.supply.sub(amount0),
               tokenInfo.data.liquidity.sub(amount1)
             );
-            
+
             eventVolume = parseFloat(ethers.utils.formatEther(amount1));
           }
-          
+
           // Update OHLCV
           if (i === 0) {
             open = price;
           }
-          
+
           high = Math.max(high, price);
           low = Math.min(low, price > 0 ? price : low);
           close = price;
           volume += eventVolume;
         }
-        
+
         // If we didn't find a valid low price, set it equal to open
         if (low === Number.MAX_VALUE) {
           low = open;
         }
-        
+
         // Create the bar
         bars.push({
           time: timestamp,
@@ -455,16 +494,19 @@ class PriceHistoryService {
           high,
           low,
           close,
-          volume
+          volume,
         });
       }
-      
+
       // Sort bars by timestamp
       bars.sort((a, b) => a.time - b.time);
-      
+
       return bars;
     } catch (error) {
-      logger.error(`Error generating virtual token bars for ${tokenAddress}:`, error);
+      logger.error(
+        `Error generating virtual token bars for ${tokenAddress}:`,
+        error
+      );
       return [];
     }
   }
@@ -511,4 +553,4 @@ class PriceHistoryService {
 
 // Export a singleton instance
 const priceHistoryService = new PriceHistoryService();
-export default priceHistoryService; 
+export default priceHistoryService;
