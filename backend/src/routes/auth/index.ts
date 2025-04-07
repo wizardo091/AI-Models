@@ -14,6 +14,12 @@ interface AuthRequestBody {
   signature?: string;
 }
 
+// Add health endpoint
+router.get("/health", (_req: Request, res: Response) => {
+  logger.info("Auth health endpoint called");
+  res.json({ status: "success", message: "Auth service is healthy" });
+});
+
 // Add status endpoint for health checks
 router.get("/status", (_req: Request, res: Response) => {
   logger.info("Auth status endpoint called");

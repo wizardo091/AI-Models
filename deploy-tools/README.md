@@ -332,3 +332,90 @@ NEXT_PUBLIC_API_URL=http://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com:300
 ```
 
 Then rebuild and deploy the frontend.
+
+# UDF Proxy Solution
+
+This directory contains tools to work around Cloudflare query parameter issues by directly accessing the UDF history endpoint on the EC2 instance.
+
+## Overview
+
+The Cloudflare proxy is returning 502 Bad Gateway errors for certain endpoints on the backend API server, specifically the UDF history endpoint. This happens despite the EC2 origin server being correctly configured and responding properly to direct requests.
+
+## Solutions
+
+### 1. Node.js Proxy Server (Recommended)
+
+A Node.js server that proxies requests to the EC2 instance, bypassing Cloudflare.
+
+#### Installation
+
+```bash
+cd deploy-tools
+npm install
+node udf-proxy.js
+```
+
+#### Usage
+
+Access the proxy at:
+
+- http://localhost:3000/udf/history?symbol=MISTRAL&resolution=D&from=1609459200&to=1614556800
+- http://localhost:3000/udf/history/MISTRAL/D/1609459200/1614556800
+
+### 2. HTML Frontend Proxy
+
+A simple HTML page that makes direct requests to the EC2 instance from the browser.
+
+#### Usage
+
+Open `proxy-solution.html` in a web browser. Note that CORS restrictions may apply depending on your setup.
+
+### 3. Server Configuration Scripts
+
+Several Nginx configuration scripts are included to troubleshoot and fix the issue:
+
+- `final-fix.ps1`: Deploys a minimal Nginx configuration with URI capture
+- `cloudflare-special-fix.ps1`: Deploys a specialized Nginx configuration for Cloudflare
+- `test-query.sh`: Tests query parameter handling on the server
+
+## Troubleshooting
+
+If you encounter issues:
+
+1. Check the detailed analysis in `cloudflare-issue-summary.md`
+2. Run tests with `cloudflare-test.ps1` to see detailed error information
+3. Verify direct access to the EC2 instance works: http://ec2-51-20-108-61.eu-north-1.compute.amazonaws.com/udf/history?symbol=MISTRAL&resolution=D&from=1609459200&to=1614556800
+
+## Production Deployment
+
+To deploy the Node.js proxy in production:
+
+### Using PM2
+
+```bash
+npm install -g pm2
+pm2 start udf-proxy.js
+pm2 startup
+pm2 save
+```
+
+### Using Docker
+
+Create a Dockerfile:
+
+```dockerfile
+FROM node:14-alpine
+WORKDIR /app
+COPY package.json .
+COPY udf-proxy.js .
+RUN npm install
+EXPOSE 3000
+CMD ["node", "udf-proxy.js"]
+```
+
+Build and run:
+
+```bash
+docker build -t udf-proxy .
+docker run -p 3000:3000 udf-proxy
+```

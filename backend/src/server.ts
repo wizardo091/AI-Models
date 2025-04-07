@@ -1,10 +1,12 @@
-import express from "express";
+import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
+import dotenv from "dotenv";
 import path from "path";
 import https from "https";
 import http from "http";
 import fs from "fs";
 import { config } from "dotenv";
+import { join } from "path";
 import compression from "compression";
 
 // Load environment variables from the correct path
@@ -16,11 +18,12 @@ config();
 
 // Debug environment variables
 console.log("Environment variables:");
-console.log("MONGO_URI:", process.env.MONGO_URI);
+console.log("MONGODB_URI:", process.env.MONGODB_URI);
 console.log("NODE_ENV:", process.env.NODE_ENV);
 console.log("__dirname:", __dirname);
 console.log("Resolved .env path:", envPath);
 console.log("RPC_URL:", process.env.RPC_URL);
+console.log("BASE_MAINNET_RPC_URL:", process.env.BASE_MAINNET_RPC_URL);
 console.log("BASESCAN_API_KEY:", process.env.BASESCAN_API_KEY);
 console.log("BONDING_CONTRACT_ADDRESS:", process.env.BONDING_CONTRACT_ADDRESS);
 
@@ -53,8 +56,12 @@ const app = express();
 const PORT =
   process.env.NODE_ENV === "test" ? process.env.TEST_PORT || 5000 : 3001;
 
-// Set trust proxy for proper client IP detection
-// app.set("trust proxy", true);
+// Only trust proxy in production and when behind a reverse proxy
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", ["loopback", "linklocal", "uniquelocal"]); // trust specific proxy types
+} else {
+  app.set("trust proxy", false);
+}
 
 // Middleware
 app.use(security);
@@ -79,7 +86,26 @@ app.get("/health", (req, res) => {
 
 // Routes
 app.use("/api", router);
+
+// Error handling middleware should be last
 app.use(errorHandler);
+
+// Catch-all error handler for unhandled errors
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+  logger.error("Unhandled error:", {
+    error: {
+      message: err.message,
+      stack: err.stack,
+    },
+  });
+  if (!res.headersSent) {
+    res.status(500).json({
+      status: "error",
+      message: "Internal server error",
+      stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
+    });
+  }
+});
 
 // MongoDB connection handling
 const connectDB = async () => {
@@ -92,7 +118,7 @@ const connectDB = async () => {
       return;
     }
 
-    const uri = process.env.MONGO_URI;
+    const uri = process.env.MONGODB_URI;
 
     if (!uri) {
       logger.warn("MongoDB URI not provided, skipping database connection");

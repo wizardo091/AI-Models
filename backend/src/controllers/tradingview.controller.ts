@@ -14,110 +14,74 @@ class TradingViewController {
   }
 
   // UDF Health endpoint
-  public async getHealth(req: Request, res: Response) {
-    try {
-      res.json({
-        status: "ok",
-        timestamp: Math.floor(Date.now() / 1000),
-        message: "UDF API is operational",
-      });
-    } catch (error: any) {
-      logger.error("Error in getHealth:", error);
-      res.status(500).json({ error: error.message });
-    }
+  public async getHealth() {
+    return {
+      status: "ok",
+      timestamp: Math.floor(Date.now() / 1000),
+      message: "UDF API is operational",
+    };
   }
 
   // UDF Config endpoint
-  public async getConfig(req: Request, res: Response) {
-    try {
-      const config: UdfConfiguration = {
-        supported_resolutions: [
-          "1",
-          "5",
-          "15",
-          "30",
-          "60",
-          "240",
-          "D",
-          "W",
-          "M",
-        ],
-        supports_marks: false,
-        supports_time: true,
-        supports_timescale_marks: false,
-        has_intraday: true,
-        has_daily: true,
-        has_weekly_and_monthly: true,
-        exchanges: [
-          {
-            value: "BASE",
-            name: "BASE",
-            desc: "Base Network Exchange",
-          },
-        ],
-        symbols_types: [
-          {
-            value: "crypto",
-            name: "Cryptocurrency",
-          },
-        ],
-      };
+  public async getConfig() {
+    const config: UdfConfiguration = {
+      supported_resolutions: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
+      supports_marks: false,
+      supports_time: true,
+      supports_timescale_marks: false,
+      has_intraday: true,
+      has_daily: true,
+      has_weekly_and_monthly: true,
+      exchanges: [
+        {
+          value: "BASE",
+          name: "BASE",
+          desc: "Base Network Exchange",
+        },
+      ],
+      symbols_types: [
+        {
+          value: "crypto",
+          name: "Cryptocurrency",
+        },
+      ],
+    };
 
-      res.json(config);
-    } catch (error: any) {
-      logger.error("Error in getConfig:", error);
-      res.status(500).json({ error: error.message });
-    }
+    return config;
   }
 
   // UDF Symbol Info endpoint
-  public async getSymbolInfo(req: Request, res: Response) {
-    try {
-      const { symbol } = req.query;
-      if (!symbol) {
-        return res.status(400).json({ error: "Missing required parameters" });
-      }
-
-      const symbolInfo: SymbolInfo = {
-        name: req.query.symbol as string,
-        ticker: req.query.symbol as string,
-        symbol: req.query.symbol as string,
-        full_name: `BASE:${req.query.symbol}`,
-        description: `${req.query.symbol}/PACA`,
-        type: "crypto",
-        session: "24x7",
-        timezone: "Etc/UTC",
-        exchange: "BASE",
-        listed_exchange: "BASE",
-        minmov: 1,
-        pricescale: 1000000, // 6 decimals for better price display
-        has_intraday: true,
-        has_daily: true,
-        has_weekly_and_monthly: true,
-        supported_resolutions: [
-          "1",
-          "5",
-          "15",
-          "30",
-          "60",
-          "240",
-          "D",
-          "W",
-          "M",
-        ],
-        currency_code: "PACA",
-        original_currency_code: "PACA",
-        data_status: "streaming",
-        has_empty_bars: true,
-        has_no_volume: false,
-        volume_precision: 4,
-      };
-
-      res.json(symbolInfo);
-    } catch (error: any) {
-      logger.error("Error in getSymbolInfo:", error);
-      res.status(500).json({ error: error.message });
+  public async getSymbolInfo(symbol: string) {
+    if (!symbol) {
+      throw new Error("Missing required parameter: symbol");
     }
+
+    const symbolInfo: SymbolInfo = {
+      name: symbol,
+      ticker: symbol,
+      symbol: symbol,
+      full_name: `BASE:${symbol}`,
+      description: `${symbol}/PACA`,
+      type: "crypto",
+      session: "24x7",
+      timezone: "Etc/UTC",
+      exchange: "BASE",
+      listed_exchange: "BASE",
+      minmov: 1,
+      pricescale: 1000000, // 6 decimals for better price display
+      has_intraday: true,
+      has_daily: true,
+      has_weekly_and_monthly: true,
+      supported_resolutions: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
+      currency_code: "PACA",
+      original_currency_code: "PACA",
+      data_status: "streaming",
+      has_empty_bars: true,
+      has_no_volume: false,
+      volume_precision: 4,
+    };
+
+    return symbolInfo;
   }
 
   // UDF History endpoint
@@ -169,37 +133,39 @@ class TradingViewController {
   }
 
   // UDF Search endpoint
-  public async search(req: Request, res: Response) {
+  public async search(query: string) {
+    if (!query) {
+      throw new Error("Missing required parameter: query");
+    }
+
     try {
-      const query = req.query.query as string;
-      if (!query) {
-        return res.status(400).json({ error: "Query is required" });
-      }
-
-      // Only return results if the query matches our token
-      const results = query.toLowerCase().includes("paca")
-        ? [
-            {
-              symbol: "PACA",
-              full_name: "ALPACA:PACA",
-              description: "Alpaca Network Token",
-              exchange: "ALPACA",
-              ticker: "PACA",
-              type: "crypto",
-            },
-          ]
-        : [];
-
-      res.json(results);
-    } catch (error: any) {
-      logger.error("Error in search:", {
-        error: {
-          message: error.message,
-          stack: error.stack,
+      // For now, return a static list of symbols
+      return [
+        {
+          symbol: "MISTRAL",
+          full_name: "BASE:MISTRAL",
+          description: "MISTRAL/PACA",
+          exchange: "BASE",
+          type: "crypto",
         },
-        context: { query: req.query.query },
-      });
-      res.status(500).json({ error: "Internal server error" });
+        {
+          symbol: "LLAMA",
+          full_name: "BASE:LLAMA",
+          description: "LLAMA/PACA",
+          exchange: "BASE",
+          type: "crypto",
+        },
+        {
+          symbol: "PHI",
+          full_name: "BASE:PHI",
+          description: "PHI/PACA",
+          exchange: "BASE",
+          type: "crypto",
+        },
+      ];
+    } catch (error: any) {
+      logger.error("Error in search:", error);
+      throw error;
     }
   }
 }
