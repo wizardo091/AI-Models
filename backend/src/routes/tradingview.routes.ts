@@ -14,23 +14,29 @@ router.use(rateLimiter);
 router.use(debugHeaders);
 
 // UDF API endpoints
-router.get("/health", async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const result = await tradingViewController.getHealth();
-    res.json(result);
-  } catch (error) {
-    next(error);
+router.get(
+  "/health",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await tradingViewController.getHealth();
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
   }
-});
+);
 
-router.get("/config", async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const result = await tradingViewController.getConfig();
-    res.json(result);
-  } catch (error) {
-    next(error);
+router.get(
+  "/config",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const result = await tradingViewController.getConfig();
+      res.json(result);
+    } catch (error) {
+      next(error);
+    }
   }
-});
+);
 
 router.get(
   "/symbols",
@@ -39,7 +45,9 @@ router.get(
   }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await tradingViewController.getSymbolInfo(req.query.symbol as string);
+      const result = await tradingViewController.getSymbolInfo(
+        req.query.symbol as string
+      );
       res.json(result);
     } catch (error) {
       next(error);
@@ -70,64 +78,10 @@ router.get(
   }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      // Log the query parameters for debugging
-      logger.info(`Query-based history request:`, {
-        from: req.query.from,
-        to: req.query.to,
-        resolution: req.query.resolution,
-        symbol: req.query.symbol,
-        rawQuery: req.url
-      });
-
-      const result = await tradingViewController.getHistory(
-        req.query.from as string,
-        req.query.to as string,
-        req.query.resolution as string,
-        req.query.symbol as string // Add symbol parameter
-      );
-      
-      if (!res.headersSent) {
-        res.json(result);
-      }
+      const result = await tradingViewController.getHistory(req, res);
+      res.json(result);
     } catch (error) {
-      if (!res.headersSent) {
-        next(error);
-      }
-    }
-  }
-);
-
-// Add path parameter support for history
-// Format: /history/:symbol/:resolution/:from/:to
-router.get(
-  "/history/:symbol/:resolution/:from/:to",
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { symbol, resolution, from, to } = req.params;
-      
-      // Log the path parameters for debugging
-      logger.info(`Path-based history request:`, {
-        symbol,
-        resolution,
-        from,
-        to,
-        rawPath: req.url
-      });
-
-      const result = await tradingViewController.getHistory(
-        from,
-        to,
-        resolution,
-        symbol
-      );
-      
-      if (!res.headersSent) {
-        res.json(result);
-      }
-    } catch (error) {
-      if (!res.headersSent) {
-        next(error);
-      }
+      next(error);
     }
   }
 );
@@ -139,7 +93,9 @@ router.get(
   }),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await tradingViewController.search(req.query.query as string);
+      const result = await tradingViewController.search(
+        req.query.query as string
+      );
       res.json(result);
     } catch (error) {
       next(error);
