@@ -261,7 +261,7 @@ class PriceHistoryService {
       // Process each time interval to create bars
       const bars: Bar[] = [];
 
-      for (let i = 0; i < barCount - 1; i++) {
+      for (let i = 0; i < barCount; i++) {
         const barRange = {
           start: from + i * resolutionInSeconds,
           end: from + (i + 1) * resolutionInSeconds,
@@ -287,8 +287,13 @@ class PriceHistoryService {
           }
 
           high = Math.max(high, price);
-          low = Math.min(low, price > 0 ? price : low);
+          low = Math.min(low, price);
           close = price;
+        }
+
+        // If we didn't find a valid low price, set it equal to open
+        if (low === Number.MAX_VALUE) {
+          low = open;
         }
 
         // Create the bar
