@@ -134,6 +134,15 @@ class TokenService {
     try {
       this.isFetchingTokens = true;
       logger.info("Starting token fetch process");
+      
+      // Store a copy of the current cached tokens to preserve them during update
+      const previousCachedTokens = this.cachedTokens ? [...this.cachedTokens] : [];
+      const previousTokenMap = new Map<string, TokenInfo>();
+      previousCachedTokens.forEach(token => {
+        if (token.contractAddress) {
+          previousTokenMap.set(token.contractAddress, token);
+        }
+      });
 
       // Initialize provider and contract with retry logic
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -198,9 +207,27 @@ class TokenService {
         const batchTokens = await Promise.all(
           batch.map(async (addr) => {
             try {
+              // Check if we already have data for this token
+              const existingToken = previousTokenMap.get(addr);
+              
+              // If token exists and is not a fallback, use it instead of fetching again
+              if (existingToken && !existingToken.isFallback && !existingToken.needsRealData) {
+                logger.info(`Using cached data for token ${addr}`);
+                return existingToken;
+              }
+              
+              // Otherwise, fetch new data
               return await this.fetchTokenDetails(addr);
             } catch (error) {
               logger.error(`Error fetching details for token ${addr}:`, error);
+              
+              // If there's an error but we have existing data, use that instead of null
+              const existingToken = previousTokenMap.get(addr);
+              if (existingToken) {
+                logger.info(`Using cached data for token ${addr} after fetch error`);
+                return existingToken;
+              }
+              
               return null;
             }
           })
@@ -829,6 +856,13 @@ class TokenService {
         holderCount
       );
 
+      // Mark the token as verified with a timestamp
+      formattedToken.verifiedAt = Date.now();
+      formattedToken.isFallback = false;
+      formattedToken.needsRealData = false;
+      // Remove warning message if it exists
+      delete formattedToken.warningMessage;
+
       logger.info(`Formatted token: ${JSON.stringify(formattedToken)}`);
       return formattedToken;
     } catch (error) {
@@ -848,7 +882,19 @@ class TokenService {
         return this.fetchTokenDetails(tokenAddress, retryCount + 1);
       }
 
-      // If all retries fail, create a fallback token
+      // Before creating fallback, check if we already have a valid token in the cache
+      if (this.cachedTokens && this.cachedTokens.length > 0) {
+        const existingToken = this.cachedTokens.find(
+          t => t.contractAddress === tokenAddress && !t.isFallback && !t.needsRealData
+        );
+        
+        if (existingToken) {
+          logger.info(`Using existing verified token for ${tokenAddress} instead of creating fallback`);
+          return existingToken;
+        }
+      }
+
+      // If all retries fail and no valid cached token exists, create a fallback token
       return this.createFallbackToken(tokenAddress);
     }
   }
