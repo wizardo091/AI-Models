@@ -4,7 +4,6 @@ export interface Bar {
   high: number;
   low: number;
   close: number;
-  volume: number;
 }
 
 export interface SymbolInfo {
@@ -62,12 +61,12 @@ export interface UdfSearchResponse {
 }
 
 export interface UdfHistoryResponse {
-  s: string;  // Status ('ok' or 'error' or 'no_data')
+  s: string; // Status ('ok' or 'error' or 'no_data')
   errmsg?: string;
-  t?: number[];  // Times
-  o?: number[];  // Open
-  h?: number[];  // High
-  l?: number[];  // Low
-  c?: number[];  // Close
-  v?: number[];  // Volume
-} 
+  t?: number[]; // Times
+  o?: number[]; // Open
+  h?: number[]; // High
+  l?: number[]; // Low
+  c?: number[]; // Close
+  v?: number[]; // Volume
+}
