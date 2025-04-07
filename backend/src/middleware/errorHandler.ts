@@ -8,6 +8,16 @@ export const errorHandler = (
   res: Response,
   next: NextFunction
 ) => {
+  // If headers have already been sent or response is finished, skip error handling
+  if (res.headersSent || res.finished) {
+    logger.warn('Headers already sent or response finished, skipping error response', {
+      error: err.message,
+      url: req.url,
+      method: req.method
+    });
+    return;
+  }
+
   // Log error details
   logger.error('Error occurred:', {
     error: {
@@ -29,37 +39,40 @@ export const errorHandler = (
     }
   });
 
-  // For 404 errors that aren't wrapped in ApiError
-  if (req.method === 'GET' && !res.headersSent && err.message?.includes('not found')) {
-    return res.status(404).json({
-      status: 'error',
-      message: 'Resource not found',
-      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
+  // Set the appropriate status code
+  let statusCode = 500;
+  let message = 'Internal server error';
+
+  if (req.method === 'GET' && err.message?.includes('not found')) {
+    statusCode = 404;
+    message = 'Resource not found';
+  } else if (err instanceof ApiError) {
+    statusCode = err.statusCode;
+    message = err.message;
+  } else if (err.name === 'ValidationError') {
+    statusCode = 400;
+    message = 'Validation failed';
   }
 
-  if (err instanceof ApiError) {
-    return res.status(err.statusCode).json({
-      status: 'error',
-      message: err.message,
-      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
+  // Set status code and send response
+  try {
+    if (!res.headersSent && !res.finished) {
+      res.status(statusCode).json({
+        status: 'error',
+        message,
+        ...(process.env.NODE_ENV === 'development' ? { stack: err.stack } : {}),
+        ...(err.name === 'ValidationError' ? { errors: (err as any).errors } : {})
+      });
+    }
+  } catch (sendError) {
+    logger.error('Error while sending error response:', sendError);
+    // If we can't send the error response, try to send a basic 500 error
+    if (!res.headersSent && !res.finished) {
+      try {
+        res.status(500).json({ status: 'error', message: 'Internal server error' });
+      } catch (finalError) {
+        logger.error('Critical error in error handler:', finalError);
+      }
+    }
   }
-
-  // Handle validation errors (from express-validator)
-  if (err.name === 'ValidationError') {
-    return res.status(400).json({
-      status: 'error',
-      message: 'Validation failed',
-      errors: (err as any).errors,
-      stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
-    });
-  }
-
-  // Handle unknown errors
-  return res.status(500).json({
-    status: 'error',
-    message: 'Internal server error',
-    stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
-  });
 }; 

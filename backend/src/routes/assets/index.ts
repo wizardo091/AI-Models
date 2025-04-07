@@ -2,8 +2,15 @@ import express, { Request, Response, NextFunction } from "express";
 import Token from "../../models/Token";
 import { param, query } from 'express-validator';
 import { ApiError } from '../../types/error';
+import logger from "../../config/logger";
 
 const router = express.Router();
+
+// Add health endpoint
+router.get("/health", (_req: Request, res: Response) => {
+  logger.info("Assets health endpoint called");
+  res.json({ status: "success", message: "Assets service is healthy" });
+});
 
 // Get all assets with pagination
 router.get("/", [

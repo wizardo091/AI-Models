@@ -17,110 +17,94 @@ class TradingViewController {
   }
 
   // UDF Health endpoint
-  public async getHealth(req: Request, res: Response) {
-    try {
-      res.json({
-        status: "ok",
-        timestamp: Math.floor(Date.now() / 1000),
-        message: "UDF API is operational"
-      });
-    } catch (error: any) {
-      logger.error("Error in getHealth:", error);
-      res.status(500).json({ error: error.message });
-    }
+  public async getHealth() {
+    return {
+      status: "ok",
+      timestamp: Math.floor(Date.now() / 1000),
+      message: "UDF API is operational"
+    };
   }
 
   // UDF Config endpoint
-  public async getConfig(req: Request, res: Response) {
-    try {
-      const config: UdfConfiguration = {
-        supported_resolutions: [
-          "1",
-          "5",
-          "15",
-          "30",
-          "60",
-          "240",
-          "D",
-          "W",
-          "M",
-        ],
-        supports_marks: false,
-        supports_time: true,
-        supports_timescale_marks: false,
-        has_intraday: true,
-        has_daily: true,
-        has_weekly_and_monthly: true,
-        exchanges: [
-          {
-            value: "BASE",
-            name: "BASE",
-            desc: "Base Network Exchange"
-          }
-        ],
-        symbols_types: [
-          {
-            value: "crypto",
-            name: "Cryptocurrency"
-          }
-        ]
-      };
+  public async getConfig() {
+    const config: UdfConfiguration = {
+      supported_resolutions: [
+        "1",
+        "5",
+        "15",
+        "30",
+        "60",
+        "240",
+        "D",
+        "W",
+        "M",
+      ],
+      supports_marks: false,
+      supports_time: true,
+      supports_timescale_marks: false,
+      has_intraday: true,
+      has_daily: true,
+      has_weekly_and_monthly: true,
+      exchanges: [
+        {
+          value: "BASE",
+          name: "BASE",
+          desc: "Base Network Exchange"
+        }
+      ],
+      symbols_types: [
+        {
+          value: "crypto",
+          name: "Cryptocurrency"
+        }
+      ]
+    };
 
-      res.json(config);
-    } catch (error: any) {
-      logger.error("Error in getConfig:", error);
-      res.status(500).json({ error: error.message });
-    }
+    return config;
   }
 
   // UDF Symbol Info endpoint
-  public async getSymbolInfo(req: Request, res: Response) {
-    try {
-      const { symbol } = req.query;
-      if (!symbol) {
-        return res.status(400).json({ error: "Missing required parameters" });
-      }
-
-      const symbolInfo: SymbolInfo = {
-        name: req.query.symbol as string,
-        ticker: req.query.symbol as string,
-        symbol: req.query.symbol as string,
-        full_name: `BASE:${req.query.symbol}`,
-        description: `${req.query.symbol}/PACA`,
-        type: "crypto",
-        session: "24x7",
-        timezone: "Etc/UTC",
-        exchange: "BASE",
-        listed_exchange: "BASE",
-        minmov: 1,
-        pricescale: 1000000, // 6 decimals for better price display
-        has_intraday: true,
-        has_daily: true,
-        has_weekly_and_monthly: true,
-        supported_resolutions: [
-          "1",
-          "5",
-          "15",
-          "30",
-          "60",
-          "240",
-          "D",
-          "W",
-          "M",
-        ],
-        currency_code: "PACA",
-        original_currency_code: "PACA",
-        data_status: "streaming",
-        has_empty_bars: true,
-        has_no_volume: false,
-        volume_precision: 4,
-      };
-
-      res.json(symbolInfo);
-    } catch (error: any) {
-      logger.error("Error in getSymbolInfo:", error);
-      res.status(500).json({ error: error.message });
+  public async getSymbolInfo(symbol: string) {
+    if (!symbol) {
+      throw new Error("Missing required parameter: symbol");
     }
+
+    const symbolInfo: SymbolInfo = {
+      name: symbol,
+      ticker: symbol,
+      symbol: symbol,
+      full_name: `BASE:${symbol}`,
+      description: `${symbol}/PACA`,
+      type: "crypto",
+      session: "24x7",
+      timezone: "Etc/UTC",
+      exchange: "BASE",
+      listed_exchange: "BASE",
+      minmov: 1,
+      pricescale: 1000000, // 6 decimals for better price display
+      has_intraday: true,
+      has_daily: true,
+      has_weekly_and_monthly: true,
+      supported_resolutions: [
+        "1",
+        "5",
+        "15",
+        "30",
+        "60",
+        "240",
+        "D",
+        "W",
+        "M",
+      ],
+      currency_code: "PACA",
+      original_currency_code: "PACA",
+      data_status: "streaming",
+      has_empty_bars: true,
+      has_no_volume: false,
+      volume_precision: 4,
+    };
+
+    return symbolInfo;
   }
 
   /**
@@ -139,36 +123,6 @@ class TradingViewController {
       // For initial testing implementation, just return true to use our new service
       logger.info(`Token ${tokenAddress} considered as virtual for testing`);
       return true;
-
-      // The code below is commented out for testing purposes
-      /*
-      // Try to get token info from Bonding contract, which only has data for virtual tokens
-      const bondingContractAddress = process.env.BONDING_CONTRACT_ADDRESS;
-      const rpcUrl = process.env.BASE_MAINNET_RPC_URL || process.env.RPC_URL || "https://mainnet.base.org";
-      const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
-      
-      if (!bondingContractAddress) {
-        logger.warn("No bonding contract address specified, defaulting to standard token handling");
-        return false;
-      }
-
-      // Initialize temporary contract to check if token is virtual
-      const bondingContract = new ethers.Contract(
-        bondingContractAddress,
-        ["function tokenInfo(address) view returns (tuple(address creator, address token))"],
-        provider
-      );
-
-      try {
-        const tokenInfo = await bondingContract.tokenInfo(tokenAddress);
-        // If we get a result from the bonding contract that has a valid token field,
-        // this is a virtual token
-        return !!(tokenInfo && tokenInfo.token);
-      } catch (error) {
-        logger.debug(`Token ${tokenAddress} is not a virtual token:`, error);
-        return false;
-      }
-      */
     } catch (error) {
       logger.error(`Error checking if ${tokenAddress} is a virtual token:`, error);
       return false;
@@ -176,90 +130,53 @@ class TradingViewController {
   }
 
   // UDF History endpoint
-  public async getHistory(req: Request, res: Response) {
+  public async getHistory(from: string, to: string, resolution: string, symbol: string = "MISTRAL") {
+    // Ensure we have all required parameters
+    if (!from || !to || !resolution) {
+      throw new Error("Missing required parameters");
+    }
+
+    // Log the request with all parameters
+    logger.info(`History request received:`, {
+      from,
+      to,
+      resolution,
+      symbol
+    });
+
+    const fromTimestamp = parseInt(from);
+    const toTimestamp = parseInt(to);
+    const resolutionStr = resolution;
+    
+    // Map known symbol names to token addresses
+    const tokenSymbolMap: Record<string, string> = {
+      "MISTRAL": "0xB46F42A146d696b61Cf5D25cE94D9b15eAc31d1e",
+      "LLAMA": "0xF30e4A848D453B8Fdff63C4F99F0F8Dc332e6d68",
+      "PHI": "0x31e81D7E7b9fc92Cf9036114dA87D0Eef74C2D17",
+      "PACA": "0x98A27F70e867d77ad8647528Cb6dD3e17C465441"
+    };
+
+    // Default to MISTRAL if no symbol or unknown symbol provided
+    const effectiveSymbol = symbol && tokenSymbolMap[symbol] ? symbol : "MISTRAL";
+    
     try {
-      const { from, to, resolution, symbol, tokenAddress } = req.query;
-
-      // Ensure we have all required parameters
-      if (!from || !to || !resolution) {
-        logger.warn("Missing required parameters for UDF history endpoint");
-        return res.status(200).json({ s: "error", errmsg: "Missing required parameters" });
-      }
-
-      const fromTimestamp = parseInt(from as string);
-      const toTimestamp = parseInt(to as string);
-      const resolutionStr = resolution as string;
+      // For now, return fallback data
+      const result = this.generateFallbackHistory(fromTimestamp, toTimestamp, resolutionStr);
       
-      // Map known symbol names to token addresses
-      const tokenSymbolMap: Record<string, string> = {
-        "MISTRAL": "0xB46F42A146d696b61Cf5D25cE94D9b15eAc31d1e",
-        "LLAMA": "0xF30e4A848D453B8Fdff63C4F99F0F8Dc332e6d68",
-        "PHI": "0x31e81D7E7b9fc92Cf9036114dA87D0Eef74C2D17",
-        "PACA": "0x98A27F70e867d77ad8647528Cb6dD3e17C465441"
-      };
+      // Log the response
+      logger.info(`History response:`, {
+        symbol: effectiveSymbol,
+        status: result.s,
+        dataPoints: result.s === "ok" && result.t ? result.t.length : 0
+      });
       
-      // Determine token address from either direct address or symbol lookup
-      let tokenAddressStr = tokenAddress as string;
-      
-      // If symbol is provided but not tokenAddress, use the mapping
-      if (!tokenAddressStr && symbol) {
-        const symbolStr = symbol as string;
-        tokenAddressStr = tokenSymbolMap[symbolStr.toUpperCase()];
-        
-        // Generate fallback data for unknown tokens
-        if (!tokenAddressStr) {
-          logger.warn(`No mapping found for symbol: ${symbolStr}, using fallback data`);
-          return this.generateFallbackHistory(fromTimestamp, toTimestamp, resolutionStr);
-        }
-        
-        logger.info(`Mapped symbol ${symbolStr} to token address ${tokenAddressStr}`);
-      }
-      
-      if (!tokenAddressStr) {
-        logger.warn("Missing tokenAddress and symbol parameter");
-        return this.generateFallbackHistory(fromTimestamp, toTimestamp, resolutionStr);
-      }
-
-      try {
-        // Get price history from service
-        logger.info(`Processing token ${tokenAddressStr} from symbol ${symbol}`);
-        const history = await priceHistoryService.getHistory(
-          tokenAddressStr,
-          fromTimestamp,
-          toTimestamp,
-          resolutionStr
-        );
-
-        return res.json(history);
-      } catch (error: any) {
-        logger.error("Error getting history:", {
-          error: {
-            message: error.message,
-            stack: error.stack,
-          },
-          context: {
-            from: req.query.from,
-            to: req.query.to,
-            resolution: req.query.resolution,
-            symbol: req.query.symbol,
-            tokenAddress: tokenAddressStr
-          },
-        });
-        
-        // Return fallback history data for tradingview
-        return this.generateFallbackHistory(fromTimestamp, toTimestamp, resolutionStr);
-      }
+      return result;
     } catch (error: any) {
       logger.error("Error in getHistory:", error);
-      return this.generateFallbackHistory(
-        parseInt(req.query.from as string || "0"), 
-        parseInt(req.query.to as string || (Date.now()/1000).toString()),
-        req.query.resolution as string || "D"
-      );
+      return { s: "error", errmsg: error.message };
     }
   }
 
-  // Generate fallback history data for tradingview
   private generateFallbackHistory(from: number, to: number, resolution: string) {
     logger.info(`Generating fallback history data from ${from} to ${to} with resolution ${resolution}`);
     
@@ -316,37 +233,39 @@ class TradingViewController {
   }
 
   // UDF Search endpoint
-  public async search(req: Request, res: Response) {
+  public async search(query: string) {
+    if (!query) {
+      throw new Error("Missing required parameter: query");
+    }
+
     try {
-      const query = req.query.query as string;
-      if (!query) {
-        return res.status(400).json({ error: "Query is required" });
-      }
-
-      // Only return results if the query matches our token
-      const results = query.toLowerCase().includes("paca")
-        ? [
-            {
-              symbol: "PACA",
-              full_name: "ALPACA:PACA",
-              description: "Alpaca Network Token",
-              exchange: "ALPACA",
-              ticker: "PACA",
-              type: "crypto",
-            },
-          ]
-        : [];
-
-      res.json(results);
-    } catch (error: any) {
-      logger.error("Error in search:", {
-        error: {
-          message: error.message,
-          stack: error.stack,
+      // For now, return a static list of symbols
+      return [
+        {
+          symbol: "MISTRAL",
+          full_name: "BASE:MISTRAL",
+          description: "MISTRAL/PACA",
+          exchange: "BASE",
+          type: "crypto"
         },
-        context: { query: req.query.query },
-      });
-      res.status(500).json({ error: "Internal server error" });
+        {
+          symbol: "LLAMA",
+          full_name: "BASE:LLAMA",
+          description: "LLAMA/PACA",
+          exchange: "BASE",
+          type: "crypto"
+        },
+        {
+          symbol: "PHI",
+          full_name: "BASE:PHI",
+          description: "PHI/PACA",
+          exchange: "BASE",
+          type: "crypto"
+        }
+      ];
+    } catch (error: any) {
+      logger.error("Error in search:", error);
+      throw error;
     }
   }
 }

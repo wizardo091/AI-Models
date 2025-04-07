@@ -43,6 +43,12 @@ router.get("/models", (req, res) => {
   res.redirect("/api/huggingface/models");
 });
 
+// Root health endpoint
+router.get("/health", (_req, res) => {
+  logger.info("Root health endpoint called");
+  res.json({ status: "success", message: "API service is healthy" });
+});
+
 // 404 handler - should be last
 router.use((req, res, next) => {
   logger.warn(`Route not found: ${req.method} ${req.originalUrl}`);
