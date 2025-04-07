@@ -54,11 +54,7 @@ class PriceHistoryService {
     tokenAddress: string
   ): Promise<TokenInfo | null> {
     try {
-      if (!this.bondingContract) {
-        throw new Error("Bonding contract not initialized");
-      }
-
-      const tokenInfo = await this.bondingContract.tokenInfo(tokenAddress);
+      const tokenInfo = await this.bondingContract!.tokenInfo(tokenAddress);
       return tokenInfo as TokenInfo;
     } catch (error) {
       logger.error(
@@ -89,20 +85,14 @@ class PriceHistoryService {
         return [];
       }
 
-      const pairContract = (this.bondingContract = new ethers.Contract(
+      const pairContract = new ethers.Contract(
         tokenInfo.pair,
         FPAIR_ABI,
         this.provider
-      ));
+      );
 
       const mintFilter = pairContract.filters.Mint();
       const swapFilter = pairContract.filters.Swap();
-
-      // Get all events in the time range
-      // const fromBlock = Number(await this.findBlockByTimestamp(from));
-      // const toBlock = Number(await this.findBlockByTimestamp(to));
-
-      // logger.info(`Fetching events from block ${fromBlock} to ${toBlock}`);
 
       const events = await Promise.all([
         pairContract.queryFilter(mintFilter),
@@ -180,10 +170,6 @@ class PriceHistoryService {
       `Getting history for ${tokenAddress} from ${from} to ${to} at resolution ${resolution}`
     );
 
-    if (!this.bondingContract || !this.provider) {
-      this.initializeProvider();
-    }
-
     try {
       // Generate bars for this token
       const bars = await this.generateVirtualTokenBars(
@@ -245,7 +231,7 @@ class PriceHistoryService {
       const mintEvent = events[0].event;
       let [reserve0, reserve1] = mintEvent.args! as [BigNumber, BigNumber];
       const k = reserve0.mul(reserve1);
-      console.log(reserve0, reserve1, k);
+      // console.log(reserve0, reserve1, k);
 
       const priceHistory: PriceHistory[] = [];
       for (let i = 1; i < events.length; i++) {
@@ -301,7 +287,7 @@ class PriceHistoryService {
           }
 
           high = Math.max(high, price);
-          low = Math.min(low, price);
+          low = Math.min(low, price > 0 ? price : low);
           close = price;
         }
 
