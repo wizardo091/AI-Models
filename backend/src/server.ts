@@ -1,42 +1,39 @@
-import express, { Request, Response, NextFunction } from "express";
+import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import path from "path";
-import https from 'https';
-import http from 'http';
-import fs from 'fs';
-import { config } from 'dotenv';
-import { join } from 'path';
-import compression from 'compression';
+import https from "https";
+import http from "http";
+import fs from "fs";
+import { config } from "dotenv";
+import compression from "compression";
 
 // Load environment variables from the correct path
-const envPath = path.resolve(__dirname, '../.env');
+const envPath = path.resolve(__dirname, "../.env");
 config({ path: envPath });
 
 // Load environment variables
 config();
 
 // Debug environment variables
-console.log('Environment variables:');
-console.log('MONGO_URI:', process.env.MONGO_URI);
-console.log('NODE_ENV:', process.env.NODE_ENV);
-console.log('__dirname:', __dirname);
-console.log('Resolved .env path:', envPath);
-console.log('RPC_URL:', process.env.RPC_URL);
-console.log('BASE_MAINNET_RPC_URL:', process.env.BASE_MAINNET_RPC_URL);
-console.log('BASESCAN_API_KEY:', process.env.BASESCAN_API_KEY);
-console.log('BONDING_CONTRACT_ADDRESS:', process.env.BONDING_CONTRACT_ADDRESS);
+console.log("Environment variables:");
+console.log("MONGO_URI:", process.env.MONGO_URI);
+console.log("NODE_ENV:", process.env.NODE_ENV);
+console.log("__dirname:", __dirname);
+console.log("Resolved .env path:", envPath);
+console.log("RPC_URL:", process.env.RPC_URL);
+console.log("BASESCAN_API_KEY:", process.env.BASESCAN_API_KEY);
+console.log("BONDING_CONTRACT_ADDRESS:", process.env.BONDING_CONTRACT_ADDRESS);
 
 import router from "./routes";
-import { errorHandler } from './middleware/errorHandler';
-import { requestLogger } from './middleware/requestLogger';
-import { security } from './middleware/security';
-import mongoose from 'mongoose';
-import logger from './config/logger';
+import { errorHandler } from "./middleware/errorHandler";
+import { requestLogger } from "./middleware/requestLogger";
+import { security } from "./middleware/security";
+import mongoose from "mongoose";
+import logger from "./config/logger";
 import helmet from "helmet";
 
 // Import our price tracking job
-import { scheduleVirtualTokenPriceTracking } from './jobs/trackVirtualTokenPrices';
+import { scheduleVirtualTokenPriceTracking } from "./jobs/trackVirtualTokenPrices";
 
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
@@ -53,7 +50,8 @@ import { scheduleVirtualTokenPriceTracking } from './jobs/trackVirtualTokenPrice
 // import { TheseusTokenData, hercleusTokenData } from './constants/contract';
 
 const app = express();
-const PORT = process.env.NODE_ENV === 'test' ? (process.env.TEST_PORT || 5000) : 3001;
+const PORT =
+  process.env.NODE_ENV === "test" ? process.env.TEST_PORT || 5000 : 3001;
 
 // Set trust proxy for proper client IP detection
 app.set("trust proxy", true);
@@ -61,20 +59,22 @@ app.set("trust proxy", true);
 // Middleware
 app.use(security);
 app.use(compression()); // Add compression middleware
-app.use(cors({
-  origin: '*',  // Allow requests from all origins
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  credentials: true
-}));
+app.use(
+  cors({
+    origin: "*", // Allow requests from all origins
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    credentials: true,
+  })
+);
 app.use(express.json()); // Enable JSON parsing
 app.use(express.urlencoded({ extended: true }));
 app.use(requestLogger); // Add request logging
 app.use(helmet());
 
 // Health check endpoint
-app.get('/health', (req, res) => {
-  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+app.get("/health", (req, res) => {
+  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
 // Routes
@@ -85,141 +85,158 @@ app.use(errorHandler);
 const connectDB = async () => {
   try {
     // Skip database connection in test environment - handled by test setup
-    if (process.env.NODE_ENV === 'test') {
-      logger.info('Test environment detected, skipping database connection in server.ts');
+    if (process.env.NODE_ENV === "test") {
+      logger.info(
+        "Test environment detected, skipping database connection in server.ts"
+      );
       return;
     }
 
     const uri = process.env.MONGO_URI;
 
     if (!uri) {
-      logger.warn('MongoDB URI not provided, skipping database connection');
+      logger.warn("MongoDB URI not provided, skipping database connection");
       return;
     }
 
     await mongoose.connect(uri);
-    logger.info('MongoDB Connected', {
+    logger.info("MongoDB Connected", {
       environment: process.env.NODE_ENV,
-      uri: uri.replace(/\/\/[^:]+:[^@]+@/, '//[REDACTED]@') // Redact credentials from URI
+      uri: uri.replace(/\/\/[^:]+:[^@]+@/, "//[REDACTED]@"), // Redact credentials from URI
     });
   } catch (err: any) {
-    logger.error('MongoDB connection error:', {
+    logger.error("MongoDB connection error:", {
       error: {
         message: err.message,
-        stack: err.stack
-      }
+        stack: err.stack,
+      },
     });
-    if (process.env.NODE_ENV !== 'test') {
+    if (process.env.NODE_ENV !== "test") {
       process.exit(1); // Only exit on DB connection failure in non-test environment
     }
   }
 };
 
 // Start server
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== "test") {
   connectDB();
-  
+
   let server;
-  
-  if (process.env.USE_HTTPS === 'true' && process.env.SSL_CERT_PATH && process.env.SSL_KEY_PATH) {
+
+  if (
+    process.env.USE_HTTPS === "true" &&
+    process.env.SSL_CERT_PATH &&
+    process.env.SSL_KEY_PATH
+  ) {
     // HTTPS configuration
     try {
-      const projectRoot = path.resolve(__dirname, '../');
+      const projectRoot = path.resolve(__dirname, "../");
       const certPath = path.resolve(projectRoot, process.env.SSL_CERT_PATH);
       const keyPath = path.resolve(projectRoot, process.env.SSL_KEY_PATH);
-      
-      logger.info('HTTPS configuration:', {
+
+      logger.info("HTTPS configuration:", {
         projectRoot,
         certPath,
         keyPath,
         certExists: fs.existsSync(certPath),
         keyExists: fs.existsSync(keyPath),
-        certContent: fs.existsSync(certPath) ? fs.readFileSync(certPath, 'utf8').substring(0, 50) + '...' : null,
-        keyContent: fs.existsSync(keyPath) ? fs.readFileSync(keyPath, 'utf8').substring(0, 50) + '...' : null
+        certContent: fs.existsSync(certPath)
+          ? fs.readFileSync(certPath, "utf8").substring(0, 50) + "..."
+          : null,
+        keyContent: fs.existsSync(keyPath)
+          ? fs.readFileSync(keyPath, "utf8").substring(0, 50) + "..."
+          : null,
       });
-      
+
       const httpsOptions = {
         cert: fs.readFileSync(certPath),
-        key: fs.readFileSync(keyPath)
+        key: fs.readFileSync(keyPath),
       };
-      
+
       server = https.createServer(httpsOptions, app);
-      logger.info('Starting HTTPS server...');
+      logger.info("Starting HTTPS server...");
     } catch (error: any) {
-      logger.error('Failed to create HTTPS server:', {
+      logger.error("Failed to create HTTPS server:", {
         error: {
           message: error.message,
           stack: error.stack,
           code: error.code,
           syscall: error.syscall,
-          path: error.path
-        }
+          path: error.path,
+        },
       });
       process.exit(1);
     }
   } else {
     server = http.createServer(app);
-    logger.info('Starting HTTP server...');
+    logger.info("Starting HTTP server...");
   }
 
   server.listen(PORT, () => {
     const addr = server.address();
     logger.info(`Server started`, {
       port: PORT,
-      protocol: process.env.USE_HTTPS === 'true' ? 'HTTPS' : 'HTTP',
+      protocol: process.env.USE_HTTPS === "true" ? "HTTPS" : "HTTP",
       environment: process.env.NODE_ENV,
       nodeVersion: process.version,
-      address: typeof addr === 'string' ? addr : addr?.address,
-      family: typeof addr === 'string' ? null : addr?.family,
-      url: process.env.USE_HTTPS === 'true' ? `https://localhost:${PORT}` : `http://localhost:${PORT}`
+      address: typeof addr === "string" ? addr : addr?.address,
+      family: typeof addr === "string" ? null : addr?.family,
+      url:
+        process.env.USE_HTTPS === "true"
+          ? `https://localhost:${PORT}`
+          : `http://localhost:${PORT}`,
     });
 
     // Start virtual token price tracking job
     if (process.env.BONDING_CONTRACT_ADDRESS) {
       scheduleVirtualTokenPriceTracking();
-      logger.info('Started virtual token price tracking job');
+      logger.info("Started virtual token price tracking job");
     } else {
-      logger.warn('BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking');
+      logger.warn(
+        "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking"
+      );
     }
   });
 
-  server.on('listening', () => {
+  server.on("listening", () => {
     const addr = server.address();
-    logger.info('Server listening details:', {
-      address: typeof addr === 'string' ? addr : addr?.address,
-      port: typeof addr === 'string' ? null : addr?.port,
-      family: typeof addr === 'string' ? null : addr?.family
+    logger.info("Server listening details:", {
+      address: typeof addr === "string" ? addr : addr?.address,
+      port: typeof addr === "string" ? null : addr?.port,
+      family: typeof addr === "string" ? null : addr?.family,
     });
   });
 
   // Handle server errors
-  server.on('error', (error) => {
-    logger.error('Server error:', {
+  server.on("error", (error) => {
+    logger.error("Server error:", {
       error: {
         message: error.message,
-        stack: error.stack
-      }
+        stack: error.stack,
+      },
     });
   });
 
   // Handle graceful shutdown
   const gracefulShutdown = () => {
-    logger.info('Received shutdown signal, closing server gracefully...');
+    logger.info("Received shutdown signal, closing server gracefully...");
     server.close(() => {
-      logger.info('Server closed');
+      logger.info("Server closed");
       process.exit(0);
     });
 
     // Force close after 30 seconds if graceful shutdown fails
     setTimeout(() => {
-      logger.error('Could not close connections in time, forcefully shutting down');
+      logger.error(
+        "Could not close connections in time, forcefully shutting down"
+      );
       process.exit(1);
     }, 30000);
   };
 
   // Listen for termination signals
-  process.on('SIGTERM', gracefulShutdown);
-  process.on('SIGINT', gracefulShutdown);
+  process.on("SIGTERM", gracefulShutdown);
+  process.on("SIGINT", gracefulShutdown);
 }
 
 // archimedesService.archimedes();
@@ -254,4 +271,3 @@ if (process.env.NODE_ENV !== 'test') {
 
 // Export for testing
 export default app;
-
