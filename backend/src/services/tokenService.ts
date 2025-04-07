@@ -2,50 +2,18 @@ import { ethers } from "ethers";
 import axios from "axios";
 import { TokenInfo, GraduatedEvent } from "../types/token";
 import logger from "../config/logger";
-import { BONDING_ABI, FERC20_ABI, FFACTORY_ABI, FPAIR_ABI } from "../abi";
+import {
+  BONDING_ABI,
+  FERC20_ABI,
+  FFACTORY_ABI,
+  FPAIR_ABI,
+  FROUTER_ABI,
+} from "../abi";
 
 // Add timeout for axios requests
 const axiosInstance = axios.create({
   timeout: 10000, // 10 second timeout
 });
-
-// Mock data for testing when contract calls fail
-const MOCK_TOKENS = [
-  {
-    name: "llama-2-70b",
-    marketCap: ethers.utils.parseEther("1000000").toString(),
-    price: ethers.utils.parseEther("100").toString(),
-    prevPrice: ethers.utils.parseEther("90").toString(),
-    liquidity: ethers.utils.parseEther("500000").toString(),
-    token: "0x1234567890123456789012345678901234567890",
-    website: "https://huggingface.co/meta-llama/Llama-2-70b",
-  },
-  {
-    name: "mistralai-7b",
-    marketCap: ethers.utils.parseEther("750000").toString(),
-    price: ethers.utils.parseEther("75").toString(),
-    prevPrice: ethers.utils.parseEther("70").toString(),
-    liquidity: ethers.utils.parseEther("300000").toString(),
-    token: "0x2345678901234567890123456789012345678901",
-    website: "https://huggingface.co/mistralai/Mistral-7B-v0.1",
-  },
-  {
-    name: "falcon-40b",
-    marketCap: ethers.utils.parseEther("500000").toString(),
-    price: ethers.utils.parseEther("50").toString(),
-    prevPrice: ethers.utils.parseEther("45").toString(),
-    liquidity: ethers.utils.parseEther("200000").toString(),
-    token: "0x3456789012345678901234567890123456789012",
-    website: "https://huggingface.co/tiiuae/falcon-40b",
-  },
-];
-
-// Fixed holder counts for mock data
-const MOCK_HOLDER_COUNTS: Record<string, string> = {
-  "llama-2-70b": "875",
-  "mistralai-7b": "503",
-  "falcon-40b": "642",
-};
 
 class TokenService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
@@ -1123,28 +1091,6 @@ class TokenService {
     }
   }
 
-  private async getMockTokens(): Promise<TokenInfo[]> {
-    logger.info("Generating mock tokens...");
-    const tokens: TokenInfo[] = [];
-
-    for (const mockToken of MOCK_TOKENS) {
-      try {
-        const modelData = await this.fetchModelData(mockToken.website);
-        const holderCount = await this.getHolderCount(mockToken.token);
-        tokens.push(
-          await this.formatTokenInfo(mockToken, modelData, holderCount)
-        );
-      } catch (error) {
-        logger.error("Error processing mock token:", { error });
-      }
-    }
-
-    logger.info(`Generated ${tokens.length} mock tokens`);
-    this.cachedTokens = tokens;
-    this.lastFetchTime = Date.now();
-    return tokens;
-  }
-
   // Helper method to update missing tokens
   private async updateMissingTokens(missingAddresses: string[]) {
     if (!this.cachedTokens || missingAddresses.length === 0) {
@@ -1298,43 +1244,38 @@ class TokenService {
         throw new Error("Failed to initialize provider");
       }
 
-      if (!process.env.BONDING_CONTRACT_ADDRESS) {
-        throw new Error(
-          "BONDING_CONTRACT_ADDRESS not set in environment variables"
-        );
+      if (!this.contract) {
+        this.initializeContract();
       }
-      if (!process.env.FFactory_CONTRACT_ADDRESS) {
-        throw new Error(
-          "FFactory_CONTRACT_ADDRESS not set in environment variables"
-        );
-      }
-      if (!process.env.PACA_CONTRACT_ADDRESS) {
-        throw new Error(
-          "PACA_CONTRACT_ADDRESS not set in environment variables"
-        );
+      if (!this.contract) {
+        throw new Error("Failed to initialize contract");
       }
 
+      const factoryAddress = await this.contract.factory();
       const factoryContract = new ethers.Contract(
-        process.env.FFactory_CONTRACT_ADDRESS,
+        factoryAddress,
         FFACTORY_ABI,
         this.provider
       );
-      const bondingContract = new ethers.Contract(
-        process.env.BONDING_CONTRACT_ADDRESS,
-        BONDING_ABI,
+
+      const routerAddress = await this.contract.router();
+      const routerContract = new ethers.Contract(
+        routerAddress,
+        FROUTER_ABI,
         this.provider
       );
 
+      const pacaAddress = await routerContract.assetToken();
       const pairAddress = await factoryContract.getPair(
         tokenAddress,
-        process.env.PACA_CONTRACT_ADDRESS
+        pacaAddress
       );
-
       const pairContract = new ethers.Contract(
         pairAddress,
         FPAIR_ABI,
         this.provider
       );
+
       const tokenContract = new ethers.Contract(
         tokenAddress,
         FERC20_ABI,
@@ -1351,7 +1292,7 @@ class TokenService {
       const [reserveA, reserveB] = await pairContract.getReserves();
       // console.log(reserveA.toString(), reserveB.toString());
 
-      const gradThreshold = await bondingContract.gradThreshold();
+      const gradThreshold = await this.contract.gradThreshold();
       // console.log(gradThreshold.toString());
 
       return {
