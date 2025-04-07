@@ -137,12 +137,20 @@ class TokenService {
       
       // Store a copy of the current cached tokens to preserve them during update
       const previousCachedTokens = this.cachedTokens ? [...this.cachedTokens] : [];
+      
+      // Create a map to store tokens by their contract address
+      // Make sure we only map tokens that have valid contract addresses (not names)
       const previousTokenMap = new Map<string, TokenInfo>();
       previousCachedTokens.forEach(token => {
-        if (token.contractAddress) {
-          previousTokenMap.set(token.contractAddress, token);
+        // Only add tokens with valid contract addresses (starting with 0x)
+        if (token.contractAddress && token.contractAddress.startsWith('0x')) {
+          previousTokenMap.set(token.contractAddress.toLowerCase(), token);
+          // Also add to known addresses to ensure we keep tracking this token
+          this.knownTokenAddresses.add(token.contractAddress);
         }
       });
+      
+      logger.info(`Preserved ${previousTokenMap.size} tokens with valid contract addresses`);
 
       // Initialize provider and contract with retry logic
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -207,8 +215,11 @@ class TokenService {
         const batchTokens = await Promise.all(
           batch.map(async (addr) => {
             try {
-              // Check if we already have data for this token
-              const existingToken = previousTokenMap.get(addr);
+              // Ensure address is lowercase for consistent mapping
+              const normalizedAddr = addr.toLowerCase();
+              
+              // Check if we already have data for this token with a valid contract address
+              const existingToken = previousTokenMap.get(normalizedAddr);
               
               // If token exists and is not a fallback, use it instead of fetching again
               if (existingToken && !existingToken.isFallback && !existingToken.needsRealData) {
@@ -222,7 +233,7 @@ class TokenService {
               logger.error(`Error fetching details for token ${addr}:`, error);
               
               // If there's an error but we have existing data, use that instead of null
-              const existingToken = previousTokenMap.get(addr);
+              const existingToken = previousTokenMap.get(addr.toLowerCase());
               if (existingToken) {
                 logger.info(`Using cached data for token ${addr} after fetch error`);
                 return existingToken;
@@ -786,6 +797,12 @@ class TokenService {
         throw new Error("Failed to initialize provider");
       }
 
+      // Ensure the token address is valid (starts with 0x)
+      if (!tokenAddress.startsWith('0x')) {
+        logger.error(`Invalid token address format: ${tokenAddress}`);
+        throw new Error(`Invalid token address format: ${tokenAddress}`);
+      }
+
       const tokenContract = new ethers.Contract(
         tokenAddress,
         FERC20_ABI,
@@ -863,6 +880,9 @@ class TokenService {
       // Remove warning message if it exists
       delete formattedToken.warningMessage;
 
+      // Ensure the contractAddress is properly set to the normalized address
+      formattedToken.contractAddress = tokenAddress;
+
       logger.info(`Formatted token: ${JSON.stringify(formattedToken)}`);
       return formattedToken;
     } catch (error) {
@@ -884,8 +904,14 @@ class TokenService {
 
       // Before creating fallback, check if we already have a valid token in the cache
       if (this.cachedTokens && this.cachedTokens.length > 0) {
+        // Normalize the address for consistent comparison
+        const normalizedAddress = tokenAddress.toLowerCase();
+        
         const existingToken = this.cachedTokens.find(
-          t => t.contractAddress === tokenAddress && !t.isFallback && !t.needsRealData
+          t => t.contractAddress && 
+               t.contractAddress.toLowerCase() === normalizedAddress && 
+               !t.isFallback && 
+               !t.needsRealData
         );
         
         if (existingToken) {
@@ -902,6 +928,13 @@ class TokenService {
   // Helper method to create a fallback token
   private createFallbackToken(tokenAddress: string): TokenInfo {
     try {
+      // Ensure we're working with a valid address
+      if (!tokenAddress.startsWith('0x')) {
+        logger.error(`Cannot create fallback token with invalid address: ${tokenAddress}`);
+        // Try to use a valid fallback address for this token
+        tokenAddress = "0x" + Array(40).fill('0').join('');
+      }
+      
       // Generate a fallback token with minimal information
       // Use a short address as the token name and clearly mark as PENDING
       const shortAddr =
@@ -927,7 +960,7 @@ class TokenService {
         imgurl: "",
         TVL: "PENDING", // Clear indication this is not real financial data
         Holders: "PENDING", // Clear indication this is not real financial data
-        contractAddress: tokenAddress,
+        contractAddress: tokenAddress, // Store the actual contract address
         website: "",
         isGraduated: false,
         graduationTime: 0,
@@ -955,7 +988,7 @@ class TokenService {
         imgurl: "",
         TVL: "PENDING",
         Holders: "PENDING",
-        contractAddress: tokenAddress,
+        contractAddress: tokenAddress, // Ensure we store the real address
         website: "",
         isGraduated: false,
         graduationTime: 0,
