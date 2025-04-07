@@ -374,10 +374,10 @@ http {
         # Root health check endpoint - special case
         location = /health {
             access_log /var/log/nginx/health_debug.log main_with_query;
-            
+
             # Route to the real backend
             proxy_pass https://localhost:3001/api/health;
-            
+
             # Skip SSL verification for local connections
             proxy_ssl_verify off;
 
@@ -390,7 +390,7 @@ http {
             proxy_buffering off;
         }
 
-        # UDF endpoint handling - No /api prefix 
+        # UDF endpoint handling - No /api prefix
         location /udf/ {
             access_log /var/log/nginx/udf_debug.log main_with_query;
 
@@ -406,27 +406,35 @@ http {
             proxy_buffering off;
         }
 
-        # Direct access to endpoints WITHOUT trailing slash
-        location ~ ^/(assets|tokens|portfolio|huggingface|auth|models)$ {
-            access_log /var/log/nginx/direct_endpoint_debug.log main_with_query;
-
-            # Add trailing slash for consistency
-            rewrite ^/([^/]+)$ /$1/ permanent;
-        }
-
-        # Direct access to endpoints WITH trailing slash
-        location ~ ^/(assets|tokens|portfolio|huggingface|auth|models)/ {
-            access_log /var/log/nginx/direct_endpoint_debug.log main_with_query;
-
-            # Rewrite to add /api/ prefix
-            rewrite ^/(.*) /api/$1 break;
+        # Direct access to token endpoint - commonly used with the base URL
+        location = /tokens {
+            access_log /var/log/nginx/tokens_debug.log main_with_query;
             
-            # Route to the real backend
-            proxy_pass https://localhost:3001;
+            # Route to the real backend with api prefix
+            proxy_pass https://localhost:3001/api/tokens;
             
             # Skip SSL verification for local connections
             proxy_ssl_verify off;
-
+            
+            # Important headers
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
+            # Do not buffer
+            proxy_buffering off;
+        }
+        
+        # Direct access to auth endpoint - also handle auth/status and auth/health
+        location /auth {
+            access_log /var/log/nginx/auth_debug.log main_with_query;
+            
+            # Route directly to the auth API
+            proxy_pass https://localhost:3001/api/auth;
+            
+            # Skip SSL verification for local connections
+            proxy_ssl_verify off;
+            
             # Important headers
             proxy_set_header Host $host;
             proxy_set_header X-Real-IP $remote_addr;
@@ -435,7 +443,83 @@ http {
             # Add debugging headers
             add_header X-Original-URI $request_uri;
             add_header X-Rewritten-URI $uri;
-
+            
+            # Do not buffer
+            proxy_buffering off;
+        }
+        
+        # Direct access to huggingface endpoint
+        location /huggingface/ {
+            access_log /var/log/nginx/huggingface_debug.log main_with_query;
+            
+            # Route to the real backend with api prefix
+            proxy_pass https://localhost:3001/api/huggingface/;
+            
+            # Skip SSL verification for local connections
+            proxy_ssl_verify off;
+            
+            # Important headers
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
+            # Do not buffer
+            proxy_buffering off;
+        }
+        
+        # Direct access to assets endpoint
+        location /assets/ {
+            access_log /var/log/nginx/assets_debug.log main_with_query;
+            
+            # Route to the real backend with api prefix
+            proxy_pass https://localhost:3001/api/assets/;
+            
+            # Skip SSL verification for local connections
+            proxy_ssl_verify off;
+            
+            # Important headers
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
+            # Do not buffer
+            proxy_buffering off;
+        }
+        
+        # Direct access to portfolio endpoint
+        location /portfolio/ {
+            access_log /var/log/nginx/portfolio_debug.log main_with_query;
+            
+            # Route to the real backend with api prefix
+            proxy_pass https://localhost:3001/api/portfolio/;
+            
+            # Skip SSL verification for local connections
+            proxy_ssl_verify off;
+            
+            # Important headers
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
+            # Do not buffer
+            proxy_buffering off;
+        }
+        
+        # Direct access to models endpoint
+        location /models {
+            access_log /var/log/nginx/models_debug.log main_with_query;
+            
+            # Route to the real backend with api prefix
+            proxy_pass https://localhost:3001/api/huggingface/models;
+            
+            # Skip SSL verification for local connections
+            proxy_ssl_verify off;
+            
+            # Important headers
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            
             # Do not buffer
             proxy_buffering off;
         }
@@ -446,7 +530,7 @@ http {
 
             # Route to the real backend
             proxy_pass https://localhost:3001;
-            
+
             # Skip SSL verification for local connections
             proxy_ssl_verify off;
 
@@ -462,7 +546,9 @@ http {
         # Default handler
         location / {
             access_log /var/log/nginx/default_debug.log main_with_query;
-            return 404 '{"error":"Not Found","message":"The requested endpoint does not exist"}';
+            
+            # Just return a simple notice
+            return 200 'API Server is running. Please use /api/ endpoints.';
         }
     }
 }

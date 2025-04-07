@@ -118,43 +118,117 @@ class TokenService {
     // Return cached data if it's fresh enough
     if (
       this.cachedTokens &&
+      this.cachedTokens.length > 0 &&
       Date.now() - this.lastFetchTime < this.CACHE_DURATION
     ) {
+      logger.info(`Returning ${this.cachedTokens.length} cached tokens`);
       return this.cachedTokens;
     }
 
     // If we're already fetching, return the current cache
     if (this.isFetchingTokens) {
+      logger.info("Token fetch already in progress, returning cached data");
       return this.cachedTokens || [];
     }
 
     try {
       this.isFetchingTokens = true;
+      logger.info("Starting token fetch process");
 
-      // Initialize provider and contract if needed
-      await this.initializeProvider();
-      await this.initializeContract();
-
-      // Get all token addresses
-      const tokenAddresses = await this.discoverNewTokens();
-
-      // Fetch token details in parallel with a concurrency limit
-      const batchSize = 10;
-      const tokens: TokenInfo[] = [];
-
-      for (let i = 0; i < tokenAddresses.length; i += batchSize) {
-        const batch = tokenAddresses.slice(i, i + batchSize);
-        const batchTokens = await Promise.all(
-          batch.map((addr) => this.fetchTokenDetails(addr))
-        );
-        tokens.push(...(batchTokens.filter(Boolean) as TokenInfo[]));
+      // Initialize provider and contract with retry logic
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          logger.info(`Provider initialization attempt ${attempt + 1}`);
+          await this.initializeProvider();
+          if (this.provider) break;
+          // Wait before next attempt
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        } catch (error) {
+          logger.error(`Provider initialization error (attempt ${attempt + 1}):`, error);
+          if (attempt === 2) {
+            logger.error("All provider initialization attempts failed");
+            throw new Error("Failed to connect to blockchain");
+          }
+        }
       }
 
-      // Update cache
-      this.cachedTokens = tokens;
-      this.lastFetchTime = Date.now();
+      // Initialize contract with retry logic
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          logger.info(`Contract initialization attempt ${attempt + 1}`);
+          await this.initializeContract();
+          if (this.contract) break;
+          // Wait before next attempt
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        } catch (error) {
+          logger.error(`Contract initialization error (attempt ${attempt + 1}):`, error);
+          if (attempt === 2) {
+            logger.error("All contract initialization attempts failed");
+            throw new Error("Failed to initialize smart contract");
+          }
+        }
+      }
 
-      return tokens;
+      // Get all token addresses with more detailed logging
+      logger.info("Starting token discovery");
+      const tokenAddresses = await this.discoverNewTokens();
+      logger.info(`Token discovery completed, found ${tokenAddresses.length} tokens`);
+
+      if (tokenAddresses.length === 0) {
+        logger.warn("No tokens discovered, checking if we have any known tokens");
+        
+        if (this.knownTokenAddresses.size > 0) {
+          logger.info(`Using ${this.knownTokenAddresses.size} known token addresses`);
+          tokenAddresses.push(...Array.from(this.knownTokenAddresses));
+        } else {
+          logger.error("No tokens discovered and no known tokens available");
+        }
+      }
+
+      // Fetch token details in parallel with a concurrency limit
+      const batchSize = 5; // Reduced from 10 for better reliability
+      const tokens: TokenInfo[] = [];
+
+      logger.info(`Fetching details for ${tokenAddresses.length} tokens in batches of ${batchSize}`);
+      
+      for (let i = 0; i < tokenAddresses.length; i += batchSize) {
+        const batch = tokenAddresses.slice(i, i + batchSize);
+        logger.info(`Processing batch ${i / batchSize + 1}, tokens ${i+1}-${Math.min(i+batchSize, tokenAddresses.length)}`);
+        
+        const batchTokens = await Promise.all(
+          batch.map(async (addr) => {
+            try {
+              return await this.fetchTokenDetails(addr);
+            } catch (error) {
+              logger.error(`Error fetching details for token ${addr}:`, error);
+              return null;
+            }
+          })
+        );
+        
+        tokens.push(...(batchTokens.filter(Boolean) as TokenInfo[]));
+        logger.info(`Batch completed, collected ${tokens.length} tokens so far`);
+        
+        // Add a small delay between batches to prevent rate limiting
+        if (i + batchSize < tokenAddresses.length) {
+          await new Promise(resolve => setTimeout(resolve, 500));
+        }
+      }
+
+      // Update cache only if we found tokens
+      if (tokens.length > 0) {
+        logger.info(`Updating cache with ${tokens.length} tokens`);
+        this.cachedTokens = tokens;
+        this.lastFetchTime = Date.now();
+      } else if (this.cachedTokens && this.cachedTokens.length > 0) {
+        // If no tokens were found but we have cached tokens, extend the cache lifetime
+        logger.warn("No tokens found, extending cache validity");
+        this.lastFetchTime = Date.now();
+      } else {
+        logger.error("No tokens found and no valid cache available");
+      }
+
+      return tokens.length > 0 ? tokens : (this.cachedTokens || []);
     } catch (error) {
       logger.error("Error in getAllTokens:", error);
       return this.cachedTokens || [];
@@ -596,7 +670,8 @@ class TokenService {
   // Discover new tokens without fetching details
   private async discoverNewTokens(): Promise<string[]> {
     if (!this.contract) {
-      this.initializeContract();
+      logger.info("Contract not initialized, initializing now");
+      await this.initializeContract();
     }
 
     if (!this.contract) {
@@ -607,66 +682,50 @@ class TokenService {
     const newTokenAddresses: string[] = [];
     let errorCount = 0;
     const MAX_ERRORS = 3;
-    const BATCH_SIZE = 10;
+    const BATCH_SIZE = 5; // Reduced batch size for better reliability
+    const MAX_INDEX = 100; // Limit the maximum index to try
 
     try {
-      // Start from the last processed index
-      let currentIndex = this.lastProcessedIndex;
+      // Start from the beginning if we haven't found any tokens
+      let currentIndex = this.knownTokenAddresses.size === 0 ? 0 : this.lastProcessedIndex;
       let consecutiveEmptyResponses = 0;
 
-      while (consecutiveEmptyResponses < 3 && errorCount < MAX_ERRORS) {
-        try {
-          // Process tokens in batches to improve efficiency
-          const batchPromises = [];
+      logger.info(`Starting token discovery from index ${currentIndex}`);
 
+      while (consecutiveEmptyResponses < 3 && errorCount < MAX_ERRORS && currentIndex < MAX_INDEX) {
+        try {
+          // Process tokens one by one instead of in batches for better reliability
           for (let i = 0; i < BATCH_SIZE; i++) {
             const index = currentIndex + i;
-            batchPromises.push(
-              Promise.race([
-                this.contract.tokenInfos(index),
-                new Promise<string>((_, reject) =>
-                  setTimeout(
-                    () =>
-                      reject(
-                        new Error(`Token discovery timeout for index ${index}`)
-                      ),
-                    5000
-                  )
-                ),
-              ])
-            );
-          }
-
-          const batchResults = await Promise.allSettled(batchPromises);
-          let batchHasValidTokens = false;
-
-          batchResults.forEach((result, i) => {
-            if (result.status === "fulfilled" && result.value) {
-              const tokenAddress = result.value;
-              if (tokenAddress && !this.knownTokenAddresses.has(tokenAddress)) {
+            logger.info(`Attempting to fetch token at index ${index}`);
+            
+            try {
+              // Use a direct call with try/catch for each token
+              const tokenAddress = await this.contract.tokenInfos(index);
+              
+              logger.info(`Got token address for index ${index}: ${tokenAddress}`);
+              
+              if (tokenAddress && !this.knownTokenAddresses.has(tokenAddress) && 
+                  tokenAddress !== '0x0000000000000000000000000000000000000000') {
                 this.knownTokenAddresses.add(tokenAddress);
                 newTokenAddresses.push(tokenAddress);
-                batchHasValidTokens = true;
-                logger.info(
-                  `Discovered new token at index ${
-                    currentIndex + i
-                  }: ${tokenAddress}`
-                );
+                logger.info(`Discovered new token at index ${index}: ${tokenAddress}`);
+                consecutiveEmptyResponses = 0;
+              } else {
+                logger.info(`Invalid or already known token at index ${index}: ${tokenAddress}`);
+                consecutiveEmptyResponses++;
               }
+            } catch (tokenError) {
+              logger.error(`Error fetching token at index ${index}:`, tokenError);
+              consecutiveEmptyResponses++;
             }
-          });
-
-          if (!batchHasValidTokens) {
-            consecutiveEmptyResponses++;
-          } else {
-            consecutiveEmptyResponses = 0;
           }
 
           currentIndex += BATCH_SIZE;
-        } catch (error) {
+        } catch (batchError) {
           logger.error(
             `Error during token discovery batch starting at index ${currentIndex}:`,
-            error
+            batchError
           );
           errorCount++;
           currentIndex += BATCH_SIZE; // Still increment to try the next batch
@@ -677,7 +736,7 @@ class TokenService {
       this.lastProcessedIndex = currentIndex;
 
       logger.info(
-        `Token discovery completed. Found ${newTokenAddresses.length} new tokens.`
+        `Token discovery completed. Found ${newTokenAddresses.length} new tokens. Total known tokens: ${this.knownTokenAddresses.size}`
       );
       return newTokenAddresses;
     } catch (error) {
