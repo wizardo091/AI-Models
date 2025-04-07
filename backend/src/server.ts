@@ -54,7 +54,7 @@ const PORT =
   process.env.NODE_ENV === "test" ? process.env.TEST_PORT || 5000 : 3001;
 
 // Set trust proxy for proper client IP detection
-app.set("trust proxy", true);
+// app.set("trust proxy", true);
 
 // Middleware
 app.use(security);
