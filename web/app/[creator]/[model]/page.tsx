@@ -175,9 +175,11 @@ export default function CreatorModelPage({
             const tokenResponse = await fetch(
               `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
             );
+            // const tokenData = await tokenResponse.json();
+            // console.log("Received token data:", tokenData);
             if (tokenResponse.ok) {
               const tokenData = await tokenResponse.json();
-              // console.log("Received token data:", tokenData);
+              console.log("Received token data:", tokenData);
               if (tokenData.success && tokenData.data) {
                 setTokenDetail({
                   Price: tokenData.data.price,
@@ -432,8 +434,8 @@ export default function CreatorModelPage({
                   <div className="flex flex-row items-end font-bold gap-2 font-Ubuntu text-[32px] md:text-[32px]">
                     {tokenDetail?.Price
                       ? `$${Number(tokenDetail.Price).toLocaleString("en-US", {
-                          minimumFractionDigits: 5,
-                          maximumFractionDigits: 5,
+                          minimumFractionDigits: 15,
+                          maximumFractionDigits: 15,
                         })}`
                       : "$0.00000"}
                   </div>
