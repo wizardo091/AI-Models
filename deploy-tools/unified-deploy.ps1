@@ -11,7 +11,7 @@ param (
 )
 
 # Configuration
-$EC2_INSTANCE = "ec2-51-20-108-61.eu-north-1.compute.amazonaws.com"
+$EC2_INSTANCE = "ec2-51-20-107-223.eu-north-1.compute.amazonaws.com"
 $SSH_KEY = "$PSScriptRoot\backend.pem"
 $SSH_USER = "ec2-user"
 
@@ -292,7 +292,7 @@ echo "Main Backend running on port 3001"
         
         for ($i = 0; $i -lt $content.Length; $i++) {
             # Skip CR (13) if it's followed by LF (10)
-            if ($content[$i] -eq 13 -and $i+1 -lt $content.Length -and $content[$i+1] -eq 10) {
+            if ($content[$i] -eq 13 -and $i + 1 -lt $content.Length -and $content[$i + 1] -eq 10) {
                 continue
             }
             [void]$newContent.Add($content[$i])
@@ -794,7 +794,8 @@ echo "Completed at $(date)"
         $response = Invoke-WebRequest -Uri "https://backend.alpacanetwork.ai/udf/history?symbol=MISTRAL&resolution=D&from=1609459200&to=1614556800" -UseBasicParsing -ErrorAction Stop
         Write-Host "Status: $($response.StatusCode)" -ForegroundColor Green
         $response.Content.Substring(0, [Math]::Min(100, $response.Content.Length))
-    } catch {
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
     
@@ -802,7 +803,8 @@ echo "Completed at $(date)"
         Write-Host "API tokens endpoint with /api prefix:" -ForegroundColor Cyan
         $response = Invoke-WebRequest -Uri "https://backend.alpacanetwork.ai/api/tokens" -UseBasicParsing -ErrorAction Stop
         Write-Host "Status: $($response.StatusCode)" -ForegroundColor Green
-    } catch {
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
     
@@ -810,7 +812,8 @@ echo "Completed at $(date)"
         Write-Host "Assets endpoint (direct access):" -ForegroundColor Cyan
         $response = Invoke-WebRequest -Uri "https://backend.alpacanetwork.ai/assets" -UseBasicParsing -ErrorAction Stop
         Write-Host "Status: $($response.StatusCode)" -ForegroundColor Green
-    } catch {
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
     
@@ -819,7 +822,8 @@ echo "Completed at $(date)"
         $response = Invoke-WebRequest -Uri "https://backend.alpacanetwork.ai/health" -UseBasicParsing -ErrorAction Stop
         Write-Host "Status: $($response.StatusCode)" -ForegroundColor Green
         $response.Content
-    } catch {
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
 }
