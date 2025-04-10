@@ -84,7 +84,9 @@ class TokenService {
       const updatedTokens = await Promise.all(
         tokensToUpdate.map(async (token) => {
           try {
-            const updatedToken = await this.fetchTokenDetails(token.Token);
+            const updatedToken = await this.fetchTokenDetails(
+              token.contractAddress
+            );
             return updatedToken || token;
           } catch (error) {
             logger.error(`Error updating token ${token.Token}:`, error);
