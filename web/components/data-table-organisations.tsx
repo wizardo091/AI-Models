@@ -609,6 +609,7 @@ export function DataTableOrganisations({
             {paginatedTokens.length > 0 ? (
               paginatedTokens.map((token, index) => (
                 <div
+                  className="cursor-pointer"
                   onClick={() => {
                     const modelId = token.website.split("huggingface.co/")[1];
                     console.log(modelId);
