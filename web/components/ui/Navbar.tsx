@@ -122,8 +122,8 @@ export default function Navbar() {
                             <PrimaryButton
                               className="flex "
                               width="w-full"
-                              name="Organisation"
-                              onClick={() => navigate.push("/organisation")}
+                              name="Developers"
+                              onClick={() => navigate.push("/developers")}
                             />
                           </NavigationMenuLink>
                         </li>
