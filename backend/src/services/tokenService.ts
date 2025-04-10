@@ -84,7 +84,9 @@ class TokenService {
       const updatedTokens = await Promise.all(
         tokensToUpdate.map(async (token) => {
           try {
-            const updatedToken = await this.fetchTokenDetails(token.Token);
+            const updatedToken = await this.fetchTokenDetails(
+              token.contractAddress
+            );
             return updatedToken || token;
           } catch (error) {
             logger.error(`Error updating token ${token.Token}:`, error);
@@ -134,23 +136,27 @@ class TokenService {
     try {
       this.isFetchingTokens = true;
       logger.info("Starting token fetch process");
-      
+
       // Store a copy of the current cached tokens to preserve them during update
-      const previousCachedTokens = this.cachedTokens ? [...this.cachedTokens] : [];
-      
+      const previousCachedTokens = this.cachedTokens
+        ? [...this.cachedTokens]
+        : [];
+
       // Create a map to store tokens by their contract address
       // Make sure we only map tokens that have valid contract addresses (not names)
       const previousTokenMap = new Map<string, TokenInfo>();
-      previousCachedTokens.forEach(token => {
+      previousCachedTokens.forEach((token) => {
         // Only add tokens with valid contract addresses (starting with 0x)
-        if (token.contractAddress && token.contractAddress.startsWith('0x')) {
+        if (token.contractAddress && token.contractAddress.startsWith("0x")) {
           previousTokenMap.set(token.contractAddress.toLowerCase(), token);
           // Also add to known addresses to ensure we keep tracking this token
           this.knownTokenAddresses.add(token.contractAddress);
         }
       });
-      
-      logger.info(`Preserved ${previousTokenMap.size} tokens with valid contract addresses`);
+
+      logger.info(
+        `Preserved ${previousTokenMap.size} tokens with valid contract addresses`
+      );
 
       // Initialize provider and contract with retry logic
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -159,9 +165,14 @@ class TokenService {
           await this.initializeProvider();
           if (this.provider) break;
           // Wait before next attempt
-          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+          await new Promise((resolve) =>
+            setTimeout(resolve, 1000 * (attempt + 1))
+          );
         } catch (error) {
-          logger.error(`Provider initialization error (attempt ${attempt + 1}):`, error);
+          logger.error(
+            `Provider initialization error (attempt ${attempt + 1}):`,
+            error
+          );
           if (attempt === 2) {
             logger.error("All provider initialization attempts failed");
             throw new Error("Failed to connect to blockchain");
@@ -176,9 +187,14 @@ class TokenService {
           await this.initializeContract();
           if (this.contract) break;
           // Wait before next attempt
-          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+          await new Promise((resolve) =>
+            setTimeout(resolve, 1000 * (attempt + 1))
+          );
         } catch (error) {
-          logger.error(`Contract initialization error (attempt ${attempt + 1}):`, error);
+          logger.error(
+            `Contract initialization error (attempt ${attempt + 1}):`,
+            error
+          );
           if (attempt === 2) {
             logger.error("All contract initialization attempts failed");
             throw new Error("Failed to initialize smart contract");
@@ -189,13 +205,19 @@ class TokenService {
       // Get all token addresses with more detailed logging
       logger.info("Starting token discovery");
       const tokenAddresses = await this.discoverNewTokens();
-      logger.info(`Token discovery completed, found ${tokenAddresses.length} tokens`);
+      logger.info(
+        `Token discovery completed, found ${tokenAddresses.length} tokens`
+      );
 
       if (tokenAddresses.length === 0) {
-        logger.warn("No tokens discovered, checking if we have any known tokens");
-        
+        logger.warn(
+          "No tokens discovered, checking if we have any known tokens"
+        );
+
         if (this.knownTokenAddresses.size > 0) {
-          logger.info(`Using ${this.knownTokenAddresses.size} known token addresses`);
+          logger.info(
+            `Using ${this.knownTokenAddresses.size} known token addresses`
+          );
           tokenAddresses.push(...Array.from(this.knownTokenAddresses));
         } else {
           logger.error("No tokens discovered and no known tokens available");
@@ -206,50 +228,65 @@ class TokenService {
       const batchSize = 5; // Reduced from 10 for better reliability
       const tokens: TokenInfo[] = [];
 
-      logger.info(`Fetching details for ${tokenAddresses.length} tokens in batches of ${batchSize}`);
-      
+      logger.info(
+        `Fetching details for ${tokenAddresses.length} tokens in batches of ${batchSize}`
+      );
+
       for (let i = 0; i < tokenAddresses.length; i += batchSize) {
         const batch = tokenAddresses.slice(i, i + batchSize);
-        logger.info(`Processing batch ${i / batchSize + 1}, tokens ${i+1}-${Math.min(i+batchSize, tokenAddresses.length)}`);
-        
+        logger.info(
+          `Processing batch ${i / batchSize + 1}, tokens ${i + 1}-${Math.min(
+            i + batchSize,
+            tokenAddresses.length
+          )}`
+        );
+
         const batchTokens = await Promise.all(
           batch.map(async (addr) => {
             try {
               // Ensure address is lowercase for consistent mapping
               const normalizedAddr = addr.toLowerCase();
-              
+
               // Check if we already have data for this token with a valid contract address
               const existingToken = previousTokenMap.get(normalizedAddr);
-              
+
               // If token exists and is not a fallback, use it instead of fetching again
-              if (existingToken && !existingToken.isFallback && !existingToken.needsRealData) {
+              if (
+                existingToken &&
+                !existingToken.isFallback &&
+                !existingToken.needsRealData
+              ) {
                 logger.info(`Using cached data for token ${addr}`);
                 return existingToken;
               }
-              
+
               // Otherwise, fetch new data
               return await this.fetchTokenDetails(addr);
             } catch (error) {
               logger.error(`Error fetching details for token ${addr}:`, error);
-              
+
               // If there's an error but we have existing data, use that instead of null
               const existingToken = previousTokenMap.get(addr.toLowerCase());
               if (existingToken) {
-                logger.info(`Using cached data for token ${addr} after fetch error`);
+                logger.info(
+                  `Using cached data for token ${addr} after fetch error`
+                );
                 return existingToken;
               }
-              
+
               return null;
             }
           })
         );
-        
+
         tokens.push(...(batchTokens.filter(Boolean) as TokenInfo[]));
-        logger.info(`Batch completed, collected ${tokens.length} tokens so far`);
-        
+        logger.info(
+          `Batch completed, collected ${tokens.length} tokens so far`
+        );
+
         // Add a small delay between batches to prevent rate limiting
         if (i + batchSize < tokenAddresses.length) {
-          await new Promise(resolve => setTimeout(resolve, 500));
+          await new Promise((resolve) => setTimeout(resolve, 500));
         }
       }
 
@@ -266,7 +303,7 @@ class TokenService {
         logger.error("No tokens found and no valid cache available");
       }
 
-      return tokens.length > 0 ? tokens : (this.cachedTokens || []);
+      return tokens.length > 0 ? tokens : this.cachedTokens || [];
     } catch (error) {
       logger.error("Error in getAllTokens:", error);
       return this.cachedTokens || [];
@@ -725,36 +762,53 @@ class TokenService {
 
     try {
       // Start from the beginning if we haven't found any tokens
-      let currentIndex = this.knownTokenAddresses.size === 0 ? 0 : this.lastProcessedIndex;
+      let currentIndex =
+        this.knownTokenAddresses.size === 0 ? 0 : this.lastProcessedIndex;
       let consecutiveEmptyResponses = 0;
 
       logger.info(`Starting token discovery from index ${currentIndex}`);
 
-      while (consecutiveEmptyResponses < 3 && errorCount < MAX_ERRORS && currentIndex < MAX_INDEX) {
+      while (
+        consecutiveEmptyResponses < 3 &&
+        errorCount < MAX_ERRORS &&
+        currentIndex < MAX_INDEX
+      ) {
         try {
           // Process tokens one by one instead of in batches for better reliability
           for (let i = 0; i < BATCH_SIZE; i++) {
             const index = currentIndex + i;
             logger.info(`Attempting to fetch token at index ${index}`);
-            
+
             try {
               // Use a direct call with try/catch for each token
               const tokenAddress = await this.contract.tokenInfos(index);
-              
-              logger.info(`Got token address for index ${index}: ${tokenAddress}`);
-              
-              if (tokenAddress && !this.knownTokenAddresses.has(tokenAddress) && 
-                  tokenAddress !== '0x0000000000000000000000000000000000000000') {
+
+              logger.info(
+                `Got token address for index ${index}: ${tokenAddress}`
+              );
+
+              if (
+                tokenAddress &&
+                !this.knownTokenAddresses.has(tokenAddress) &&
+                tokenAddress !== "0x0000000000000000000000000000000000000000"
+              ) {
                 this.knownTokenAddresses.add(tokenAddress);
                 newTokenAddresses.push(tokenAddress);
-                logger.info(`Discovered new token at index ${index}: ${tokenAddress}`);
+                logger.info(
+                  `Discovered new token at index ${index}: ${tokenAddress}`
+                );
                 consecutiveEmptyResponses = 0;
               } else {
-                logger.info(`Invalid or already known token at index ${index}: ${tokenAddress}`);
+                logger.info(
+                  `Invalid or already known token at index ${index}: ${tokenAddress}`
+                );
                 consecutiveEmptyResponses++;
               }
             } catch (tokenError) {
-              logger.error(`Error fetching token at index ${index}:`, tokenError);
+              logger.error(
+                `Error fetching token at index ${index}:`,
+                tokenError
+              );
               consecutiveEmptyResponses++;
             }
           }
@@ -798,7 +852,7 @@ class TokenService {
       }
 
       // Ensure the token address is valid (starts with 0x)
-      if (!tokenAddress.startsWith('0x')) {
+      if (!tokenAddress.startsWith("0x")) {
         logger.error(`Invalid token address format: ${tokenAddress}`);
         throw new Error(`Invalid token address format: ${tokenAddress}`);
       }
@@ -906,16 +960,19 @@ class TokenService {
       if (this.cachedTokens && this.cachedTokens.length > 0) {
         // Normalize the address for consistent comparison
         const normalizedAddress = tokenAddress.toLowerCase();
-        
+
         const existingToken = this.cachedTokens.find(
-          t => t.contractAddress && 
-               t.contractAddress.toLowerCase() === normalizedAddress && 
-               !t.isFallback && 
-               !t.needsRealData
+          (t) =>
+            t.contractAddress &&
+            t.contractAddress.toLowerCase() === normalizedAddress &&
+            !t.isFallback &&
+            !t.needsRealData
         );
-        
+
         if (existingToken) {
-          logger.info(`Using existing verified token for ${tokenAddress} instead of creating fallback`);
+          logger.info(
+            `Using existing verified token for ${tokenAddress} instead of creating fallback`
+          );
           return existingToken;
         }
       }
@@ -929,12 +986,14 @@ class TokenService {
   private createFallbackToken(tokenAddress: string): TokenInfo {
     try {
       // Ensure we're working with a valid address
-      if (!tokenAddress.startsWith('0x')) {
-        logger.error(`Cannot create fallback token with invalid address: ${tokenAddress}`);
+      if (!tokenAddress.startsWith("0x")) {
+        logger.error(
+          `Cannot create fallback token with invalid address: ${tokenAddress}`
+        );
         // Try to use a valid fallback address for this token
-        tokenAddress = "0x" + Array(40).fill('0').join('');
+        tokenAddress = "0x" + Array(40).fill("0").join("");
       }
-      
+
       // Generate a fallback token with minimal information
       // Use a short address as the token name and clearly mark as PENDING
       const shortAddr =
