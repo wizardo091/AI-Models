@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import ClientLayout from "./client-layout";
-import BetaLabel from "@/components/beta-release";
+
 import Head from "next/head";
+import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 
 declare global {
@@ -56,7 +57,10 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-Ubuntu bg-black text-white`}
       >
-        <ClientLayout>{children}</ClientLayout>
+        <ClientLayout>
+          {children}
+          <Analytics />
+        </ClientLayout>
       </body>
     </html>
   );
