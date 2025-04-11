@@ -4,6 +4,13 @@ import "./globals.css";
 import ClientLayout from "./client-layout";
 import BetaLabel from "@/components/beta-release";
 import Head from "next/head";
+import Script from "next/script";
+
+declare global {
+  interface Window {
+    dataLayer: any[];
+  }
+}
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -34,6 +41,18 @@ export default function RootLayout({
           content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
         />
       </Head>
+      <Script
+        src="https://www.googletagmanager.com/gtag/js?id=G-MZM6XC3MQ5"
+        strategy="afterInteractive"
+      />
+      <Script id="google-analytics" strategy="afterInteractive">
+        {`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-MZM6XC3MQ5');
+        `}
+      </Script>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-Ubuntu bg-black text-white`}
       >
