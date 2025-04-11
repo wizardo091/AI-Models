@@ -149,68 +149,20 @@ if (process.env.NODE_ENV !== "test") {
 
   let server;
 
-  if (
-    process.env.USE_HTTPS === "true" &&
-    process.env.SSL_CERT_PATH &&
-    process.env.SSL_KEY_PATH
-  ) {
-    // HTTPS configuration
-    try {
-      const projectRoot = path.resolve(__dirname, "../");
-      const certPath = path.resolve(projectRoot, process.env.SSL_CERT_PATH);
-      const keyPath = path.resolve(projectRoot, process.env.SSL_KEY_PATH);
-
-      logger.info("HTTPS configuration:", {
-        projectRoot,
-        certPath,
-        keyPath,
-        certExists: fs.existsSync(certPath),
-        keyExists: fs.existsSync(keyPath),
-        certContent: fs.existsSync(certPath)
-          ? fs.readFileSync(certPath, "utf8").substring(0, 50) + "..."
-          : null,
-        keyContent: fs.existsSync(keyPath)
-          ? fs.readFileSync(keyPath, "utf8").substring(0, 50) + "..."
-          : null,
-      });
-
-      const httpsOptions = {
-        cert: fs.readFileSync(certPath),
-        key: fs.readFileSync(keyPath),
-      };
-
-      server = https.createServer(httpsOptions, app);
-      logger.info("Starting HTTPS server...");
-    } catch (error: any) {
-      logger.error("Failed to create HTTPS server:", {
-        error: {
-          message: error.message,
-          stack: error.stack,
-          code: error.code,
-          syscall: error.syscall,
-          path: error.path,
-        },
-      });
-      process.exit(1);
-    }
-  } else {
-    server = http.createServer(app);
-    logger.info("Starting HTTP server...");
-  }
+  // Always use HTTP server
+  server = http.createServer(app);
+  logger.info("Starting HTTP server...");
 
   server.listen(PORT, () => {
     const addr = server.address();
     logger.info(`Server started`, {
       port: PORT,
-      protocol: process.env.USE_HTTPS === "true" ? "HTTPS" : "HTTP",
+      protocol: "HTTP",
       environment: process.env.NODE_ENV,
       nodeVersion: process.version,
       address: typeof addr === "string" ? addr : addr?.address,
       family: typeof addr === "string" ? null : addr?.family,
-      url:
-        process.env.USE_HTTPS === "true"
-          ? `https://localhost:${PORT}`
-          : `http://localhost:${PORT}`,
+      url: `http://localhost:${PORT}`,
     });
 
     // Start virtual token price tracking job
