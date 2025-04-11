@@ -1342,19 +1342,19 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => (
         >
           BaseScan
         </a>
-        <a
+        {/* <a
           href={`/user/${modelData.id}`}
           rel="noopener noreferrer"
           className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
         >
           View Profile
-        </a>
+        </a> */}
         <a
-          href={`/organisation/${modelData.author}`}
+          href={`/developers/${modelData.id}`}
           rel="noopener noreferrer"
           className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
         >
-          Organisation
+          Company
         </a>
       </div>
     </div>

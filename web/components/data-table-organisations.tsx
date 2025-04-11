@@ -17,19 +17,15 @@ import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 import { ENVS } from "@/configuration";
 
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import Link from "next/link";
 import SecondaryButton from "./SecondaryButton";
 import PrimaryButton from "./PrimaryButton";
 import { HowWorksPopup } from "./Popup/HowWorksPopup";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
+import Card from "./ui/card";
+import ProjectCard from "./project-card";
+import { useRouter } from "next/navigation";
+
 type Item = {
   Token: string;
   MarketCap: string;
@@ -41,6 +37,7 @@ type Item = {
   website: string;
   Singularity?: string;
   isGraduated?: boolean;
+  creator?: string;
 };
 
 const websiteColumn: ColumnDef<Item> = {
@@ -279,9 +276,14 @@ export function DataTableOrganisations({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
-  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>(
+    {}
+  );
+  const navigate = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(0);
+  const itemsPerPage = 20;
 
   const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
   const [isPopupOpen, setIsPopupOpen] = useState<boolean>(false);
@@ -339,7 +341,7 @@ export function DataTableOrganisations({
           setError("Tokens data is not in expected format");
           return;
         }
-        console.log("Tokens processed:", tokens.length);
+        console.log("Tokens processed:", tokens);
 
         // Process tokens to extract creators from website URLs
         // First extract creators from all tokens
@@ -529,11 +531,11 @@ export function DataTableOrganisations({
     // Set flag in localStorage to remember that it's been shown
     localStorage.setItem("howWorksPopupShown", "true");
   };
-  // Toggle row expansion
-  const toggleRowExpansion = (rowId: string) => {
-    setExpandedRows((prev) => ({
+  // Toggle card expansion
+  const toggleCardExpansion = (cardId: string) => {
+    setExpandedCards((prev) => ({
       ...prev,
-      [rowId]: !prev[rowId],
+      [cardId]: !prev[cardId],
     }));
   };
 
@@ -549,31 +551,31 @@ export function DataTableOrganisations({
     Holders: false,
   });
 
-  // Create table with explicit column definitions
-  const table = useReactTable({
-    data: filteredTokens,
-    columns,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
-    state: {
-      sorting,
-      columnFilters,
-      columnVisibility,
-      rowSelection,
-    },
-  });
+  // Pagination logic
+  const paginatedTokens = useMemo(() => {
+    const startIndex = currentPage * itemsPerPage;
+    return filteredTokens.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredTokens, currentPage, itemsPerPage]);
+
+  const totalPages = Math.ceil(filteredTokens.length / itemsPerPage);
+
+  const nextPage = () => {
+    if (currentPage < totalPages - 1) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const previousPage = () => {
+    if (currentPage > 0) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
 
   if (loading) {
     return (
       <div className="w-full h-64 flex items-center justify-center">
         <div className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF50]">
-          Loading organisations...
+          Loading developers...
         </div>
       </div>
     );
@@ -583,7 +585,7 @@ export function DataTableOrganisations({
     return (
       <div className="w-full h-64 flex flex-col items-center justify-center">
         <div className="text-[21px] font-bold font-Ubuntu text-[#FF5252]">
-          Error loading tokens
+          Error loading developers
         </div>
         <div className="text-[16px] font-Ubuntu text-[#FFFFFF80] mt-2 max-w-md text-center">
           {error}
@@ -601,274 +603,70 @@ export function DataTableOrganisations({
   return (
     <div className="w-full">
       <div className="rounded-md">
-        {/* <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
-
-          <div className="flex flex-row flex-wrap gap-2">
-            {marketCapFilter ? (
-              <PrimaryButton
-                name="Market Cap"
-                onClick={() => setShowMarketCapFilter(true)}
-              />
-            ) : (
-              <SecondaryButton
-                name="Market Cap"
-                onClick={() => setShowMarketCapFilter(true)}
-              />
-            )}
-            {singularityFilter ? (
-              <PrimaryButton
-                name="Singularity"
-                onClick={() => setSingularityFilter(false)}
-              />
-            ) : (
-              <SecondaryButton
-                name="Singularity"
-                onClick={() => setSingularityFilter(true)}
-              />
-            )}
-          </div>
-
-          <HowWorksPopup isOpen={isPopupOpen} onClose={handleClosePopup} />
-
-          <div className="flex flex-row gap-2">
-            <SecondaryButton
-              name="Learn How It Works"
-              onClick={() => setIsPopupOpen(true)}
-            />
-          </div>
-        </div> */}
         {/* Desktop View */}
-        <div className="hidden md:block h-[100vh] overflow-y-auto">
-          <Table>
-            <TableHeader
-              style={{
-                borderLeft: "1px !important",
-              }}
-            >
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow
-                  key={headerGroup.id}
-                  style={{
-                    borderColor: "rgba(255, 255, 255, 0.40)",
+        <div className="h-[100vh] overflow-y-auto px-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+            {paginatedTokens.length > 0 ? (
+              paginatedTokens.map((token, index) => (
+                <div
+                  className="cursor-pointer"
+                  onClick={() => {
+                    const modelId = token.website.split("huggingface.co/")[1];
+                    console.log(modelId);
+                    if (modelId) {
+                      navigate.push(`/developers/${modelId}`);
+                    }
                   }}
-                  className="border-b border-[#FFFFFF20] bg-[#151515]"
                 >
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead
-                        style={{ borderLeft: "3px solid #484848" }}
-                        key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu !border-l-[3px] text-[#FFFFFF50] !bg-[#151515]"
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody className="!bg-transparent">
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                    style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.04)",
-                      borderWidth: "0px",
-                    }}
-                    className="backdrop-blur-[12%]  border border-[#FFFFFF20]"
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        style={{
-                          backgroundColor: "rgba(255, 255, 255, 0.04)",
-                          borderLeft: "3px solid #484848",
-                        }}
-                        key={cell.id}
-                        className="py-4  backdrop-blur-[12%]"
-                      >
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length}
-                    className="h-24 text-center text-[#FFFFFF50]"
-                  >
-                    No results.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+                  <ProjectCard
+                    key={index}
+                    img={token.imgurl}
+                    title={token.Token}
+                    type={token?.creator || ""}
+                    TVL={token.TVL}
+                  />
+                </div>
+              ))
+            ) : (
+              <div className="col-span-3 text-center py-8 text-[#FFFFFF50]">
+                No organizations found
+              </div>
+            )}
+          </div>
 
-        {/* Mobile View */}
-        <div className="md:hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-b border-[#FFFFFF20] bg-[#000000]">
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                  Token
-                </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                  Market Cap
-                </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                  Singularity
-                </TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <>
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() && "selected"}
-                      className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
-                    >
-                      <TableCell className="py-4">
-                        {flexRender(
-                          row.getVisibleCells()[0].column.columnDef.cell,
-                          row.getVisibleCells()[0].getContext()
-                        )}
-                      </TableCell>
-                      {/* <TableCell className="py-4">
-                        {flexRender(
-                          row.getVisibleCells()[1].column.columnDef.cell,
-                          row.getVisibleCells()[1].getContext()
-                        )}
-                      </TableCell> */}
-                      {/* <TableCell className="py-4">
-                        {flexRender(
-                          row.getVisibleCells()[2].column.columnDef.cell,
-                          row.getVisibleCells()[2].getContext()
-                        )}
-                      </TableCell> */}
-                      <TableCell className="py-4">
-                        <Button
-                          variant="ghost"
-                          onClick={() => toggleRowExpansion(row.id)}
-                          className="p-0 h-auto"
-                        >
-                          {expandedRows[row.id] ? (
-                            <ChevronUp className="h-5 w-5" />
-                          ) : (
-                            <ChevronDown className="h-5 w-5" />
-                          )}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                    {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
-                        <TableCell
-                          colSpan={4}
-                          className="p-4 border border-[#FFFFFF20]"
-                        >
-                          <div className="grid grid-cols-1 gap-4">
-                            {row
-                              .getVisibleCells()
-                              .slice(3)
-                              .map((cell, index) => {
-                                // Skip hidden columns
-                                if (
-                                  cell.column.id === "imgurl" ||
-                                  cell.column.id === "contractAddress" ||
-                                  cell.column.id === "MarketCap" ||
-                                  cell.column.id === "isGraduated" ||
-                                  cell.column.id === "hrChg24" ||
-                                  cell.column.id === "TVL" ||
-                                  cell.column.id === "website"
-                                ) {
-                                  return null;
-                                }
-
-                                return (
-                                  <div
-                                    key={cell.id}
-                                    className="flex justify-between items-center"
-                                  >
-                                    <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                      {/* {cell.column.columnDef.header as string} */}
-                                      {typeof cell.column?.columnDef.header ===
-                                      "function"
-                                        ? (cell.column.columnDef.header(
-                                            cell.column.id as any
-                                          )?.props?.children?.[0] as string)
-                                        : (cell.column?.columnDef
-                                            .header as string)}
-                                    </span>
-                                    <div>
-                                      {flexRender(
-                                        cell.column.columnDef.cell,
-                                        cell.getContext()
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={4}
-                    className="h-24 text-center text-[#FFFFFF50]"
-                  >
-                    No results.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <div className="flex items-center justify-end space-x-2 py-4">
+            <div className="space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
+                onClick={previousPage}
+                disabled={currentPage === 0}
+              >
+                Previous
+              </Button>
+              <span className="text-[#FFFFFF80] mx-2">
+                Page {currentPage + 1} of {Math.max(1, totalPages)}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
+                onClick={nextPage}
+                disabled={currentPage >= totalPages - 1}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+          <MarketCapFilterPopup
+            isOpen={showMarketCapFilter}
+            onClose={() => setShowMarketCapFilter(false)}
+            onApply={(filter) => setMarketCapFilter(filter)}
+            currentFilter={marketCapFilter}
+          />
         </div>
       </div>
-      <div className="flex items-center justify-end space-x-2 py-4">
-        <div className="space-x-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-          >
-            Previous
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
-      <MarketCapFilterPopup
-        isOpen={showMarketCapFilter}
-        onClose={() => setShowMarketCapFilter(false)}
-        onApply={(filter) => setMarketCapFilter(filter)}
-        currentFilter={marketCapFilter}
-      />
     </div>
   );
 }

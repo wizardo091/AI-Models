@@ -49,20 +49,20 @@ export default function Navbar() {
           className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[10px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-t-[3px] border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
-          <div className="flex items-center w-1/4">
+          <div className="flex items-center  ">
             <div
               onClick={() => {
                 navigate.push("/");
               }}
-              className={`flex h-[35px] cursor-pointer flex-row items-center gap-3 md:h-[46px] lg:h-[46px] text-[14px] md:text-[18px] font-bold justify-start rounded-[8px]`}
+              className={`flex h-[35px]   cursor-pointer flex-row items-center gap-3 md:h-[46px] lg:h-[46px] text-[14px] md:text-[18px] font-bold justify-start rounded-[8px]`}
             >
               <img src="/alpaca-icon.svg" className="w-auto h-[50px]" />
               ALPACA NETWORK
             </div>
           </div>
-          <div className="flex-1 flex justify-center">
+          <div className=" flex justify-center">
             <div
-              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-full max-w-[500px]"
+              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-[90px] lg:w-full md:w-full max-w-[500px]"
               onClick={() => {
                 setIsOpen(true);
               }}
@@ -122,8 +122,8 @@ export default function Navbar() {
                             <PrimaryButton
                               className="flex "
                               width="w-full"
-                              name="Organisation"
-                              onClick={() => navigate.push("/organisation")}
+                              name="Developers"
+                              onClick={() => navigate.push("/developers")}
                             />
                           </NavigationMenuLink>
                         </li>
