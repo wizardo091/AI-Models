@@ -749,10 +749,11 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
+                      <TableRow className="border border-[#FFFFFF20]  backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
                         <TableCell
                           colSpan={4}
-                          className="p-4 border border-[#FFFFFF20]"
+                          className="p-4 pl-[20px] border border-[#FFFFFF20]"
+                          style={{ borderLeft: "3px solid #484848" }}
                         >
                           <div className="grid grid-cols-1 gap-4">
                             {row
