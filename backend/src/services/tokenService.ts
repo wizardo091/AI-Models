@@ -21,6 +21,7 @@ class TokenService {
   private cachedTokens: TokenInfo[] | null = null;
   private lastFetchTime: number = 0;
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+  private readonly FALLBACK_MAX_AGE = 30 * 60 * 1000; // 30 minutes
   private useMockData: boolean = false;
   private isFetchingTokens: boolean = false;
   private knownTokenAddresses: Set<string> = new Set();
@@ -69,16 +70,28 @@ class TokenService {
       this.isFetchingTokens = true;
       this.lastUpdateTime = Date.now();
 
-      // Get current tokens
+      // Get current tokens and clean up old fallback tokens
       const currentTokens = this.cachedTokens || [];
       if (currentTokens.length === 0) return;
+
+      // Remove tokens that have been in fallback state for too long
+      const now = Date.now();
+      const cleanedTokens = currentTokens.filter(token => {
+        if (!token.isFallback) return true;
+        return now - token.fallbackCreatedAt < this.FALLBACK_MAX_AGE;
+      });
+
+      if (cleanedTokens.length !== currentTokens.length) {
+        logger.info(`Removed ${currentTokens.length - cleanedTokens.length} expired fallback tokens`);
+        this.cachedTokens = cleanedTokens;
+      }
 
       // Update a subset of tokens each time
       const batchSize = 5;
       const startIndex = this.lastProcessedIndex;
-      const endIndex = Math.min(startIndex + batchSize, currentTokens.length);
+      const endIndex = Math.min(startIndex + batchSize, cleanedTokens.length);
 
-      const tokensToUpdate = currentTokens.slice(startIndex, endIndex);
+      const tokensToUpdate = cleanedTokens.slice(startIndex, endIndex);
 
       // Update tokens in parallel
       const updatedTokens = await Promise.all(
@@ -108,7 +121,7 @@ class TokenService {
       }
 
       // Update the last processed index
-      this.lastProcessedIndex = endIndex >= currentTokens.length ? 0 : endIndex;
+      this.lastProcessedIndex = endIndex >= cleanedTokens.length ? 0 : endIndex;
     } catch (error) {
       logger.error("Error in background token update:", error);
     } finally {
@@ -143,13 +156,10 @@ class TokenService {
         : [];
 
       // Create a map to store tokens by their contract address
-      // Make sure we only map tokens that have valid contract addresses (not names)
       const previousTokenMap = new Map<string, TokenInfo>();
       previousCachedTokens.forEach((token) => {
-        // Only add tokens with valid contract addresses (starting with 0x)
         if (token.contractAddress && token.contractAddress.startsWith("0x")) {
           previousTokenMap.set(token.contractAddress.toLowerCase(), token);
-          // Also add to known addresses to ensure we keep tracking this token
           this.knownTokenAddresses.add(token.contractAddress);
         }
       });
@@ -164,7 +174,6 @@ class TokenService {
           logger.info(`Provider initialization attempt ${attempt + 1}`);
           await this.initializeProvider();
           if (this.provider) break;
-          // Wait before next attempt
           await new Promise((resolve) =>
             setTimeout(resolve, 1000 * (attempt + 1))
           );
@@ -175,6 +184,11 @@ class TokenService {
           );
           if (attempt === 2) {
             logger.error("All provider initialization attempts failed");
+            // Instead of throwing, return the previous cache
+            if (previousCachedTokens.length > 0) {
+              logger.info("Returning previous cache after provider initialization failure");
+              return previousCachedTokens;
+            }
             throw new Error("Failed to connect to blockchain");
           }
         }
@@ -186,7 +200,6 @@ class TokenService {
           logger.info(`Contract initialization attempt ${attempt + 1}`);
           await this.initializeContract();
           if (this.contract) break;
-          // Wait before next attempt
           await new Promise((resolve) =>
             setTimeout(resolve, 1000 * (attempt + 1))
           );
@@ -197,95 +210,66 @@ class TokenService {
           );
           if (attempt === 2) {
             logger.error("All contract initialization attempts failed");
+            // Instead of throwing, return the previous cache
+            if (previousCachedTokens.length > 0) {
+              logger.info("Returning previous cache after contract initialization failure");
+              return previousCachedTokens;
+            }
             throw new Error("Failed to initialize smart contract");
           }
         }
       }
 
-      // Get all token addresses with more detailed logging
-      logger.info("Starting token discovery");
+      // Get all token addresses
       const tokenAddresses = await this.discoverNewTokens();
-      logger.info(
-        `Token discovery completed, found ${tokenAddresses.length} tokens`
-      );
-
+      
       if (tokenAddresses.length === 0) {
-        logger.warn(
-          "No tokens discovered, checking if we have any known tokens"
-        );
-
+        logger.warn("No tokens discovered, checking if we have any known tokens");
         if (this.knownTokenAddresses.size > 0) {
-          logger.info(
-            `Using ${this.knownTokenAddresses.size} known token addresses`
-          );
+          logger.info(`Using ${this.knownTokenAddresses.size} known token addresses`);
           tokenAddresses.push(...Array.from(this.knownTokenAddresses));
         } else {
           logger.error("No tokens discovered and no known tokens available");
+          // Return previous cache if available
+          if (previousCachedTokens.length > 0) {
+            logger.info("Returning previous cache after no tokens discovered");
+            return previousCachedTokens;
+          }
         }
       }
 
       // Fetch token details in parallel with a concurrency limit
-      const batchSize = 5; // Reduced from 10 for better reliability
+      const batchSize = 5;
       const tokens: TokenInfo[] = [];
-
-      logger.info(
-        `Fetching details for ${tokenAddresses.length} tokens in batches of ${batchSize}`
-      );
 
       for (let i = 0; i < tokenAddresses.length; i += batchSize) {
         const batch = tokenAddresses.slice(i, i + batchSize);
-        logger.info(
-          `Processing batch ${i / batchSize + 1}, tokens ${i + 1}-${Math.min(
-            i + batchSize,
-            tokenAddresses.length
-          )}`
-        );
-
         const batchTokens = await Promise.all(
           batch.map(async (addr) => {
             try {
-              // Ensure address is lowercase for consistent mapping
               const normalizedAddr = addr.toLowerCase();
-
-              // Check if we already have data for this token with a valid contract address
               const existingToken = previousTokenMap.get(normalizedAddr);
-
-              // If token exists and is not a fallback, use it instead of fetching again
-              if (
-                existingToken &&
-                !existingToken.isFallback &&
-                !existingToken.needsRealData
-              ) {
+              if (existingToken && !existingToken.isFallback && !existingToken.needsRealData) {
                 logger.info(`Using cached data for token ${addr}`);
                 return existingToken;
               }
-
-              // Otherwise, fetch new data
               return await this.fetchTokenDetails(addr);
             } catch (error) {
               logger.error(`Error fetching details for token ${addr}:`, error);
-
-              // If there's an error but we have existing data, use that instead of null
               const existingToken = previousTokenMap.get(addr.toLowerCase());
               if (existingToken) {
-                logger.info(
-                  `Using cached data for token ${addr} after fetch error`
-                );
+                logger.info(`Using cached data for token ${addr} after fetch error`);
                 return existingToken;
               }
-
               return null;
             }
           })
         );
 
         tokens.push(...(batchTokens.filter(Boolean) as TokenInfo[]));
-        logger.info(
-          `Batch completed, collected ${tokens.length} tokens so far`
-        );
-
-        // Add a small delay between batches to prevent rate limiting
-        if (i + batchSize < tokenAddresses.length) {
+        
+        // If we have some tokens but encounter an error, don't throw away what we have
+        if (tokens.length > 0 && i + batchSize < tokenAddresses.length) {
           await new Promise((resolve) => setTimeout(resolve, 500));
         }
       }
@@ -295,18 +279,25 @@ class TokenService {
         logger.info(`Updating cache with ${tokens.length} tokens`);
         this.cachedTokens = tokens;
         this.lastFetchTime = Date.now();
-      } else if (this.cachedTokens && this.cachedTokens.length > 0) {
-        // If no tokens were found but we have cached tokens, extend the cache lifetime
-        logger.warn("No tokens found, extending cache validity");
+        return tokens;
+      } else if (previousCachedTokens.length > 0) {
+        // If no tokens were found but we have previous cache, extend its lifetime
+        logger.warn("No tokens found, extending previous cache validity");
+        this.cachedTokens = previousCachedTokens;
         this.lastFetchTime = Date.now();
+        return previousCachedTokens;
       } else {
         logger.error("No tokens found and no valid cache available");
+        return [];
       }
-
-      return tokens.length > 0 ? tokens : this.cachedTokens || [];
     } catch (error) {
       logger.error("Error in getAllTokens:", error);
-      return this.cachedTokens || [];
+      // Return previous cache if available
+      if (this.cachedTokens && this.cachedTokens.length > 0) {
+        logger.info("Returning previous cache after error");
+        return this.cachedTokens;
+      }
+      return [];
     } finally {
       this.isFetchingTokens = false;
     }
@@ -578,147 +569,24 @@ class TokenService {
     holderCount: string
   ): Promise<TokenInfo> {
     try {
-      const tokenAddress = contractTokenInfo.token;
-      const tokenName = contractTokenInfo.name;
-      const website = contractTokenInfo.website || "";
-
-      // Get image URL from model data
-      let imageUrl = "";
-
-      // Log the model data for debugging
-      logger.info(`Model data for ${tokenName}: ${JSON.stringify(modelData)}`);
-
-      if (modelData) {
-        imageUrl = modelData.avatarUrl;
-      }
-
-      // Generate market data
-      let marketCap = "$0";
-      let tvl = "$0";
-      let priceChangePercent = "+0.00%";
-      let isGraduated = false;
-      let graduationTime = 0;
-
-      try {
-        if (this.contract && tokenAddress) {
-          // Get token info from the contract
-          const tokenInfo = await this.contract.tokenInfo(tokenAddress);
-
-          if (tokenInfo && tokenInfo.data) {
-            // Format market cap
-            const marketCapValue = tokenInfo.data.marketCap
-              ? ethers.utils.formatEther(tokenInfo.data.marketCap)
-              : "0";
-            marketCap = this.formatCurrencyValue(marketCapValue);
-
-            // Format TVL (liquidity)
-            const tvlValue = tokenInfo.data.liquidity
-              ? ethers.utils.formatEther(tokenInfo.data.liquidity)
-              : "0";
-            tvl = this.formatCurrencyValue(tvlValue);
-
-            // Calculate price change percentage
-            if (tokenInfo.data.price && tokenInfo.data.prevPrice) {
-              const currentPrice = parseFloat(
-                ethers.utils.formatEther(tokenInfo.data.price)
-              );
-              const previousPrice = parseFloat(
-                ethers.utils.formatEther(tokenInfo.data.prevPrice)
-              );
-
-              if (previousPrice > 0) {
-                const changePercent =
-                  ((currentPrice - previousPrice) / previousPrice) * 100;
-                const isPositive = changePercent >= 0;
-                priceChangePercent = `${
-                  isPositive ? "+" : ""
-                }${changePercent.toFixed(2)}%`;
-              }
-            }
-
-            logger.info(
-              `Using real price data for ${tokenName}: Market Cap: ${marketCap}, TVL: ${tvl}, Change: ${priceChangePercent}`
-            );
-          }
-
-          if (tokenInfo) {
-            isGraduated = tokenInfo.tradingOnUniswap;
-            if (isGraduated) {
-              const event = await this.getGraduatedEventForToken(tokenAddress);
-              graduationTime = event?.blockNumber ?? 0;
-            }
-          }
-        }
-      } catch (error) {
-        logger.error(
-          `Error getting real price data for ${tokenAddress}:`,
-          error
-        );
-
-        // Fall back to generated data if real data retrieval fails
-        // Generate market data based on token address
-        const seed = parseInt(tokenAddress.slice(-8), 16) || 0;
-
-        // Generate a base price between $0.1 and $10
-        const basePrice = (seed % 100) / 10 + 0.1;
-
-        // Calculate market cap (price * supply)
-        // Assume a supply between 1M and 10M tokens
-        const supply = 1000000 + (seed % 9000000);
-        const marketCapValue = basePrice * supply;
-
-        // Calculate TVL (Total Value Locked) - usually 80-120% of market cap
-        const tvlFactor = 0.8 + (seed % 40) / 100;
-        const tvlValue = marketCapValue * tvlFactor;
-
-        // Some tokens have negative price change
-        const isNegative = seed % 3 === 0;
-        const priceChange = isNegative
-          ? -((seed % 28) + 1)
-          : (seed % 100) / 100 + 0.1;
-
-        // Format values
-        marketCap = this.formatCurrencyValue(marketCapValue.toString());
-        tvl = this.formatCurrencyValue(tvlValue.toString());
-        priceChangePercent = `${
-          priceChange > 0 ? "+" : ""
-        }${priceChange.toFixed(2)}%`;
-
-        logger.info(
-          `Using generated price data for ${tokenName}: Market Cap: ${marketCap}, TVL: ${tvl}, Change: ${priceChangePercent}`
-        );
-      }
-
-      // Format token info
-      return {
-        Token: tokenName,
-        MarketCap: marketCap,
-        hrChg24: priceChangePercent,
-        imgurl: imageUrl,
-        TVL: tvl,
+      const tokenInfo: TokenInfo = {
+        Token: contractTokenInfo.data.name || "Unknown Token",
+        MarketCap: this.formatCurrencyValue(contractTokenInfo.data.marketCap.toString()),
+        hrChg24: "0.00%",
+        imgurl: contractTokenInfo.image || "",
+        TVL: this.formatCurrencyValue(contractTokenInfo.data.liquidity.toString()),
         Holders: holderCount,
-        contractAddress: tokenAddress,
-        website: website,
-        isGraduated: isGraduated,
-        graduationTime: graduationTime,
+        contractAddress: contractTokenInfo.token,
+        website: contractTokenInfo.website || "",
+        isGraduated: contractTokenInfo.trading,
+        graduationTime: contractTokenInfo.launchTimestamp.toNumber(),
+        fallbackCreatedAt: Date.now(),
       };
-    } catch (error: any) {
-      logger.error("Error formatting token info:", error);
 
-      // Return a default token with the contract address
-      return {
-        Token: contractTokenInfo?.name || "Unknown Token",
-        MarketCap: "$24.8K",
-        hrChg24: "-0.86%",
-        imgurl:
-          "https://huggingface.co/datasets/huggingface/brand-assets/resolve/main/hf-logo.png",
-        TVL: "$24.4K",
-        Holders: holderCount || "0",
-        contractAddress: contractTokenInfo?.token || "",
-        website: contractTokenInfo?.website || "",
-        isGraduated: false,
-        graduationTime: 0,
-      };
+      return tokenInfo;
+    } catch (error) {
+      logger.error("Error formatting token info:", error);
+      throw error;
     }
   }
 
@@ -985,60 +853,29 @@ class TokenService {
   // Helper method to create a fallback token
   private createFallbackToken(tokenAddress: string): TokenInfo {
     try {
-      // Ensure we're working with a valid address
-      if (!tokenAddress.startsWith("0x")) {
-        logger.error(
-          `Cannot create fallback token with invalid address: ${tokenAddress}`
-        );
-        // Try to use a valid fallback address for this token
-        tokenAddress = "0x" + Array(40).fill("0").join("");
-      }
-
-      // Generate a fallback token with minimal information
-      // Use a short address as the token name and clearly mark as PENDING
-      const shortAddr =
-        tokenAddress.substring(0, 6) +
-        "..." +
-        tokenAddress.substring(tokenAddress.length - 4);
-
-      // Generate some random but consistent data based on the address
-      const seed = parseInt(tokenAddress.slice(-8), 16) || 0;
-      const marketCap = this.formatCurrencyValue(
-        ((seed % 100) * 1000 + 5000).toString()
-      );
-      const tvl = this.formatCurrencyValue(
-        ((seed % 80) * 1000 + 10000).toString()
-      );
-      const change = ((seed % 20) - 10) / 10;
-      const changeStr = `${change >= 0 ? "+" : ""}${change.toFixed(2)}%`;
+      const shortAddr = tokenAddress.substring(0, 8);
 
       const fallbackToken: TokenInfo = {
-        Token: `PENDING: ${shortAddr}`, // Clearly mark as pending real data
-        MarketCap: "PENDING", // Clear indication this is not real financial data
-        hrChg24: "PENDING", // Clear indication this is not real financial data
+        Token: `PENDING: ${shortAddr}`,
+        MarketCap: "PENDING",
+        hrChg24: "PENDING",
         imgurl: "",
-        TVL: "PENDING", // Clear indication this is not real financial data
-        Holders: "PENDING", // Clear indication this is not real financial data
-        contractAddress: tokenAddress, // Store the actual contract address
+        TVL: "PENDING",
+        Holders: "PENDING",
+        contractAddress: tokenAddress,
         website: "",
         isGraduated: false,
         graduationTime: 0,
-        isFallback: true, // Mark as fallback token for future refresh attempts
-        fallbackCreatedAt: Date.now(), // Track when the fallback was created
-        needsRealData: true, // Flag to indicate this token needs real data urgently
-        warningMessage:
-          "Financial data pending verification. Do not make investment decisions based on this information.",
+        isFallback: true,
+        fallbackCreatedAt: Date.now(),
+        needsRealData: true,
+        warningMessage: "Financial data pending verification. Do not make investment decisions based on this information.",
       };
 
-      logger.warn(
-        `Created PENDING token for ${tokenAddress} - REAL DATA REQUIRED`
-      );
+      logger.warn(`Created PENDING token for ${tokenAddress} - REAL DATA REQUIRED`);
       return fallbackToken;
     } catch (fallbackError: any) {
-      logger.error(
-        `Failed to create fallback token for ${tokenAddress}:`,
-        fallbackError
-      );
+      logger.error(`Failed to create fallback token for ${tokenAddress}:`, fallbackError);
       // Return a minimal fallback token as a last resort
       return {
         Token: `PENDING: ${tokenAddress.substring(0, 8)}`,
@@ -1047,15 +884,14 @@ class TokenService {
         imgurl: "",
         TVL: "PENDING",
         Holders: "PENDING",
-        contractAddress: tokenAddress, // Ensure we store the real address
+        contractAddress: tokenAddress,
         website: "",
         isGraduated: false,
         graduationTime: 0,
         isFallback: true,
         fallbackCreatedAt: Date.now(),
         needsRealData: true,
-        warningMessage:
-          "Financial data pending verification. Do not make investment decisions based on this information.",
+        warningMessage: "Financial data pending verification. Do not make investment decisions based on this information.",
       };
     }
   }

@@ -10,7 +10,7 @@ export interface TokenInfo {
   isGraduated: boolean;
   graduationTime: number;
   isFallback?: boolean;
-  fallbackCreatedAt?: number;
+  fallbackCreatedAt: number;
   needsRealData?: boolean;
   warningMessage?: string;
   verifiedAt?: number;
