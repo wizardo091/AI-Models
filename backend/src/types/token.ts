@@ -9,11 +9,8 @@ export interface TokenInfo {
   website: string;
   isGraduated: boolean;
   graduationTime: number;
-  isFallback?: boolean;
-  fallbackCreatedAt: number;
-  needsRealData?: boolean;
-  warningMessage?: string;
   verifiedAt?: number;
+  warningMessage?: string;
 }
 
 export interface ITokenContractInfo {

@@ -21,7 +21,6 @@ class TokenService {
   private cachedTokens: TokenInfo[] | null = null;
   private lastFetchTime: number = 0;
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
-  private readonly FALLBACK_MAX_AGE = 30 * 60 * 1000; // 30 minutes
   private useMockData: boolean = false;
   private isFetchingTokens: boolean = false;
   private knownTokenAddresses: Set<string> = new Set();
@@ -70,36 +69,22 @@ class TokenService {
       this.isFetchingTokens = true;
       this.lastUpdateTime = Date.now();
 
-      // Get current tokens and clean up old fallback tokens
+      // Get current tokens
       const currentTokens = this.cachedTokens || [];
       if (currentTokens.length === 0) return;
-
-      // Remove tokens that have been in fallback state for too long
-      const now = Date.now();
-      const cleanedTokens = currentTokens.filter(token => {
-        if (!token.isFallback) return true;
-        return now - token.fallbackCreatedAt < this.FALLBACK_MAX_AGE;
-      });
-
-      if (cleanedTokens.length !== currentTokens.length) {
-        logger.info(`Removed ${currentTokens.length - cleanedTokens.length} expired fallback tokens`);
-        this.cachedTokens = cleanedTokens;
-      }
 
       // Update a subset of tokens each time
       const batchSize = 5;
       const startIndex = this.lastProcessedIndex;
-      const endIndex = Math.min(startIndex + batchSize, cleanedTokens.length);
+      const endIndex = Math.min(startIndex + batchSize, currentTokens.length);
 
-      const tokensToUpdate = cleanedTokens.slice(startIndex, endIndex);
+      const tokensToUpdate = currentTokens.slice(startIndex, endIndex);
 
       // Update tokens in parallel
       const updatedTokens = await Promise.all(
         tokensToUpdate.map(async (token) => {
           try {
-            const updatedToken = await this.fetchTokenDetails(
-              token.contractAddress
-            );
+            const updatedToken = await this.fetchTokenDetails(token.contractAddress);
             return updatedToken || token;
           } catch (error) {
             logger.error(`Error updating token ${token.Token}:`, error);
@@ -121,7 +106,7 @@ class TokenService {
       }
 
       // Update the last processed index
-      this.lastProcessedIndex = endIndex >= cleanedTokens.length ? 0 : endIndex;
+      this.lastProcessedIndex = endIndex >= currentTokens.length ? 0 : endIndex;
     } catch (error) {
       logger.error("Error in background token update:", error);
     } finally {
@@ -146,14 +131,14 @@ class TokenService {
       return this.cachedTokens || [];
     }
 
+    // Store a copy of the current cached tokens at the start
+    const previousCachedTokens = this.cachedTokens
+      ? [...this.cachedTokens]
+      : [];
+
     try {
       this.isFetchingTokens = true;
       logger.info("Starting token fetch process");
-
-      // Store a copy of the current cached tokens to preserve them during update
-      const previousCachedTokens = this.cachedTokens
-        ? [...this.cachedTokens]
-        : [];
 
       // Create a map to store tokens by their contract address
       const previousTokenMap = new Map<string, TokenInfo>();
@@ -184,7 +169,6 @@ class TokenService {
           );
           if (attempt === 2) {
             logger.error("All provider initialization attempts failed");
-            // Instead of throwing, return the previous cache
             if (previousCachedTokens.length > 0) {
               logger.info("Returning previous cache after provider initialization failure");
               return previousCachedTokens;
@@ -210,7 +194,6 @@ class TokenService {
           );
           if (attempt === 2) {
             logger.error("All contract initialization attempts failed");
-            // Instead of throwing, return the previous cache
             if (previousCachedTokens.length > 0) {
               logger.info("Returning previous cache after contract initialization failure");
               return previousCachedTokens;
@@ -228,13 +211,12 @@ class TokenService {
         if (this.knownTokenAddresses.size > 0) {
           logger.info(`Using ${this.knownTokenAddresses.size} known token addresses`);
           tokenAddresses.push(...Array.from(this.knownTokenAddresses));
+        } else if (previousCachedTokens.length > 0) {
+          logger.info("Returning previous cache after no tokens discovered");
+          return previousCachedTokens;
         } else {
           logger.error("No tokens discovered and no known tokens available");
-          // Return previous cache if available
-          if (previousCachedTokens.length > 0) {
-            logger.info("Returning previous cache after no tokens discovered");
-            return previousCachedTokens;
-          }
+          return [];
         }
       }
 
@@ -249,7 +231,7 @@ class TokenService {
             try {
               const normalizedAddr = addr.toLowerCase();
               const existingToken = previousTokenMap.get(normalizedAddr);
-              if (existingToken && !existingToken.isFallback && !existingToken.needsRealData) {
+              if (existingToken && existingToken.Token && existingToken.MarketCap) {
                 logger.info(`Using cached data for token ${addr}`);
                 return existingToken;
               }
@@ -292,10 +274,12 @@ class TokenService {
       }
     } catch (error) {
       logger.error("Error in getAllTokens:", error);
-      // Return previous cache if available
-      if (this.cachedTokens && this.cachedTokens.length > 0) {
+      // Always return previous cache if available, even in case of error
+      if (previousCachedTokens.length > 0) {
         logger.info("Returning previous cache after error");
-        return this.cachedTokens;
+        this.cachedTokens = previousCachedTokens;
+        this.lastFetchTime = Date.now();
+        return previousCachedTokens;
       }
       return [];
     } finally {
@@ -580,7 +564,8 @@ class TokenService {
         website: contractTokenInfo.website || "",
         isGraduated: contractTokenInfo.trading,
         graduationTime: contractTokenInfo.launchTimestamp.toNumber(),
-        fallbackCreatedAt: Date.now(),
+        verifiedAt: Date.now(),
+        warningMessage: undefined,
       };
 
       return tokenInfo;
@@ -706,10 +691,7 @@ class TokenService {
   }
 
   // Fetch details for a specific token
-  private async fetchTokenDetails(
-    tokenAddress: string,
-    retryCount = 0
-  ): Promise<TokenInfo | null> {
+  private async fetchTokenDetails(tokenAddress: string, retryCount = 0): Promise<TokenInfo | null> {
     try {
       if (!this.provider) {
         this.initializeProvider();
@@ -719,62 +701,38 @@ class TokenService {
         throw new Error("Failed to initialize provider");
       }
 
-      // Ensure the token address is valid (starts with 0x)
-      if (!tokenAddress.startsWith("0x")) {
-        logger.error(`Invalid token address format: ${tokenAddress}`);
-        throw new Error(`Invalid token address format: ${tokenAddress}`);
+      // Validate token address
+      if (!tokenAddress || tokenAddress === "0x0000000000000000000000000000000000000000") {
+        logger.error("Invalid token address");
+        return null;
       }
 
-      const tokenContract = new ethers.Contract(
-        tokenAddress,
-        FERC20_ABI,
-        this.provider
-      );
+      const tokenContract = new ethers.Contract(tokenAddress, FERC20_ABI, this.provider);
+
+      // Get basic token info with timeout
+      const [name, symbol] = await Promise.all([
+        Promise.race([
+          tokenContract.name(),
+          new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Name fetch timeout")), 15000))
+        ]),
+        Promise.race([
+          tokenContract.symbol(),
+          new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Symbol fetch timeout")), 15000))
+        ])
+      ]);
 
       if (!this.contract) {
         throw new Error("Contract not initialized");
       }
 
-      // Get basic token info with timeout - increased timeout to 15 seconds
-      const [name, symbol] = await Promise.all([
-        Promise.race([
-          tokenContract.name(),
-          new Promise<string>(
-            (_, reject) =>
-              setTimeout(() => reject(new Error("Name fetch timeout")), 15000) // Increased from 10000
-          ),
-        ]),
-        Promise.race([
-          tokenContract.symbol(),
-          new Promise<string>(
-            (_, reject) =>
-              setTimeout(() => reject(new Error("Symbol fetch timeout")), 15000) // Increased from 10000
-          ),
-        ]),
-      ]);
-
       const tokenInfo = await Promise.race([
         this.contract.tokenInfo(tokenAddress),
-        new Promise(
-          (_, reject) =>
-            setTimeout(
-              () => reject(new Error("Token info fetch timeout")),
-              15000
-            ) // Increased from 10000
-        ),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Token info fetch timeout")), 15000))
       ]);
 
       const website = tokenInfo.website;
 
-      logger.info(
-        `Direct token info for ${tokenAddress}: ${JSON.stringify({
-          name,
-          symbol,
-          website,
-        })}`
-      );
-
-      // Create token info object with default values
+      // Create token info object
       const contractTokenInfo = {
         token: tokenAddress,
         name: name,
@@ -785,98 +743,28 @@ class TokenService {
       // Fetch model data and holder count in parallel
       const [modelData, holderCount] = await Promise.all([
         this.fetchModelData(website),
-        this.getHolderCount(tokenAddress),
+        this.getHolderCount(tokenAddress)
       ]);
 
       // Format token info
-      const formattedToken = await this.formatTokenInfo(
-        contractTokenInfo,
-        modelData,
-        holderCount
-      );
+      const formattedToken = await this.formatTokenInfo(contractTokenInfo, modelData, holderCount);
 
-      // Mark the token as verified with a timestamp
+      // Mark the token as verified
       formattedToken.verifiedAt = Date.now();
-      formattedToken.isFallback = false;
-      formattedToken.needsRealData = false;
-      // Remove warning message if it exists
-      delete formattedToken.warningMessage;
+      formattedToken.warningMessage = undefined;
 
-      // Ensure the contractAddress is properly set to the normalized address
-      formattedToken.contractAddress = tokenAddress;
-
-      logger.info(`Formatted token: ${JSON.stringify(formattedToken)}`);
       return formattedToken;
     } catch (error) {
       logger.error(`Error fetching details for token ${tokenAddress}:`, error);
 
       // Implement retry logic (max 2 retries)
       if (retryCount < 2) {
-        logger.info(
-          `Retrying fetch for token ${tokenAddress} (attempt ${
-            retryCount + 1
-          })...`
-        );
-        // Wait before retrying (exponential backoff)
-        await new Promise((resolve) =>
-          setTimeout(resolve, 2000 * Math.pow(2, retryCount))
-        );
+        logger.info(`Retrying fetch for token ${tokenAddress} (attempt ${retryCount + 1})...`);
+        await new Promise(resolve => setTimeout(resolve, 2000 * Math.pow(2, retryCount)));
         return this.fetchTokenDetails(tokenAddress, retryCount + 1);
       }
 
-      // Before creating fallback, check if we already have a valid token in the cache
-      if (this.cachedTokens && this.cachedTokens.length > 0) {
-        // Normalize the address for consistent comparison
-        const normalizedAddress = tokenAddress.toLowerCase();
-
-        const existingToken = this.cachedTokens.find(
-          (t) =>
-            t.contractAddress &&
-            t.contractAddress.toLowerCase() === normalizedAddress &&
-            !t.isFallback &&
-            !t.needsRealData
-        );
-
-        if (existingToken) {
-          logger.info(
-            `Using existing verified token for ${tokenAddress} instead of creating fallback`
-          );
-          return existingToken;
-        }
-      }
-
-      // If all retries fail and no valid cached token exists, create a fallback token
-      return this.createFallbackToken(tokenAddress);
-    }
-  }
-
-  // Helper method to create a fallback token
-  private createFallbackToken(tokenAddress: string): TokenInfo {
-    try {
-      const shortAddr = tokenAddress.substring(0, 8);
-
-      const fallbackToken: TokenInfo = {
-        Token: `PENDING: ${shortAddr}`,
-        MarketCap: "PENDING",
-        hrChg24: "PENDING",
-        imgurl: "",
-        TVL: "PENDING",
-        Holders: "PENDING",
-        contractAddress: tokenAddress,
-        website: "",
-        isGraduated: false,
-        graduationTime: 0,
-        isFallback: true,
-        fallbackCreatedAt: Date.now(),
-        needsRealData: true,
-        warningMessage: "Financial data pending verification. Do not make investment decisions based on this information.",
-      };
-
-      logger.warn(`Created PENDING token for ${tokenAddress} - REAL DATA REQUIRED`);
-      return fallbackToken;
-    } catch (fallbackError: any) {
-      logger.error(`Failed to create fallback token for ${tokenAddress}:`, fallbackError);
-      // Return a minimal fallback token as a last resort
+      // If all retries fail, return a pending token
       return {
         Token: `PENDING: ${tokenAddress.substring(0, 8)}`,
         MarketCap: "PENDING",
@@ -888,239 +776,9 @@ class TokenService {
         website: "",
         isGraduated: false,
         graduationTime: 0,
-        isFallback: true,
-        fallbackCreatedAt: Date.now(),
-        needsRealData: true,
-        warningMessage: "Financial data pending verification. Do not make investment decisions based on this information.",
+        verifiedAt: Date.now(),
+        warningMessage: "Financial data pending verification. Do not make investment decisions based on this information."
       };
-    }
-  }
-
-  // New method to specifically attempt to refresh fallback tokens with real data
-  private async refreshFallbackTokens(fallbackAddresses: string[]) {
-    if (!this.cachedTokens || fallbackAddresses.length === 0) {
-      return;
-    }
-
-    logger.warn(
-      `URGENT: Attempting to refresh ${fallbackAddresses.length} tokens with REAL financial data`
-    );
-
-    // Process tokens in batches
-    const BATCH_SIZE = 2; // Smaller batch size for more careful processing
-    let refreshedCount = 0;
-    let maxRetries = 3; // Increase retries for financial data
-
-    for (let i = 0; i < fallbackAddresses.length; i += BATCH_SIZE) {
-      const batch = fallbackAddresses.slice(i, i + BATCH_SIZE);
-
-      // Process batch in parallel
-      const batchPromises = batch.map(async (tokenAddress) => {
-        try {
-          // Find the token in cache
-          const existingTokenIndex = this.cachedTokens!.findIndex(
-            (token) => token.contractAddress === tokenAddress
-          );
-
-          if (existingTokenIndex < 0) {
-            return false;
-          }
-
-          // Try multiple provider initialization approaches for financial data
-          let provider = null;
-          for (let attempt = 0; attempt < maxRetries && !provider; attempt++) {
-            logger.info(
-              `Attempt ${
-                attempt + 1
-              }/${maxRetries} to initialize provider for real financial data`
-            );
-            provider = this.initializeProvider(); // Force fresh provider
-
-            if (!provider) {
-              // Wait before retry with increasing delay
-              await new Promise((resolve) =>
-                setTimeout(resolve, 1000 * Math.pow(2, attempt))
-              );
-            }
-          }
-
-          if (!provider) {
-            logger.error(
-              `CRITICAL: Cannot refresh token ${tokenAddress} - provider initialization failed after ${maxRetries} attempts`
-            );
-            return false;
-          }
-
-          // Multiple attempts to get real data
-          for (let attempt = 0; attempt < maxRetries; attempt++) {
-            try {
-              // Create a new contract instance for the token with longer timeout
-              const tokenContract = new ethers.Contract(
-                tokenAddress,
-                FERC20_ABI,
-                provider
-              );
-
-              // Get basic token info with extended timeout
-              const [name, symbol] = await Promise.all([
-                Promise.race([
-                  tokenContract.name(),
-                  new Promise<string>(
-                    (_, reject) =>
-                      setTimeout(
-                        () => reject(new Error("Name fetch timeout")),
-                        30000
-                      ) // Extended timeout for financial data
-                  ),
-                ]),
-                Promise.race([
-                  tokenContract.symbol(),
-                  new Promise<string>(
-                    (_, reject) =>
-                      setTimeout(
-                        () => reject(new Error("Symbol fetch timeout")),
-                        30000
-                      ) // Extended timeout for financial data
-                  ),
-                ]),
-              ]);
-
-              // If we got here, we have real data!
-              logger.info(
-                `Successfully retrieved REAL financial data for token ${tokenAddress}: ${name} (${symbol})`
-              );
-
-              // Initialize contract if needed
-              if (!this.contract) {
-                this.initializeContract();
-              }
-
-              let website = "";
-              let tokenInfo = null;
-              try {
-                if (this.contract) {
-                  tokenInfo = await Promise.race([
-                    this.contract.tokenInfo(tokenAddress),
-                    new Promise(
-                      (_, reject) =>
-                        setTimeout(
-                          () => reject(new Error("Token info fetch timeout")),
-                          30000
-                        ) // Extended timeout for financial data
-                    ),
-                  ]);
-                  website = tokenInfo.website || "";
-                }
-              } catch (websiteError) {
-                logger.error(
-                  `Could not fetch website for ${tokenAddress}:`,
-                  websiteError
-                );
-              }
-
-              // Create token info object with real values
-              const contractTokenInfo = {
-                token: tokenAddress,
-                name: name,
-                symbol: symbol,
-                website: website,
-              };
-
-              // Fetch model data and holder count in parallel
-              const [modelData, holderCount] = await Promise.all([
-                this.fetchModelData(website),
-                this.getHolderCount(tokenAddress),
-              ]);
-
-              // Format token info with real financial data
-              const refreshedToken = await this.formatTokenInfo(
-                contractTokenInfo,
-                modelData,
-                holderCount
-              );
-
-              // Remove fallback markers and add verification timestamp
-              refreshedToken.isFallback = false;
-              refreshedToken.verifiedAt = Date.now();
-              refreshedToken.needsRealData = false;
-              refreshedToken.warningMessage = undefined;
-
-              // Update the token in cache
-              this.cachedTokens![existingTokenIndex] = refreshedToken;
-              refreshedCount++;
-
-              // Log success for financial data
-              logger.info(
-                `VERIFIED: Real financial data obtained for ${name} (${symbol})`
-              );
-
-              return true;
-            } catch (fetchError) {
-              logger.error(
-                `Attempt ${
-                  attempt + 1
-                }/${maxRetries} failed to get real financial data for ${tokenAddress}:`,
-                fetchError
-              );
-
-              // Wait before retry with increasing delay
-              if (attempt < maxRetries - 1) {
-                await new Promise((resolve) =>
-                  setTimeout(resolve, 2000 * Math.pow(2, attempt))
-                );
-              }
-            }
-          }
-
-          // If we get here, all retries failed
-          logger.error(
-            `CRITICAL: Failed to get real financial data for ${tokenAddress} after ${maxRetries} attempts`
-          );
-          return false;
-        } catch (error) {
-          logger.error(
-            `Error in refresh attempt for token ${tokenAddress}:`,
-            error
-          );
-          return false;
-        }
-      });
-
-      // Wait for batch to complete
-      await Promise.all(batchPromises);
-
-      // Save updated cache after each batch
-      this.lastFetchTime = Date.now();
-      this.updateCachedTokens(this.cachedTokens!);
-
-      // Add a small delay between batches
-      await new Promise((resolve) => setTimeout(resolve, 2000)); // Longer delay for fallback refreshes
-    }
-
-    if (refreshedCount < fallbackAddresses.length) {
-      logger.warn(
-        `ATTENTION REQUIRED: Only refreshed ${refreshedCount}/${fallbackAddresses.length} tokens with real financial data`
-      );
-    } else {
-      logger.info(
-        `Successfully refreshed all ${refreshedCount} tokens with real financial data`
-      );
-    }
-
-    // Schedule another attempt for any remaining fallbacks
-    const remainingFallbacks = this.cachedTokens.filter(
-      (token) => token.isFallback === true
-    ).length;
-    if (remainingFallbacks > 0) {
-      logger.warn(
-        `ATTENTION: ${remainingFallbacks} tokens still need real financial data. Scheduling another refresh.`
-      );
-      setTimeout(() => {
-        const fallbackAddresses = this.cachedTokens!.filter(
-          (token) => token.isFallback === true
-        ).map((token) => token.contractAddress);
-        this.refreshFallbackTokens(fallbackAddresses);
-      }, 30000); // Try again in 30 seconds
     }
   }
 
