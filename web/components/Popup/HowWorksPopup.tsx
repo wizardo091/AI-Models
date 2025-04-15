@@ -157,8 +157,25 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
 
           <div className="p-2 sm:p-3 flex justify-between items-center flex-row bg-[#0B0B0B] w-full">
             <div className="flex flex-row items-center justify-center w-full">
-              <div className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu font-regular text-center w-full">
-                [ Privacy Policy ] [ About & Fees ] [ Terms & Conditions ]
+              <div className="text-[14px] gap-4 flex flex-row items-center justify-center sm:text-[18px] md:text-[21px] font-Ubuntu font-regular text-center w-full">
+                <span
+                  className="cursor-pointer hover:underline"
+                  onClick={() => navigate.push("/privacy")}
+                >
+                  Privacy Policy
+                </span>{" "}
+                <span
+                  className="cursor-pointer hover:underline"
+                  onClick={() => navigate.push("/about-fees")}
+                >
+                  About & Fees
+                </span>{" "}
+                <span
+                  className="cursor-pointer hover:underline"
+                  onClick={() => navigate.push("/terms")}
+                >
+                  Terms & Conditions
+                </span>
               </div>
             </div>
           </div>
