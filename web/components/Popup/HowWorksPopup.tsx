@@ -110,7 +110,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             <div className="grid-item bg-[#151515] border border-[#FFF] border-opacity-20 rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-center text-center gap-3 sm:gap-6">
                 <p className="text-[16px] sm:text-[21px] font-bold font-Ubuntu">
-                  🤗 [Step 1: Model Selection]
+                  🤗 Step 1: Model Selection
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
                   Pick a leading AI model from Hugging Face
@@ -122,7 +122,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             <div className="grid-item bg-[#151515] border border-[#FFF] border-opacity-20 rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-center text-center gap-3 sm:gap-6">
                 <p className="text-[16px] sm:text-[21px] font-bold font-Ubuntu">
-                  🚀 [Step 2: Training Phase]
+                  🚀 Step 2: Training Phase
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
                   Purchase the $Model token before Singularity
@@ -134,7 +134,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             <div className="grid-item bg-[#151515] border border-[#FFF] border-opacity-20 rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-center text-center gap-3 sm:gap-6">
                 <p className="text-[16px] sm:text-[21px] font-bold font-Ubuntu">
-                  🦙 [Step 3: Convergence]
+                  🦙 Step 3: Convergence
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
                   You’re free to buy or sell at any time before Singularity.
@@ -145,7 +145,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             <div className="grid-item bg-[#151515] border border-[#FFF] border-opacity-20 rounded-[8px] p-3 sm:p-6">
               <div className="flex flex-col items-center text-center gap-3 sm:gap-6">
                 <p className="text-[16px] sm:text-[21px] font-bold font-Ubuntu">
-                  ♾️ [Step 4: Singularity]
+                  ♾️ Step 4: Singularity
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
                   Once the model reaches [15M PACA], a Uniswap liquidity pool is
