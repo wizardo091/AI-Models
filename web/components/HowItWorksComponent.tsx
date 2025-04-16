@@ -6,7 +6,10 @@ import Navbar from "./ui/Navbar";
 
 export function HowItWorksComponent() {
   return (
-    <div className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] items-center justify-items-center min-h-screen p-4 mx-auto w-full">
+    <div
+      className="text-[#fff] font-Ubuntu grid grid-rows-[auto_1fr_auto] items-center justify-items-center min-h-screen p-4 mx-auto w-full"
+      style={{ zoom: 0.8 }}
+    >
       <Navbar />
       <main className="flex flex-col lg:flex-row mx-auto gap-5 mt-20 pt-16 lg:pt-20 lg:mt-12 lg:row-start-2 row-start-4 items-center w-full ">
         <div
@@ -28,7 +31,7 @@ export function HowItWorksComponent() {
               <div className="flex flex-col gap-2">
                 <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
-                    🤗 [Step 1: Model Selection]
+                    🤗 Step 1: Model Selection
                   </p>
                 </div>
                 <div className="grid-item bg-[#FFFFFF04] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
@@ -66,7 +69,7 @@ export function HowItWorksComponent() {
               <div className="flex flex-col gap-2">
                 <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
-                    🚀 [Step 2: Training Phase]
+                    🚀 Step 2: Training Phase
                   </p>
                 </div>
                 <div className="grid-item bg-[#FFFFFF04] h-full border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
@@ -99,7 +102,7 @@ export function HowItWorksComponent() {
               <div className="flex flex-col gap-2">
                 <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
-                    🦙 [Step 3: Convergence]
+                    🦙 Step 3: Convergence
                   </p>
                 </div>
                 <div className="grid-item bg-[#FFFFFF04] h-full border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
@@ -132,7 +135,7 @@ export function HowItWorksComponent() {
               <div className="flex flex-col gap-2">
                 <div className="grid-item bg-[#151515] h-fit border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
                   <p className="text-[14px] sm:text-[16px] md:text-[21px] font-bold font-Ubuntu">
-                    ♾️ [Step 4: Singularity]
+                    ♾️ Step 4: Singularity
                   </p>
                 </div>
                 <div className="grid-item bg-[#FFFFFF04] h-full border border-[#FFFFFF20] backdrop-blur-[12px] rounded-[8px] p-3 sm:p-6">
