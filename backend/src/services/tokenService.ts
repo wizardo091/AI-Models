@@ -84,7 +84,9 @@ class TokenService {
       const updatedTokens = await Promise.all(
         tokensToUpdate.map(async (token) => {
           try {
-            const updatedToken = await this.fetchTokenDetails(token.contractAddress);
+            const updatedToken = await this.fetchTokenDetails(
+              token.contractAddress
+            );
             return updatedToken || token;
           } catch (error) {
             logger.error(`Error updating token ${token.Token}:`, error);
@@ -170,7 +172,9 @@ class TokenService {
           if (attempt === 2) {
             logger.error("All provider initialization attempts failed");
             if (previousCachedTokens.length > 0) {
-              logger.info("Returning previous cache after provider initialization failure");
+              logger.info(
+                "Returning previous cache after provider initialization failure"
+              );
               return previousCachedTokens;
             }
             throw new Error("Failed to connect to blockchain");
@@ -195,7 +199,9 @@ class TokenService {
           if (attempt === 2) {
             logger.error("All contract initialization attempts failed");
             if (previousCachedTokens.length > 0) {
-              logger.info("Returning previous cache after contract initialization failure");
+              logger.info(
+                "Returning previous cache after contract initialization failure"
+              );
               return previousCachedTokens;
             }
             throw new Error("Failed to initialize smart contract");
@@ -205,11 +211,15 @@ class TokenService {
 
       // Get all token addresses
       const tokenAddresses = await this.discoverNewTokens();
-      
+
       if (tokenAddresses.length === 0) {
-        logger.warn("No tokens discovered, checking if we have any known tokens");
+        logger.warn(
+          "No tokens discovered, checking if we have any known tokens"
+        );
         if (this.knownTokenAddresses.size > 0) {
-          logger.info(`Using ${this.knownTokenAddresses.size} known token addresses`);
+          logger.info(
+            `Using ${this.knownTokenAddresses.size} known token addresses`
+          );
           tokenAddresses.push(...Array.from(this.knownTokenAddresses));
         } else if (previousCachedTokens.length > 0) {
           logger.info("Returning previous cache after no tokens discovered");
@@ -231,7 +241,11 @@ class TokenService {
             try {
               const normalizedAddr = addr.toLowerCase();
               const existingToken = previousTokenMap.get(normalizedAddr);
-              if (existingToken && existingToken.Token && existingToken.MarketCap) {
+              if (
+                existingToken &&
+                existingToken.Token &&
+                existingToken.MarketCap
+              ) {
                 logger.info(`Using cached data for token ${addr}`);
                 return existingToken;
               }
@@ -240,7 +254,9 @@ class TokenService {
               logger.error(`Error fetching details for token ${addr}:`, error);
               const existingToken = previousTokenMap.get(addr.toLowerCase());
               if (existingToken) {
-                logger.info(`Using cached data for token ${addr} after fetch error`);
+                logger.info(
+                  `Using cached data for token ${addr} after fetch error`
+                );
                 return existingToken;
               }
               return null;
@@ -249,7 +265,7 @@ class TokenService {
         );
 
         tokens.push(...(batchTokens.filter(Boolean) as TokenInfo[]));
-        
+
         // If we have some tokens but encounter an error, don't throw away what we have
         if (tokens.length > 0 && i + batchSize < tokenAddresses.length) {
           await new Promise((resolve) => setTimeout(resolve, 500));
@@ -555,10 +571,14 @@ class TokenService {
     try {
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data.name || "Unknown Token",
-        MarketCap: this.formatCurrencyValue(contractTokenInfo.data.marketCap.toString()),
+        MarketCap: this.formatCurrencyValue(
+          contractTokenInfo.data.marketCap.toString()
+        ),
         hrChg24: "0.00%",
         imgurl: contractTokenInfo.image || "",
-        TVL: this.formatCurrencyValue(contractTokenInfo.data.liquidity.toString()),
+        TVL: this.formatCurrencyValue(
+          contractTokenInfo.data.liquidity.toString()
+        ),
         Holders: holderCount,
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website || "",
@@ -691,7 +711,10 @@ class TokenService {
   }
 
   // Fetch details for a specific token
-  private async fetchTokenDetails(tokenAddress: string, retryCount = 0): Promise<TokenInfo | null> {
+  private async fetchTokenDetails(
+    tokenAddress: string,
+    retryCount = 0
+  ): Promise<TokenInfo | null> {
     try {
       if (!this.provider) {
         this.initializeProvider();
@@ -702,23 +725,34 @@ class TokenService {
       }
 
       // Validate token address
-      if (!tokenAddress || tokenAddress === "0x0000000000000000000000000000000000000000") {
+      if (
+        !tokenAddress ||
+        tokenAddress === "0x0000000000000000000000000000000000000000"
+      ) {
         logger.error("Invalid token address");
         return null;
       }
 
-      const tokenContract = new ethers.Contract(tokenAddress, FERC20_ABI, this.provider);
+      const tokenContract = new ethers.Contract(
+        tokenAddress,
+        FERC20_ABI,
+        this.provider
+      );
 
       // Get basic token info with timeout
       const [name, symbol] = await Promise.all([
         Promise.race([
           tokenContract.name(),
-          new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Name fetch timeout")), 15000))
+          new Promise<string>((_, reject) =>
+            setTimeout(() => reject(new Error("Name fetch timeout")), 15000)
+          ),
         ]),
         Promise.race([
           tokenContract.symbol(),
-          new Promise<string>((_, reject) => setTimeout(() => reject(new Error("Symbol fetch timeout")), 15000))
-        ])
+          new Promise<string>((_, reject) =>
+            setTimeout(() => reject(new Error("Symbol fetch timeout")), 15000)
+          ),
+        ]),
       ]);
 
       if (!this.contract) {
@@ -727,7 +761,9 @@ class TokenService {
 
       const tokenInfo = await Promise.race([
         this.contract.tokenInfo(tokenAddress),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Token info fetch timeout")), 15000))
+        new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Token info fetch timeout")), 15000)
+        ),
       ]);
 
       const website = tokenInfo.website;
@@ -743,11 +779,15 @@ class TokenService {
       // Fetch model data and holder count in parallel
       const [modelData, holderCount] = await Promise.all([
         this.fetchModelData(website),
-        this.getHolderCount(tokenAddress)
+        this.getHolderCount(tokenAddress),
       ]);
 
       // Format token info
-      const formattedToken = await this.formatTokenInfo(contractTokenInfo, modelData, holderCount);
+      const formattedToken = await this.formatTokenInfo(
+        contractTokenInfo,
+        modelData,
+        holderCount
+      );
 
       // Mark the token as verified
       formattedToken.verifiedAt = Date.now();
@@ -759,8 +799,14 @@ class TokenService {
 
       // Implement retry logic (max 2 retries)
       if (retryCount < 2) {
-        logger.info(`Retrying fetch for token ${tokenAddress} (attempt ${retryCount + 1})...`);
-        await new Promise(resolve => setTimeout(resolve, 2000 * Math.pow(2, retryCount)));
+        logger.info(
+          `Retrying fetch for token ${tokenAddress} (attempt ${
+            retryCount + 1
+          })...`
+        );
+        await new Promise((resolve) =>
+          setTimeout(resolve, 2000 * Math.pow(2, retryCount))
+        );
         return this.fetchTokenDetails(tokenAddress, retryCount + 1);
       }
 
@@ -777,7 +823,8 @@ class TokenService {
         isGraduated: false,
         graduationTime: 0,
         verifiedAt: Date.now(),
-        warningMessage: "Financial data pending verification. Do not make investment decisions based on this information."
+        warningMessage:
+          "Financial data pending verification. Do not make investment decisions based on this information.",
       };
     }
   }
