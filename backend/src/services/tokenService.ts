@@ -445,7 +445,7 @@ class TokenService {
         let avatarUrl = null;
 
         // Check for author avatar
-        if (data.authorData && data.authorData.avatarUrl) {
+        if (data && data.authorData && data.authorData.avatarUrl) {
           avatarUrl = data.authorData.avatarUrl;
           if (avatarUrl.startsWith("/avatars/")) {
             avatarUrl = `https://huggingface.co${avatarUrl}`;
@@ -453,13 +453,10 @@ class TokenService {
           logger.info(`Found author avatar URL: ${avatarUrl}`);
         }
 
-        // If we found an avatar, return it with the data
-        if (avatarUrl) {
-          return {
-            ...data,
-            avatarUrl,
-          };
-        }
+        return {
+          ...data,
+          avatarUrl,
+        };
       } catch (error: any) {
         logger.warn(
           `Error fetching model data from ${modelId}: ${error.message}`
@@ -485,11 +482,6 @@ class TokenService {
         throw new Error("Failed to initialize provider");
       }
 
-      const tokenContract = new ethers.Contract(
-        tokenAddress,
-        FERC20_ABI,
-        this.provider
-      );
       const etherscanV2Url = "https://api.etherscan.io/v2/api";
       const apiKey = process.env.BASESCAN_API_KEY;
 
@@ -570,20 +562,20 @@ class TokenService {
   ): Promise<TokenInfo> {
     try {
       const tokenInfo: TokenInfo = {
-        Token: contractTokenInfo.data.name || "Unknown Token",
+        Token: contractTokenInfo.data._name || "Unknown Token",
         MarketCap: this.formatCurrencyValue(
           contractTokenInfo.data.marketCap.toString()
         ),
         hrChg24: "0.00%",
-        imgurl: contractTokenInfo.image || "",
+        imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
           contractTokenInfo.data.liquidity.toString()
         ),
         Holders: holderCount,
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website || "",
-        isGraduated: contractTokenInfo.trading,
-        graduationTime: contractTokenInfo.launchTimestamp.toNumber(),
+        isGraduated: contractTokenInfo.tradingOnUniswap,
+        graduationTime: 0,
         verifiedAt: Date.now(),
         warningMessage: undefined,
       };
@@ -733,28 +725,6 @@ class TokenService {
         return null;
       }
 
-      const tokenContract = new ethers.Contract(
-        tokenAddress,
-        FERC20_ABI,
-        this.provider
-      );
-
-      // Get basic token info with timeout
-      const [name, symbol] = await Promise.all([
-        Promise.race([
-          tokenContract.name(),
-          new Promise<string>((_, reject) =>
-            setTimeout(() => reject(new Error("Name fetch timeout")), 15000)
-          ),
-        ]),
-        Promise.race([
-          tokenContract.symbol(),
-          new Promise<string>((_, reject) =>
-            setTimeout(() => reject(new Error("Symbol fetch timeout")), 15000)
-          ),
-        ]),
-      ]);
-
       if (!this.contract) {
         throw new Error("Contract not initialized");
       }
@@ -766,15 +736,11 @@ class TokenService {
         ),
       ]);
 
-      const website = tokenInfo.website;
-
-      // Create token info object
-      const contractTokenInfo = {
-        token: tokenAddress,
-        name: name,
-        symbol: symbol,
-        website: website,
-      };
+      const [name, symbol, website] = [
+        tokenInfo.data._name,
+        tokenInfo.data.ticker,
+        tokenInfo.website,
+      ];
 
       // Fetch model data and holder count in parallel
       const [modelData, holderCount] = await Promise.all([
@@ -784,7 +750,7 @@ class TokenService {
 
       // Format token info
       const formattedToken = await this.formatTokenInfo(
-        contractTokenInfo,
+        tokenInfo,
         modelData,
         holderCount
       );
