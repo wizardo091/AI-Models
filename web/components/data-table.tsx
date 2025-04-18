@@ -43,17 +43,9 @@ type Item = {
   isGraduated?: boolean;
 };
 
-const websiteColumn: ColumnDef<Item> = {
-  id: "website",
-  accessorKey: "website",
-  header: "Website",
-  cell: ({ row }) => null,
-};
-
 const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "Token",
-
     header: ({ column }) => {
       return (
         <Button
@@ -172,8 +164,47 @@ const columns: ColumnDef<Item>[] = [
     },
   },
   {
+    accessorKey: "priceInPaca",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Price Paca
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => (
+      <div className="text-[21px] font-bold font-Ubuntu">
+        {row.getValue("priceInPaca")} PACA
+      </div>
+    ),
+  },
+  {
+    accessorKey: "priceInUSD",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Price USD
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => (
+      <div className="text-[21px] font-bold font-Ubuntu">
+        ${row.getValue("priceInUSD")}
+      </div>
+    ),
+  },
+  {
     accessorKey: "MarketCap",
-
     header: ({ column }) => {
       return (
         <Button
@@ -222,7 +253,6 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "hrChg24",
-
     header: ({ column }) => {
       return (
         <Button
@@ -249,24 +279,7 @@ const columns: ColumnDef<Item>[] = [
     },
   },
   {
-    accessorKey: "imgurl",
-    header: "Image URL",
-
-    cell: ({ row }) => (
-      <div className="capitalize">{row.getValue("imgurl")}</div>
-    ),
-  },
-  {
-    accessorKey: "contractAddress",
-    header: "contractAddress",
-
-    cell: ({ row }) => (
-      <div className="capitalize">{row.getValue("contractAddress")}</div>
-    ),
-  },
-  {
     accessorKey: "TVL",
-
     header: ({ column }) => {
       return (
         <Button
@@ -305,7 +318,17 @@ const columns: ColumnDef<Item>[] = [
       </div>
     ),
   },
-  websiteColumn,
+  {
+    accessorKey: "imgurl",
+    header: "Image URL",
+    cell: ({ row }) => null,
+  },
+  {
+    accessorKey: "contractAddress",
+    header: "contractAddress",
+    cell: ({ row }) => null,
+  },
+  { accessorKey: "website", header: "Website", cell: ({ row }) => null },
 ];
 type MarketCapFilter = {
   operator: "<" | ">" | "=";
