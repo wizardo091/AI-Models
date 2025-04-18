@@ -10,635 +10,397 @@ param (
     [string]$Action = "deploy"
 )
 
+# Configure output encoding for better symbol display
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
 # Configuration
 $EC2_INSTANCE = "ec2-51-20-107-223.eu-north-1.compute.amazonaws.com"
-$SSH_KEY = "$PSScriptRoot\backend.pem"
+$SSH_KEY = "backend.pem"
 $SSH_USER = "ec2-user"
+$BACKEND_PATH = "D:\paca-models\backend"
+$SSH_PORT = 22
+$SSH_OPTIONS = "-o ConnectTimeout=30 -o ServerAliveInterval=60 -o ServerAliveCountMax=3"
+
+# Remote script for deployment
+$remoteScript = @'
+#!/bin/bash
+echo "===== Starting Remote Deployment ====="
+echo "Started at $(date)"
+
+# Clean up old files
+rm -rf ~/backend ~/udf-server
+mkdir -p ~/backend ~/udf-server
+
+# Extract new files
+cd ~
+unzip -o backend.zip -d backend/
+
+# Setup UDF server
+cd ~/udf-server
+npm init -y
+npm install express cors
+cat > server.js << 'EOL'
+const express = require('express');
+const cors = require('cors');
+const app = express();
+
+app.use(cors());
+
+app.get('/udf/history', (req, res) => {
+    const { symbol, resolution, from, to } = req.query;
+    res.json({
+        s: "ok",
+        t: [1609459200, 1609545600, 1609632000, 1609718400, 1609804800],
+        c: [100, 101, 102, 103, 104],
+        o: [99, 100, 101, 102, 103],
+        h: [102, 103, 104, 105, 106],
+        l: [98, 99, 100, 101, 102],
+        v: [1000, 1100, 1200, 1300, 1400]
+    });
+});
+
+app.get('/udf/config', (req, res) => {
+    res.json({
+        supported_resolutions: ["1D", "1W", "1M"],
+        supports_time: true,
+        supports_marks: false,
+        supports_timescale_marks: false,
+        supports_search: true,
+        exchanges: [{ value: "", name: "All Exchanges", desc: "" }],
+        symbols_types: [{ name: "All types", value: "" }]
+    });
+});
+
+app.get('/udf/symbols', (req, res) => {
+    const { symbol } = req.query;
+    res.json({
+        name: symbol,
+        ticker: symbol,
+        description: symbol,
+        type: "crypto",
+        session: "24x7",
+        timezone: "UTC",
+        minmov: 1,
+        pricescale: 100,
+        has_intraday: false,
+        supported_resolutions: ["1D", "1W", "1M"],
+        currency_code: "USD"
+    });
+});
+
+app.listen(3002, () => console.log('UDF Server running on port 3002'));
+EOL
+
+# Install backend dependencies
+cd ~/backend
+echo "Installing dependencies..."
+npm install
+echo "Installing dev dependencies..."
+npm install --save-dev typescript @types/node ts-node
+
+echo "Building backend..."
+# First try npm run build
+if npm run build; then
+    echo "Build successful using npm run build"
+else
+    echo "npm run build failed, trying direct tsc compilation..."
+    # If that fails, try direct tsc compilation
+    if npx tsc; then
+        echo "Build successful using tsc"
+    else
+        echo "Build failed! Check the errors above"
+        exit 1
+    fi
+fi
+
+# Verify dist directory and server.js exist
+if [ ! -d "dist" ] || [ ! -f "dist/server.js" ]; then
+    echo "Error: dist/server.js not found after build!"
+    echo "Contents of current directory:"
+    ls -la
+    echo "Contents of dist directory (if it exists):"
+    [ -d "dist" ] && ls -la dist/
+    exit 1
+fi
+
+echo "Build verification successful - dist/server.js exists"
+
+# Create PM2 ecosystem file
+cat > ecosystem.config.js << 'EOL'
+module.exports = {
+  apps: [{
+    name: 'backend',
+    script: 'dist/server.js',
+    cwd: '/home/ec2-user/backend',
+    env: {
+      NODE_ENV: 'production',
+      PORT: 3001
+    },
+    error_file: '/home/ec2-user/backend/logs/err.log',
+    out_file: '/home/ec2-user/backend/logs/out.log'
+  }, {
+    name: 'udf-server',
+    script: 'server.js',
+    cwd: '/home/ec2-user/udf-server',
+    env: {
+      PORT: 3002
+    }
+  }]
+};
+EOL
+
+# Create logs directory
+mkdir -p /home/ec2-user/backend/logs
+
+# Stop existing processes
+pm2 delete all || true
+sleep 2
+
+# Start services with PM2
+echo "Starting services with PM2..."
+pm2 start ecosystem.config.js
+
+# Save PM2 configuration
+pm2 save
+
+# Display running processes
+echo "Running processes:"
+pm2 list
+
+# Verify backend is running
+echo "Verifying backend service..."
+sleep 5  # Give it a moment to start
+if pm2 show backend | grep -q "online"; then
+    echo "Backend service is running"
+    if [ -f "dist/server.js" ]; then
+        echo "Backend server.js exists at: $(pwd)/dist/server.js"
+    else
+        echo "Warning: server.js not found in dist directory!"
+        ls -la dist/
+    fi
+else
+    echo "Error: Backend service failed to start!"
+    pm2 logs backend --lines 20
+    exit 1
+fi
+
+echo "===== Remote Deployment Completed ====="
+echo "Completed at $(date)"
+'@ -replace "`r`n", "`n"
+
+function Test-SSHKey {
+    Write-Host "Validating SSH key..." -ForegroundColor Cyan
+    $keyPath = Join-Path $PSScriptRoot $SSH_KEY
+    Write-Host "  > Checking key at: $keyPath" -NoNewline
+    
+    if (-not (Test-Path $keyPath)) {
+        Write-Host "`r  - SSH key file not found at: $keyPath" -ForegroundColor Red
+        return $false
+    }
+    
+    Write-Host "`r  + SSH key file found" -ForegroundColor Green
+    return $true
+}
+
+function Test-SSHConnection {
+    Write-Host "Testing SSH connection..." -ForegroundColor Cyan
+    
+    if (-not (Test-SSHKey)) {
+        return $false
+    }
+    
+    $keyPath = Join-Path $PSScriptRoot $SSH_KEY
+    Write-Host "  > Using key file: $keyPath" -ForegroundColor Gray
+    Write-Host "  > Connecting to: ${SSH_USER}@${EC2_INSTANCE}" -ForegroundColor Gray
+    
+    try {
+        Write-Host "  > Attempting SSH connection..." -NoNewline
+        $testResult = ssh -i "$keyPath" "${SSH_USER}@${EC2_INSTANCE}" "echo 'SSH connection successful'" 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "`r  + SSH connection test successful" -ForegroundColor Green
+            return $true
+        } else {
+            Write-Host "`r  - SSH connection test failed" -ForegroundColor Red
+            Write-Host "    Error: $testResult" -ForegroundColor Red
+            return $false
+        }
+    } catch {
+        Write-Host "`r  - SSH connection test failed with exception" -ForegroundColor Red
+        Write-Host "    Error: $_" -ForegroundColor Red
+        return $false
+    }
+}
+
+function Format-PM2Table {
+    param (
+        [string]$output
+    )
+    
+    $lines = $output -split "`n"
+    $formatted = @()
+    
+    foreach ($line in $lines) {
+        # Use PowerShell's -replace operator for string replacements
+        $line = $line `
+            -replace [char]0x250C, [char]0x2554 `  # ┌ -> ╔
+            -replace [char]0x2510, [char]0x2557 `  # ┐ -> ╗
+            -replace [char]0x2514, [char]0x255A `  # └ -> ╚
+            -replace [char]0x2518, [char]0x255D `  # ┘ -> ╝
+            -replace [char]0x251C, [char]0x2560 `  # ├ -> ╠
+            -replace [char]0x2524, [char]0x2563 `  # ┤ -> ╣
+            -replace [char]0x2500, [char]0x2550 `  # ─ -> ═
+            -replace [char]0x2502, [char]0x2551    # │ -> ║
+        $formatted += $line
+    }
+    
+    return $formatted -join "`n"
+}
 
 function Deploy-Backend {
     Write-Host "Deploying backend..." -ForegroundColor Cyan
     
+    # Test SSH connection first
+    if (-not (Test-SSHConnection)) {
+        throw "SSH connection test failed. Please check your network connection and EC2 instance status."
+    }
+    
     # Create a temporary directory for our files
-    $tempDir = "$env:TEMP\backend-deploy"
-    $archivePath = "$tempDir.zip"
+    $tempDir = Join-Path $env:TEMP "backend-deploy"
+    $archivePath = Join-Path $env:TEMP "backend-deploy.zip"
     
     # Clean up any existing temporary files
+    Write-Host "Preparing deployment environment..." -ForegroundColor Cyan
     if (Test-Path $tempDir) {
-        Write-Host "Cleaning up existing temporary directory..." -ForegroundColor Cyan
+        Write-Host "  > Cleaning up existing temporary directory..." -NoNewline
         Remove-Item -Path $tempDir -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Host "`r  + Cleaned up temporary directory" -ForegroundColor Green
     }
     if (Test-Path $archivePath) {
         Remove-Item -Path $archivePath -Force -ErrorAction SilentlyContinue
     }
     
     # Create a fresh temporary directory
+    Write-Host "  > Creating temporary directory..." -NoNewline
     $tempDir = New-Item -ItemType Directory -Path $tempDir -Force
+    Write-Host "`r  + Created temporary directory" -ForegroundColor Green
     
     try {
         # Copy only necessary files
-        Write-Host "Copying essential files..." -ForegroundColor Cyan
+        Write-Host "`nCopying project files..." -ForegroundColor Cyan
         $filesToCopy = @(
-            "src",
-            "package.json",
-            "package-lock.json",
-            "tsconfig.json",
-            ".env",
-            "ssl"
+            @{ Path = "src"; Type = "dir" },
+            @{ Path = "dist"; Type = "dir" },
+            @{ Path = "package.json"; Type = "file" },
+            @{ Path = "package-lock.json"; Type = "file" },
+            @{ Path = "tsconfig.json"; Type = "file" },
+            @{ Path = ".env"; Type = "file" }
         )
+
+        # Create temp directory structure
+        Write-Host "  > Creating directory structure..." -NoNewline
+        New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+        Write-Host "`r  + Created directory structure" -ForegroundColor Green
+
+        # Copy files with progress
+        $current = 0
+        $total = $filesToCopy.Count
         
-        foreach ($file in $filesToCopy) {
-            $sourcePath = Join-Path "$PSScriptRoot/../backend" $file
-            if (Test-Path $sourcePath) {
-                if (Test-Path $sourcePath -PathType Container) {
-                    Copy-Item -Path $sourcePath -Destination $tempDir -Recurse -Force
+        foreach ($item in $filesToCopy) {
+            $current++
+            $sourcePath = Join-Path $BACKEND_PATH $item.Path
+            $targetPath = Join-Path $tempDir $item.Path
+            $percentComplete = [math]::Round(($current / $total) * 100)
+            
+            Write-Host "  > Copying $($item.Path)... " -NoNewline
+            Write-Progress -Activity "Copying Files" -Status "$percentComplete% Complete" -PercentComplete $percentComplete
+
+            try {
+                if ($item.Type -eq "dir") {
+                    New-Item -ItemType Directory -Path $targetPath -Force | Out-Null
+                    $output = robocopy $sourcePath $targetPath /E /XD "node_modules" ".git" "coverage" "logs" "test" /NFL /NDL /NJH /NJS /NC /NS 2>&1
+                    if ($LASTEXITCODE -lt 8) {
+                        Write-Host "`r  + Copied $($item.Path)" -ForegroundColor Green
+                    } else {
+                        Write-Host "`r  ! Error copying $($item.Path)" -ForegroundColor Red
+                        Write-Host "    $output" -ForegroundColor Red
+                    }
+                } else {
+                    Copy-Item -Path $sourcePath -Destination $targetPath -Force
+                    Write-Host "`r  + Copied $($item.Path)" -ForegroundColor Green
                 }
-                else {
-                    Copy-Item -Path $sourcePath -Destination $tempDir -Force
-                }
+            } catch {
+                Write-Host "`r  ! Error copying $($item.Path): $_" -ForegroundColor Red
             }
         }
         
-        # Create archive
-        Write-Host "Creating deployment archive..." -ForegroundColor Cyan
-        Compress-Archive -Path "$tempDir/*" -DestinationPath $archivePath -Force
-        
-        # Upload to server
-        Write-Host "Uploading files to server..." -ForegroundColor Cyan
-        scp -i "$SSH_KEY" $archivePath "${SSH_USER}@${EC2_INSTANCE}:~/backend.zip"
-        
-        # Run setup commands directly
-        Write-Host "Setting up backend..." -ForegroundColor Cyan
-        
-        # IMPORTANT: Use LF-only line endings for the bash script
-        $bashScript = @'
-#!/bin/bash
-set -e
+        Write-Progress -Activity "Copying Files" -Completed
+        Write-Host "  + Completed file copy process" -ForegroundColor Green
 
-echo "===== Starting backend deployment ====="
-echo "Started at $(date)"
-
-# Create backend directory if it doesn't exist
-mkdir -p ~/backend
-
-# Unzip the backend files
-unzip -o ~/backend.zip -d ~/backend
-
-cd ~/backend
-
-# Ensure Node.js 18 is installed and used
-if ! command -v nvm &> /dev/null; then
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-    export NVM_DIR="$HOME/.nvm"
-    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-fi
-
-# Install and use Node.js 18
-nvm install 18
-nvm use 18
-
-# Clean install
-rm -rf node_modules
-rm -rf dist
-
-# Install all dependencies with legacy peer deps
-echo "Installing dependencies..."
-npm install --legacy-peer-deps
-
-# Build TypeScript
-echo "Building TypeScript..."
-npm run build || true  # Continue even if build has warnings
-
-# Create logs directory
-mkdir -p logs
-
-# Stop existing processes
-echo "===== Cleaning up existing processes ====="
-sudo pkill -f node || true
-sleep 2
-
-# Make sure MongoDB is running
-echo "===== Setting up MongoDB ====="
-echo "Checking MongoDB status..."
-if sudo systemctl status mongod &>/dev/null; then
-    echo "MongoDB is running as a service"
-else
-    echo "MongoDB is not running as a service, starting manually..."
-    sudo mongod --fork --logpath /var/log/mongodb/mongod.log || true
-    sleep 3
-    if pgrep -x "mongod" > /dev/null; then
-        echo "MongoDB started successfully"
-    else
-        echo "Failed to start MongoDB, check system logs"
-    fi
-fi
-
-# Setup UDF Server
-echo "===== Setting up UDF Server ====="
-mkdir -p ~/udf-server
-cat > ~/udf-server/server.js << 'EOL'
-const express = require('express');
-const cors = require('cors');
-const app = express();
-const PORT = 3002;
-
-// Enable CORS for all routes
-app.use(cors());
-
-// Add middleware for logging and JSON parsing
-app.use(express.json());
-app.use((req, res, next) => {
-    console.log(`${new Date().toISOString()} - ${req.method} ${req.url}`);
-    next();
-});
-
-// UDF API endpoints
-app.get('/udf/history', (req, res) => {
-    const { symbol, resolution, from, to } = req.query;
-    console.log(`UDF History request: ${symbol}, ${resolution}, ${from}-${to}`);
-    
-    // Convert UNIX timestamps to dates for readability
-    const fromDate = new Date(parseInt(from) * 1000);
-    const toDate = new Date(parseInt(to) * 1000);
-    
-    // Generate mock price data
-    const timestamps = [];
-    const opens = [];
-    const highs = [];
-    const lows = [];
-    const closes = [];
-    const volumes = [];
-    
-    let currentTimestamp = parseInt(from);
-    const oneDayInSeconds = 86400; // 24 hours in seconds
-    
-    // Generate one data point per day
-    while (currentTimestamp <= parseInt(to)) {
-        timestamps.push(currentTimestamp);
-        
-        // Simple pseudorandom but deterministic number generator
-        const seed = symbol.charCodeAt(0) + currentTimestamp;
-        const random = (seed % 100) / 100;
-        const priceBase = 100 + (symbol.length * 10);
-        
-        const open = priceBase + random * 20;
-        const close = open + (random - 0.5) * 10;
-        const high = Math.max(open, close) + random * 5;
-        const low = Math.min(open, close) - random * 5;
-        const volume = Math.floor(10000 + random * 50000);
-        
-        opens.push(open.toFixed(2));
-        closes.push(close.toFixed(2));
-        highs.push(high.toFixed(2));
-        lows.push(low.toFixed(2));
-        volumes.push(volume);
-        
-        currentTimestamp += oneDayInSeconds;
-    }
-    
-    res.json({
-        s: "ok",
-        t: timestamps,
-        o: opens,
-        h: highs,
-        l: lows,
-        c: closes,
-        v: volumes
-    });
-});
-
-app.get('/udf/symbols', (req, res) => {
-    const { symbol } = req.query;
-    
-    res.json({
-        name: symbol,
-        ticker: symbol,
-        description: `${symbol} AI Model`,
-        type: "crypto",
-        session: "24x7",
-        exchange: "Alpaca Network",
-        listed_exchange: "Alpaca Network",
-        timezone: "Etc/UTC",
-        minmov: 1,
-        pricescale: 100,
-        has_intraday: true,
-        supported_resolutions: ["1", "5", "15", "30", "60", "240", "1D", "1W", "1M"],
-        currency_code: "USD"
-    });
-});
-
-app.get('/udf/config', (req, res) => {
-    res.json({
-        supported_resolutions: ["1", "5", "15", "30", "60", "240", "1D", "1W", "1M"],
-        supports_group_request: false,
-        supports_marks: false,
-        supports_search: true,
-        supports_timescale_marks: false,
-        symbols_types: [
-            {name: "AI Models", value: "crypto"}
-        ]
-    });
-});
-
-app.get('/udf/time', (req, res) => {
-    res.send(Math.floor(Date.now() / 1000).toString());
-});
-
-app.get('/health', (req, res) => {
-    res.json({
-        status: "ok",
-        timestamp: new Date().toISOString()
-    });
-});
-
-// Start the server
-app.listen(PORT, () => {
-    console.log(`UDF server running at http://localhost:${PORT}`);
-});
-EOL
-
-cd ~/udf-server
-npm init -y
-npm install express cors
-cd ~
-
-# Start the UDF server on port 3002
-echo "Starting UDF server on port 3002..."
-cd ~/udf-server
-sudo -E nohup node server.js > ~/udf-server.log 2>&1 &
-cd ~
-sleep 3
-echo "UDF server started successfully"
-
-# Start the backend on port 3001
-echo "===== Starting main backend on port 3001 ====="
-cd ~/backend
-sudo NODE_ENV=production nohup node dist/server.js > ~/backend.log 2>&1 &
-sleep 5
-echo "Backend server started successfully"
-
-echo "===== Deployment completed ====="
-echo "Completed at $(date)"
-echo "UDF Server running on port 3002"
-echo "Main Backend running on port 3001"
-'@
-
-        # Save the script to a temporary file with explicit LF endings
-        $tempScriptPath = Join-Path $tempDir "deploy.sh"
-        [System.IO.File]::WriteAllText($tempScriptPath, $bashScript, [System.Text.UTF8Encoding]::new($false))
-        
-        # Make sure the line endings are correct - convert CRLF to LF
-        $content = [System.IO.File]::ReadAllBytes($tempScriptPath)
-        $newContent = New-Object System.Collections.ArrayList
-        
-        for ($i = 0; $i -lt $content.Length; $i++) {
-            # Skip CR (13) if it's followed by LF (10)
-            if ($content[$i] -eq 13 -and $i + 1 -lt $content.Length -and $content[$i + 1] -eq 10) {
-                continue
-            }
-            [void]$newContent.Add($content[$i])
-        }
-        
-        [System.IO.File]::WriteAllBytes($tempScriptPath, $newContent.ToArray())
-
-        # Upload and execute the script
-        scp -i "$SSH_KEY" $tempScriptPath "${SSH_USER}@${EC2_INSTANCE}:~/deploy.sh"
-        ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ~/deploy.sh && ~/deploy.sh"
-
-        # Configure Nginx to handle API prefixes and HTTPS backend
-        $nginxConfig = @'
-# For more information on configuration, see:
-#   * Official English Documentation: http://nginx.org/en/docs/
-#   * Official Russian Documentation: http://nginx.org/ru/docs/
-
-user nginx;
-worker_processes auto;
-error_log /var/log/nginx/error.log;
-pid /run/nginx.pid;
-
-# Load dynamic modules. See /usr/share/doc/nginx/README.dynamic.
-include /usr/share/nginx/modules/*.conf;
-
-events {
-    worker_connections 1024;
-}
-
-http {
-    log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
-                      '$status $body_bytes_sent "$http_referer" '
-                      '"$http_user_agent" "$http_x_forwarded_for"';
-
-    log_format main_with_query '$remote_addr - $remote_user [$time_local] '
-                               '"$request" $status $body_bytes_sent '
-                               '"$http_referer" "$http_user_agent" '
-                               '"$http_x_forwarded_for" - Query: "$query_string" Args: "$args"';
-
-    access_log  /var/log/nginx/access.log  main;
-
-    sendfile            on;
-    tcp_nopush          on;
-    tcp_nodelay         on;
-    keepalive_timeout   65;
-    types_hash_max_size 4096;
-
-    include             /etc/nginx/mime.types;
-    default_type        application/octet-stream;
-
-    # Compression settings
-    gzip on;
-    gzip_disable "msie6";
-    gzip_comp_level 6;
-    gzip_min_length 1100;
-    gzip_buffers 16 8k;
-    gzip_proxied any;
-    gzip_types text/plain text/css application/json application/x-javascript application/javascript text/xml application/xml application/xml+rss text/javascript;
-
-    # Main server block
-    server {
-        listen 80;
-        server_name _;
-
-        # Increase buffer sizes for this server
-        proxy_buffer_size 128k;
-        proxy_buffers 4 256k;
-        proxy_busy_buffers_size 256k;
-
-        # Debug headers to trace the request
-        add_header X-Backend-Server $hostname;
-        add_header X-Request-ID $request_id;
-
-        # Set longer timeouts for slower endpoints
-        proxy_connect_timeout 60s;
-        proxy_send_timeout 60s;
-        proxy_read_timeout 60s;
-
-        # Root health check endpoint - special case
-        location = /health {
-            access_log /var/log/nginx/health_debug.log main_with_query;
-
-            # Route to the real backend
-            proxy_pass https://localhost:3001/api/health;
-
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-            # Do not buffer
-            proxy_buffering off;
+        # Create deployment archive
+        Write-Host "`nCreating deployment archive..." -ForegroundColor Cyan
+        try {
+            Push-Location $tempDir
+            Compress-Archive -Path "*" -DestinationPath $archivePath -Force
+            Pop-Location
+            
+            $archiveSize = (Get-Item $archivePath).Length
+            Write-Host "  + Created archive ($('{0:N2}' -f ($archiveSize / 1MB)) MB)" -ForegroundColor Green
+        } catch {
+            Write-Host "  ! Failed to create archive: $_" -ForegroundColor Red
+            throw
         }
 
-        # UDF endpoint handling - No /api prefix
-        location /udf/ {
-            access_log /var/log/nginx/udf_debug.log main_with_query;
+        # Upload archive to server
+        Write-Host "`nUploading archive to server..." -ForegroundColor Cyan
+        $keyPath = Join-Path $PSScriptRoot $SSH_KEY
+        scp -i "$keyPath" $archivePath "${SSH_USER}@${EC2_INSTANCE}:~/backend.zip"
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to upload archive to server"
+        }
+        Write-Host "  + Uploaded archive successfully" -ForegroundColor Green
 
-            # Route to the UDF server
-            proxy_pass http://localhost:3002;
+        # Execute remote deployment script
+        Write-Host "`nExecuting remote deployment script..." -ForegroundColor Cyan
+        $scriptResult = $remoteScript | ssh -i "$keyPath" "${SSH_USER}@${EC2_INSTANCE}" "bash -s"
+        Write-Host $scriptResult
 
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-            # Do not buffer
-            proxy_buffering off;
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "Deployment failed with exit code $LASTEXITCODE" -ForegroundColor Red
+            Write-Host "Error output:" -ForegroundColor Red
+            Write-Host $scriptResult -ForegroundColor Red
+            throw "Deployment failed"
         }
 
-        # Direct access to token endpoint - commonly used with the base URL
-        location = /tokens {
-            access_log /var/log/nginx/tokens_debug.log main_with_query;
-            
-            # Route to the real backend with api prefix
-            proxy_pass https://localhost:3001/api/tokens;
-            
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-            
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            
-            # Do not buffer
-            proxy_buffering off;
-        }
+        # Upload Nginx config
+        Write-Host "  > Uploading Nginx configuration..." -NoNewline
         
-        # Direct access to auth endpoint - also handle auth/status and auth/health
-        location /auth {
-            access_log /var/log/nginx/auth_debug.log main_with_query;
-            
-            # Route directly to the auth API
-            proxy_pass https://localhost:3001/api/auth;
-            
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-            
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            
-            # Add debugging headers
-            add_header X-Original-URI $request_uri;
-            add_header X-Rewritten-URI $uri;
-            
-            # Do not buffer
-            proxy_buffering off;
-        }
+        # Upload and execute the Nginx update script
+        $nginxScript = Get-Content (Join-Path $PSScriptRoot "update-nginx.sh") -Raw
+        $nginxScript | ssh -i "$keyPath" "${SSH_USER}@${EC2_INSTANCE}" "cat > ~/update-nginx.sh"
+        ssh -i "$keyPath" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ~/update-nginx.sh && sudo ~/update-nginx.sh"
         
-        # Direct access to huggingface endpoint
-        location /huggingface/ {
-            access_log /var/log/nginx/huggingface_debug.log main_with_query;
-            
-            # Route to the real backend with api prefix
-            proxy_pass https://localhost:3001/api/huggingface/;
-            
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-            
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            
-            # Do not buffer
-            proxy_buffering off;
+        Write-Host "`r  + Uploaded and applied Nginx configuration" -ForegroundColor Green
+
+        # Test and reload Nginx
+        Write-Host "  > Testing Nginx configuration..." -NoNewline
+        $testResult = ssh -i "$keyPath" "${SSH_USER}@${EC2_INSTANCE}" "sudo nginx -t 2>&1"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "`r  - Nginx configuration test failed" -ForegroundColor Red
+            Write-Host "    Error: $testResult" -ForegroundColor Red
+            throw "Nginx configuration test failed"
         }
-        
-        # Direct access to assets endpoint
-        location /assets/ {
-            access_log /var/log/nginx/assets_debug.log main_with_query;
-            
-            # Route to the real backend with api prefix
-            proxy_pass https://localhost:3001/api/assets/;
-            
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-            
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            
-            # Do not buffer
-            proxy_buffering off;
+        Write-Host "`r  + Nginx configuration test passed" -ForegroundColor Green
+
+        Write-Host "  > Reloading Nginx..." -NoNewline
+        $reloadResult = ssh -i "$keyPath" "${SSH_USER}@${EC2_INSTANCE}" "sudo systemctl reload nginx 2>&1"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "`r  - Failed to reload Nginx" -ForegroundColor Red
+            Write-Host "    Error: $reloadResult" -ForegroundColor Red
+            throw "Failed to reload Nginx"
         }
-        
-        # Direct access to portfolio endpoint
-        location /portfolio/ {
-            access_log /var/log/nginx/portfolio_debug.log main_with_query;
-            
-            # Route to the real backend with api prefix
-            proxy_pass https://localhost:3001/api/portfolio/;
-            
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-            
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            
-            # Do not buffer
-            proxy_buffering off;
-        }
-        
-        # Direct access to models endpoint
-        location /models {
-            access_log /var/log/nginx/models_debug.log main_with_query;
-            
-            # Route to the real backend with api prefix
-            proxy_pass https://localhost:3001/api/huggingface/models;
-            
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-            
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            
-            # Do not buffer
-            proxy_buffering off;
-        }
+        Write-Host "`r  + Nginx reloaded successfully" -ForegroundColor Green
 
-        # API endpoints with /api prefix preserved
-        location /api/ {
-            access_log /var/log/nginx/api_debug.log main_with_query;
-
-            # Route to the real backend
-            proxy_pass https://localhost:3001;
-
-            # Skip SSL verification for local connections
-            proxy_ssl_verify off;
-
-            # Important headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-            # Do not buffer
-            proxy_buffering off;
-        }
-
-        # Default handler
-        location / {
-            access_log /var/log/nginx/default_debug.log main_with_query;
-            
-            # Just return a simple notice
-            return 200 'API Server is running. Please use /api/ endpoints.';
-        }
-    }
-}
-'@
-
-        # Convert the Nginx config from CRLF to LF
-        $nginxConfig = $nginxConfig -replace "`r`n", "`n"
-        $tempNginxPath = Join-Path $tempDir "nginx.conf"
-        [System.IO.File]::WriteAllText($tempNginxPath, $nginxConfig, [System.Text.UTF8Encoding]::new($false))
-
-        # Apply the Nginx configuration and restart
-        $applyScript = @'
-#!/bin/bash
-# Apply Nginx configuration
-echo "===== Configuring Nginx ====="
-echo "Started at $(date)"
-
-# Backup existing configuration
-sudo cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.bak.$(date +%s)
-
-# Apply new configuration
-sudo cp ~/nginx.conf /etc/nginx/nginx.conf
-
-# Test Nginx configuration
-echo 'Testing Nginx configuration...'
-sudo nginx -t
-
-# If test successful, restart Nginx
-if [ $? -eq 0 ]; then
-    echo 'Nginx configuration is valid, restarting service...'
-    sudo systemctl restart nginx
-    echo 'Nginx restarted.'
-else
-    echo 'Nginx configuration test failed. Please check the configuration.'
-    exit 1
-fi
-
-# Test endpoints
-echo "===== Testing Endpoints ====="
-echo "Testing UDF endpoint directly:"
-curl -s http://localhost:3002/udf/history?symbol=MISTRAL\&resolution=D\&from=1609459200\&to=1614556800 | head -c 100
-
-echo ""
-echo "Testing health endpoint directly (HTTPS):"
-curl -sk https://localhost:3001/api/health
-
-echo ""
-echo "Testing via Nginx - Health endpoint:"
-curl -s http://localhost/health
-
-echo ""
-echo "Testing via Nginx - Assets endpoint with /api prefix:"
-curl -s http://localhost/api/assets
-
-echo ""
-echo "Testing via Nginx - Assets endpoint without /api prefix (following redirects):"
-curl -sL http://localhost/assets
-
-echo ""
-echo "===== Setup Completed ====="
-echo "Completed at $(date)"
-
-echo ""
-echo "Use the following URLs to test through Cloudflare:"
-echo "- UDF: https://backend.alpacanetwork.ai/udf/history?symbol=MISTRAL&resolution=D&from=1609459200&to=1614556800"
-echo "- API with prefix: https://backend.alpacanetwork.ai/api/tokens"
-echo "- API direct: https://backend.alpacanetwork.ai/assets"
-echo "- Health: https://backend.alpacanetwork.ai/health"
-
-# Show running processes
-echo ""
-echo "Running Node.js processes:"
-ps aux | grep node | grep -v grep
-'@
-        
-        # Convert the apply script from CRLF to LF and save it
-        $applyScript = $applyScript -replace "`r`n", "`n"
-        $applyScriptPath = Join-Path $tempDir "apply-nginx.sh"
-        [System.IO.File]::WriteAllText($applyScriptPath, $applyScript, [System.Text.UTF8Encoding]::new($false))
-        
-        # Upload and execute the scripts
-        scp -i "$SSH_KEY" $tempNginxPath "${SSH_USER}@${EC2_INSTANCE}:~/nginx.conf"
-        scp -i "$SSH_KEY" $applyScriptPath "${SSH_USER}@${EC2_INSTANCE}:~/apply-nginx.sh"
-        ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ~/apply-nginx.sh && ~/apply-nginx.sh"
-
-        # Wait for the server to start
-        Write-Host "Waiting for server to start..." -ForegroundColor Cyan
-        Start-Sleep -Seconds 10
-
-        Write-Host "`nDeployment complete!" -ForegroundColor Green
+        Write-Host "Deployment completed successfully" -ForegroundColor Green
     }
     finally {
         # Clean up local temporary files
@@ -707,8 +469,8 @@ ps aux | grep node | grep -v grep
     [System.IO.File]::WriteAllText($tempScriptPath, $restartScript, [System.Text.UTF8Encoding]::new($false))
 
     # Upload and execute
-    scp -i "$SSH_KEY" $tempScriptPath "${SSH_USER}@${EC2_INSTANCE}:~/restart.sh"
-    ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ~/restart.sh && ~/restart.sh"
+    scp -i "$SSH_KEY" $tempScriptPath "${SSH_USER}@${EC2_INSTANCE}:${tempScriptPath}"
+    ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ${tempScriptPath} && ${tempScriptPath}"
 
     # Clean up
     Remove-Item -Path $tempScriptPath -Force -ErrorAction SilentlyContinue
@@ -774,8 +536,8 @@ echo "Completed at $(date)"
     [System.IO.File]::WriteAllText($tempScriptPath, $testScript, [System.Text.UTF8Encoding]::new($false))
 
     # Upload and execute
-    scp -i "$SSH_KEY" $tempScriptPath "${SSH_USER}@${EC2_INSTANCE}:~/test.sh"
-    $result = ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ~/test.sh && ~/test.sh"
+    scp -i "$SSH_KEY" $tempScriptPath "${SSH_USER}@${EC2_INSTANCE}:${tempScriptPath}"
+    $result = ssh -i "$SSH_KEY" "${SSH_USER}@${EC2_INSTANCE}" "chmod +x ${tempScriptPath} && ${tempScriptPath}"
 
     # Display results
     Write-Host "Test Results:" -ForegroundColor Yellow
@@ -843,4 +605,7 @@ switch ($Action) {
     }
 }
 
-Write-Host "===== Script Execution Completed =====" -ForegroundColor Cyan 
+Write-Host "===== Script Execution Completed =====" -ForegroundColor Cyan
+
+# Create logs directory
+New-Item -ItemType Directory -Path "logs" -Force | Out-Null
