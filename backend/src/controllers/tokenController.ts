@@ -76,10 +76,10 @@ export const getAllTokens = async (req: Request, res: Response) => {
 
     // Check if we have valid cached data
     const now = Date.now();
-    if (cachedTokens && now - lastFetchTime < CACHE_DURATION) {
-      logger.info(`Returning ${cachedTokens.length} cached tokens`);
-      return res.json(cachedTokens);
-    }
+    // if (cachedTokens && now - lastFetchTime < CACHE_DURATION) {
+    //   logger.info(`Returning ${cachedTokens.length} cached tokens`);
+    //   return res.json(cachedTokens);
+    // }
 
     // Fetch from MongoDB
     const tokens = (await Token.find().lean()) as unknown as TokenInfo[];
