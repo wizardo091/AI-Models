@@ -1,6 +1,7 @@
 import { ethers } from "ethers";
 import axios from "axios";
 import { TokenInfo, GraduatedEvent } from "../types/token";
+import { ContractTokenInfo } from "../abi/bonding";
 import logger from "../config/logger";
 import {
   BONDING_ABI,
@@ -21,7 +22,6 @@ class TokenService {
   private cachedTokens: TokenInfo[] | null = null;
   private lastFetchTime: number = 0;
   private readonly CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
-  private useMockData: boolean = false;
   private isFetchingTokens: boolean = false;
   private knownTokenAddresses: Set<string> = new Set();
   private lastProcessedIndex: number = 0;
@@ -489,7 +489,7 @@ class TokenService {
         logger.warn(
           "BaseScan API key is missing, falling back to generated count"
         );
-        return this.generateRealisticHolderCount(tokenAddress);
+        return "0";
       }
 
       const response = await axiosInstance.get(etherscanV2Url, {
@@ -519,7 +519,7 @@ class TokenService {
             response.data
           )}`
         );
-        return this.generateRealisticHolderCount(tokenAddress);
+        return "0";
       }
 
       logger.info(`Fetched holder count for ${tokenAddress}: ${holderCount}`);
@@ -527,55 +527,39 @@ class TokenService {
     } catch (error) {
       logger.error(`Error fetching holder count for ${tokenAddress}:`, error);
       // Fallback mechanism to generate a realistic holder count
-      return this.generateRealisticHolderCount(tokenAddress);
+      return "0";
     }
-  }
-
-  // Generate a more realistic holder count based on token address and market cap
-  private generateRealisticHolderCount(tokenAddress: string): string {
-    // Use the last 8 characters of the address to generate a consistent seed
-    const seed = parseInt(tokenAddress.slice(-8), 16) || 0;
-
-    // Base count between 100 and 1000
-    let count = 100 + (seed % 900);
-
-    // Some tokens are more popular (10% chance of having more holders)
-    if (seed % 10 === 0) {
-      count = 500 + (seed % 500);
-    }
-
-    // Very few tokens are extremely popular (1% chance)
-    if (seed % 100 === 0) {
-      count = 800 + (seed % 200);
-    }
-
-    logger.info(
-      `Generated realistic holder count for ${tokenAddress}: ${count}`
-    );
-    return count.toString();
   }
 
   private async formatTokenInfo(
-    contractTokenInfo: any,
+    contractTokenInfo: ContractTokenInfo,
     modelData: any,
     holderCount: string
   ): Promise<TokenInfo> {
     try {
+      const graduatedEvent = await this.getGraduatedEventForToken(
+        contractTokenInfo.token
+      );
+      const change = contractTokenInfo.data.price
+        .sub(contractTokenInfo.data.prevPrice)
+        .mul(ethers.BigNumber.from(10).pow(4))
+        .div(contractTokenInfo.data.prevPrice);
+
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name || "Unknown Token",
         MarketCap: this.formatCurrencyValue(
-          contractTokenInfo.data.marketCap.toString()
+          ethers.utils.formatEther(contractTokenInfo.data.marketCap)
         ),
-        hrChg24: "0.00%",
+        hrChg24: `${(Number(change.toString()) / 100).toFixed(2)}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
-          contractTokenInfo.data.liquidity.toString()
+          ethers.utils.formatEther(contractTokenInfo.data.liquidity)
         ),
         Holders: holderCount,
         contractAddress: contractTokenInfo.token,
-        website: contractTokenInfo.website || "",
+        website: contractTokenInfo.website,
         isGraduated: contractTokenInfo.tradingOnUniswap,
-        graduationTime: 0,
+        graduationTime: graduatedEvent?.blockNumber ?? 0, // Block number when the graduation event was emitted
         verifiedAt: Date.now(),
         warningMessage: undefined,
       };
@@ -729,22 +713,16 @@ class TokenService {
         throw new Error("Contract not initialized");
       }
 
-      const tokenInfo = await Promise.race([
+      const tokenInfo: ContractTokenInfo = await Promise.race([
         this.contract.tokenInfo(tokenAddress),
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error("Token info fetch timeout")), 15000)
         ),
       ]);
 
-      const [name, symbol, website] = [
-        tokenInfo.data._name,
-        tokenInfo.data.ticker,
-        tokenInfo.website,
-      ];
-
       // Fetch model data and holder count in parallel
       const [modelData, holderCount] = await Promise.all([
-        this.fetchModelData(website),
+        this.fetchModelData(tokenInfo.website),
         this.getHolderCount(tokenAddress),
       ]);
 

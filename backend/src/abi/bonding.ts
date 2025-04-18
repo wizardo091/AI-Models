@@ -3,7 +3,7 @@ import { ethers, BigNumber } from "ethers";
 /**
  * TokenInfo structure returned by the Bonding contract
  */
-export interface TokenInfo {
+export interface ContractTokenInfo {
   creator: string;
   token: string;
   agentToken: string;
@@ -37,16 +37,19 @@ export interface TokenInfo {
 /**
  * Calculate price based on bonding curve formula
  * In the bonding curve, price = supply / liquidity
- * 
+ *
  * @param supply The token supply
  * @param liquidity The liquidity amount
  * @returns The calculated price
  */
-export function calculatePrice(supply: BigNumber, liquidity: BigNumber): number {
+export function calculatePrice(
+  supply: BigNumber,
+  liquidity: BigNumber
+): number {
   if (liquidity.isZero() || supply.isZero()) {
     return 0;
   }
-  
+
   try {
     return parseFloat(ethers.utils.formatEther(supply.div(liquidity)));
   } catch (error) {
@@ -57,18 +60,18 @@ export function calculatePrice(supply: BigNumber, liquidity: BigNumber): number 
 
 /**
  * Calculate new price after a buy event
- * 
+ *
  * @param currentSupply Current token supply
  * @param currentLiquidity Current liquidity
  * @param amountIn Amount of asset tokens being added
  * @returns The new price
  */
 export function calculateBuyPrice(
-  currentSupply: BigNumber, 
-  currentLiquidity: BigNumber, 
+  currentSupply: BigNumber,
+  currentLiquidity: BigNumber,
   amountIn: BigNumber
 ): number {
-  // For buys: 
+  // For buys:
   // - Supply increases
   // - Liquidity increases
   // - Price = newSupply / newLiquidity
@@ -79,15 +82,15 @@ export function calculateBuyPrice(
 
 /**
  * Calculate new price after a sell event
- * 
+ *
  * @param currentSupply Current token supply
  * @param currentLiquidity Current liquidity
  * @param amountOut Amount of asset tokens being removed
  * @returns The new price
  */
 export function calculateSellPrice(
-  currentSupply: BigNumber, 
-  currentLiquidity: BigNumber, 
+  currentSupply: BigNumber,
+  currentLiquidity: BigNumber,
   amountOut: BigNumber
 ): number {
   // For sells:
@@ -97,4 +100,4 @@ export function calculateSellPrice(
   const newSupply = currentSupply.sub(amountOut);
   const newLiquidity = currentLiquidity.sub(amountOut);
   return calculatePrice(newSupply, newLiquidity);
-} 
+}
