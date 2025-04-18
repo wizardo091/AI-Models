@@ -545,6 +545,14 @@ class TokenService {
         .mul(ethers.BigNumber.from(10).pow(4))
         .div(contractTokenInfo.data.prevPrice);
 
+      // Convert to float (assuming no decimals)
+      const pacaInUSD = 10; // Assume 1 PACA equals to 10 USD
+      const priceFloat = parseFloat(contractTokenInfo.data.price.toString());
+      const priceInPaca = (1 / priceFloat).toFixed(6).replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInUSD = (pacaInUSD / priceFloat)
+        .toFixed(6)
+        .replace(/\.?0+$/, ""); // Trim trailing zeros
+
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name || "Unknown Token",
         MarketCap: this.formatCurrencyValue(
@@ -560,6 +568,8 @@ class TokenService {
         website: contractTokenInfo.website,
         isGraduated: contractTokenInfo.tradingOnUniswap,
         graduationTime: graduatedEvent?.blockNumber ?? 0, // Block number when the graduation event was emitted
+        priceInPaca: priceInPaca,
+        priceInUSD: priceInUSD,
         verifiedAt: Date.now(),
         warningMessage: undefined,
       };
@@ -766,6 +776,8 @@ class TokenService {
         website: "",
         isGraduated: false,
         graduationTime: 0,
+        priceInPaca: "0",
+        priceInUSD: "0",
         verifiedAt: Date.now(),
         warningMessage:
           "Financial data pending verification. Do not make investment decisions based on this information.",
