@@ -1,11 +1,74 @@
 import { Request, Response } from "express";
 import tokenService from "../services/tokenService";
 import logger from "../config/logger";
+// import Token from "../models/Token";
+import Token from "../models/TokenList";
+
+import { TokenInfo } from "../types/token";
 
 // Cache configuration
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
-let cachedTokens: any[] | null = null;
+let cachedTokens: TokenInfo[] | null = null;
 let lastFetchTime: number = 0;
+
+// Periodic token update function
+(function updateTokensPeriodically() {
+  async function updateTokens() {
+    try {
+      logger.info("Starting periodic token update");
+
+      // Fetch tokens from external service
+      const tokens = await tokenService.getAllTokens();
+
+      // Deduplicate tokens based on contractAddress
+      const seen = new Map();
+      const uniqueTokens = tokens.filter((token) => {
+        if (token.contractAddress && !seen.has(token.contractAddress)) {
+          seen.set(token.contractAddress, true);
+          return true;
+        }
+        return false;
+      });
+
+      // Update or insert tokens in MongoDB
+      for (const token of uniqueTokens) {
+        await Token.findOneAndUpdate(
+          { contractAddress: token.contractAddress },
+          {
+            $set: {
+              Token: token.Token,
+              MarketCap: token.MarketCap,
+              hrChg24: token.hrChg24,
+              imgurl: token.imgurl,
+              TVL: token.TVL,
+              Holders: token.Holders,
+              contractAddress: token.contractAddress,
+              website: token.website,
+              isGraduated: token.isGraduated || false,
+              graduationTime: token.graduationTime || 0,
+              verifiedAt: token.verifiedAt,
+              warningMessage: token.warningMessage,
+              lastUpdated: new Date(),
+            },
+          },
+          {
+            upsert: true,
+            new: true,
+            setDefaultsOnInsert: true,
+          }
+        );
+      }
+
+      logger.info(`Updated/Inserted ${uniqueTokens.length} tokens in MongoDB`);
+    } catch (error) {
+      logger.error("Error in periodic token update:", error);
+    }
+  }
+
+  // Run immediately and then every 15 seconds
+  updateTokens();
+  setInterval(updateTokens, 15 * 1000);
+})();
 
 export const getAllTokens = async (req: Request, res: Response) => {
   try {
@@ -13,31 +76,20 @@ export const getAllTokens = async (req: Request, res: Response) => {
 
     // Check if we have valid cached data
     const now = Date.now();
-    if (cachedTokens && now - lastFetchTime < CACHE_DURATION) {
-      logger.info(`Returning ${cachedTokens.length} cached tokens`);
-      return res.json(cachedTokens);
-    }
+    // if (cachedTokens && now - lastFetchTime < CACHE_DURATION) {
+    //   logger.info(`Returning ${cachedTokens.length} cached tokens`);
+    //   return res.json(cachedTokens);
+    // }
 
-    // If cache is invalid or missing, fetch new data
-    const tokens = await tokenService.getAllTokens();
-    logger.info(`Retrieved ${tokens.length} tokens from service`);
-
-    // Deduplicate tokens based on contractAddress
-    const seen = new Map();
-    const uniqueTokens = [];
-
-    for (const token of tokens) {
-      if (token.contractAddress && !seen.has(token.contractAddress)) {
-        seen.set(token.contractAddress, true);
-        uniqueTokens.push(token);
-      }
-    }
+    // Fetch from MongoDB
+    const tokens = (await Token.find().lean()) as unknown as TokenInfo[];
+    logger.info(`Retrieved ${tokens.length} tokens from MongoDB`);
 
     // Update cache
-    cachedTokens = uniqueTokens;
+    cachedTokens = tokens;
     lastFetchTime = now;
 
-    res.json(uniqueTokens);
+    res.json(tokens);
   } catch (error) {
     logger.error("Error in getAllTokens controller:", error);
 
@@ -47,12 +99,10 @@ export const getAllTokens = async (req: Request, res: Response) => {
       return res.json(cachedTokens);
     }
 
-    res
-      .status(500)
-      .json({
-        error: "Failed to fetch tokens",
-        details: error instanceof Error ? error.message : String(error),
-      });
+    res.status(500).json({
+      error: "Failed to fetch tokens",
+      details: error instanceof Error ? error.message : String(error),
+    });
   }
 };
 
@@ -95,9 +145,9 @@ export const getTokenGraduationStatus = async (req: Request, res: Response) => {
 
     res.json(data);
   } catch (error) {
-    logger.error("Error in getTokenHolders controller:", error);
+    logger.error("Error in getTokenGraduationStatus controller:", error);
     res.status(500).json({
-      error: "Failed to fetch token holders",
+      error: "Failed to fetch token graduation status",
       details: error instanceof Error ? error.message : String(error),
     });
   }
