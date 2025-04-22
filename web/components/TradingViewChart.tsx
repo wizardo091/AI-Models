@@ -129,7 +129,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
         ) => {
           setTimeout(async () => {
             try {
-              console.log(periodParams);
+              // console.log(periodParams);
 
               const response = await axios.get(`${ENVS.API_URL}/udf/history`, {
                 params: {
