@@ -67,6 +67,7 @@ class PriceHistoryService {
 
   /**
    * Fetch historical events for the token to reconstruct price history
+   * Also fetches the most recent event before the time range if it exists
    */
   private async fetchHistoricalEvents(
     tokenAddress: string,
@@ -94,6 +95,7 @@ class PriceHistoryService {
       const mintFilter = pairContract.filters.Mint();
       const swapFilter = pairContract.filters.Swap();
 
+      // Get all historical events
       const events = await Promise.all([
         pairContract.queryFilter(mintFilter),
         pairContract.queryFilter(swapFilter),
@@ -111,7 +113,10 @@ class PriceHistoryService {
         };
       });
 
-      return await Promise.all(eventPromises);
+      const timestampedEvents = await Promise.all(eventPromises);
+      
+      // Sort events by timestamp
+      return timestampedEvents.sort((a, b) => a.timestamp - b.timestamp);
     } catch (error) {
       logger.error(
         `Error fetching historical events for ${tokenAddress}:`,
@@ -217,46 +222,81 @@ class PriceHistoryService {
         return [];
       }
 
-      // Get historical events and sort events by block number
-      const events = (
-        await this.fetchHistoricalEvents(tokenAddress, from, to)
-      ).sort((a, b) => a.event.blockNumber - b.event.blockNumber);
+      // Get all historical events including those before the time range
+      const allEvents = await this.fetchHistoricalEvents(tokenAddress, 0, to);
 
-      if (events.length === 0) {
+      if (allEvents.length === 0) {
         logger.warn(`No historical events found for ${tokenAddress}`);
         return [];
       }
 
-      // The First event should be Mint Event
-      const mintEvent = events[0].event;
-      let [reserve0, reserve1] = mintEvent.args! as [BigNumber, BigNumber];
-      const k = reserve0.mul(reserve1);
-      // console.log(reserve0, reserve1, k);
+      // Find the most recent event before the time range
+      let lastEventBeforeRange = allEvents.filter(e => e.timestamp < from).pop();
+      
+      // Filter events within our time range
+      const eventsInRange = allEvents.filter(
+        e => e.timestamp >= from && e.timestamp <= to
+      );
 
+      // Initialize price tracking variables
+      let lastPrice = 0;
       const priceHistory: PriceHistory[] = [];
-      for (let i = 1; i < events.length; i++) {
-        if (events[i].event.event !== "Swap") continue;
 
-        const [amount0In, amount0Out, amount1In, amount1Out] = events[i].event
-          .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+      // If we have an event before the range, calculate its price
+      if (lastEventBeforeRange) {
+        if (lastEventBeforeRange.event.event === "Mint") {
+          const [reserve0, reserve1] = lastEventBeforeRange.event.args! as [BigNumber, BigNumber];
+          lastPrice = reserve0.div(reserve1).toNumber();
+        } else if (lastEventBeforeRange.event.event === "Swap") {
+          // Find the mint event to get initial reserves
+          const mintEvent = allEvents.find(e => e.event.event === "Mint")!;
+          let [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
 
-        const newReserve0 = reserve0.add(amount0In).sub(amount0Out);
-        const newReserve1 = reserve1.add(amount1In).sub(amount1Out);
+          // Apply all swaps up to our lastEventBeforeRange to get the correct price
+          for (const e of allEvents) {
+            if (e.timestamp > lastEventBeforeRange.timestamp) break;
+            if (e.event.event !== "Swap") continue;
 
-        priceHistory.push({
-          timestamp: events[i].timestamp,
-          price: newReserve0.div(newReserve1).toNumber(),
-        });
-
-        reserve0 = newReserve0;
-        reserve1 = newReserve1;
+            const [amount0In, amount0Out, amount1In, amount1Out] = e.event.args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+            reserve0 = reserve0.add(amount0In).sub(amount0Out);
+            reserve1 = reserve1.add(amount1In).sub(amount1Out);
+          }
+          
+          lastPrice = reserve0.div(reserve1).toNumber();
+        }
       }
 
-      // console.log(priceHistory);
+      // Process events in range
+      if (eventsInRange.length > 0) {
+        let [reserve0, reserve1] = [BigNumber.from(0), BigNumber.from(0)];
+        
+        // Find the mint event to get initial reserves
+        const mintEvent = allEvents.find(e => e.event.event === "Mint")!;
+        [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
+
+        // Apply all swaps up to and including our range
+        for (const e of allEvents) {
+          if (e.timestamp > to) break;
+          if (e.event.event !== "Swap") continue;
+
+          const [amount0In, amount0Out, amount1In, amount1Out] = e.event.args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+          reserve0 = reserve0.add(amount0In).sub(amount0Out);
+          reserve1 = reserve1.add(amount1In).sub(amount1Out);
+
+          if (e.timestamp >= from) {
+            const price = reserve0.div(reserve1).toNumber();
+            priceHistory.push({
+              timestamp: e.timestamp,
+              price
+            });
+            lastPrice = price;
+          }
+        }
+      }
 
       // Calculate resolution in seconds
       const resolutionInSeconds = this.getResolutionInSeconds(resolution);
-      const barCount = (to - from) / resolutionInSeconds;
+      const barCount = Math.ceil((to - from) / resolutionInSeconds);
 
       // Process each time interval to create bars
       const bars: Bar[] = [];
@@ -272,28 +312,26 @@ class PriceHistoryService {
           (a) => a.timestamp >= barRange.start && a.timestamp <= barRange.end
         );
 
-        let open = 0;
-        let high = 0;
-        let low = Number.MAX_VALUE;
-        let close = 0;
+        let open = lastPrice; // Default to last known price
+        let high = lastPrice;
+        let low = lastPrice;
+        let close = lastPrice;
 
         // Process each event to calculate OHLCV
-        for (let j = 0; j < intervalPriceHistory.length; j++) {
-          let price = intervalPriceHistory[j].price;
+        if (intervalPriceHistory.length > 0) {
+          open = intervalPriceHistory[0].price;
+          high = open;
+          low = open;
+          close = intervalPriceHistory[intervalPriceHistory.length - 1].price;
 
-          // Update OHLCV
-          if (j === 0) {
-            open = price;
+          // Update high and low based on all prices in the interval
+          for (const priceData of intervalPriceHistory) {
+            high = Math.max(high, priceData.price);
+            low = Math.min(low, priceData.price);
           }
 
-          high = Math.max(high, price);
-          low = Math.min(low, price);
-          close = price;
-        }
-
-        // If we didn't find a valid low price, set it equal to open
-        if (low === Number.MAX_VALUE) {
-          low = open;
+          // Update last known price
+          lastPrice = close;
         }
 
         // Create the bar

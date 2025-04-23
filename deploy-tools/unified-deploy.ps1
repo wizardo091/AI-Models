@@ -219,12 +219,14 @@ function Test-SSHConnection {
         if ($LASTEXITCODE -eq 0) {
             Write-Host "`r  + SSH connection test successful" -ForegroundColor Green
             return $true
-        } else {
+        }
+        else {
             Write-Host "`r  - SSH connection test failed" -ForegroundColor Red
             Write-Host "    Error: $testResult" -ForegroundColor Red
             return $false
         }
-    } catch {
+    }
+    catch {
         Write-Host "`r  - SSH connection test failed with exception" -ForegroundColor Red
         Write-Host "    Error: $_" -ForegroundColor Red
         return $false
@@ -243,13 +245,13 @@ function Format-PM2Table {
         # Use PowerShell's -replace operator for string replacements
         $line = $line `
             -replace [char]0x250C, [char]0x2554 `  # ┌ -> ╔
-            -replace [char]0x2510, [char]0x2557 `  # ┐ -> ╗
-            -replace [char]0x2514, [char]0x255A `  # └ -> ╚
-            -replace [char]0x2518, [char]0x255D `  # ┘ -> ╝
-            -replace [char]0x251C, [char]0x2560 `  # ├ -> ╠
-            -replace [char]0x2524, [char]0x2563 `  # ┤ -> ╣
-            -replace [char]0x2500, [char]0x2550 `  # ─ -> ═
-            -replace [char]0x2502, [char]0x2551    # │ -> ║
+        -replace [char]0x2510, [char]0x2557 `  # ┐ -> ╗
+        -replace [char]0x2514, [char]0x255A `  # └ -> ╚
+        -replace [char]0x2518, [char]0x255D `  # ┘ -> ╝
+        -replace [char]0x251C, [char]0x2560 `  # ├ -> ╠
+        -replace [char]0x2524, [char]0x2563 `  # ┤ -> ╣
+        -replace [char]0x2500, [char]0x2550 `  # ─ -> ═
+        -replace [char]0x2502, [char]0x2551    # │ -> ║
         $formatted += $line
     }
     
@@ -320,15 +322,18 @@ function Deploy-Backend {
                     $output = robocopy $sourcePath $targetPath /E /XD "node_modules" ".git" "coverage" "logs" "test" /NFL /NDL /NJH /NJS /NC /NS 2>&1
                     if ($LASTEXITCODE -lt 8) {
                         Write-Host "`r  + Copied $($item.Path)" -ForegroundColor Green
-                    } else {
+                    }
+                    else {
                         Write-Host "`r  ! Error copying $($item.Path)" -ForegroundColor Red
                         Write-Host "    $output" -ForegroundColor Red
                     }
-                } else {
+                }
+                else {
                     Copy-Item -Path $sourcePath -Destination $targetPath -Force
                     Write-Host "`r  + Copied $($item.Path)" -ForegroundColor Green
                 }
-            } catch {
+            }
+            catch {
                 Write-Host "`r  ! Error copying $($item.Path): $_" -ForegroundColor Red
             }
         }
@@ -345,7 +350,8 @@ function Deploy-Backend {
             
             $archiveSize = (Get-Item $archivePath).Length
             Write-Host "  + Created archive ($('{0:N2}' -f ($archiveSize / 1MB)) MB)" -ForegroundColor Green
-        } catch {
+        }
+        catch {
             Write-Host "  ! Failed to create archive: $_" -ForegroundColor Red
             throw
         }
