@@ -546,11 +546,11 @@ class TokenService {
         .div(contractTokenInfo.data.prevPrice);
 
       // Convert to float (assuming no decimals)
-      const pacaInUSD = 0.0011; // Assume 1 PACA equals to 10 USD
+      const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
       const priceFloat = parseFloat(contractTokenInfo.data.price.toString());
-      const priceInPaca = (1 / priceFloat).toFixed(6).replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInPaca = (1 / priceFloat).toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
       const priceInUSD = (pacaInUSD / priceFloat)
-        .toFixed(6)
+        .toFixed(9)
         .replace(/\.?0+$/, ""); // Trim trailing zeros
 
       const tokenInfo: TokenInfo = {
