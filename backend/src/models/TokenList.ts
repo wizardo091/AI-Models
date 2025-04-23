@@ -30,7 +30,7 @@ const tokenSchema = new mongoose.Schema({
   website: { type: String, required: false },
   isGraduated: { type: Boolean, required: true, default: false },
   graduationTime: { type: Number, required: true, default: 0 },
-  priceinPaca: { type: String, required: false },
+  priceInPaca: { type: String, required: false },
   priceInUSD: { type: String, required: false },
   verifiedAt: { type: Number, required: false },
   warningMessage: { type: String, required: false },

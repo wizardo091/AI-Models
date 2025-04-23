@@ -46,7 +46,7 @@ let lastFetchTime: number = 0;
               website: token.website,
               isGraduated: token.isGraduated,
               graduationTime: token.graduationTime,
-              priceinPaca: token.priceInPaca,
+              priceInPaca: token.priceInPaca,
               priceInUSD: token.priceInUSD,
               verifiedAt: token.verifiedAt,
               warningMessage: token.warningMessage,
