@@ -9,15 +9,12 @@ import Footer from "@/components/ui/Footer";
 import { DataTable } from "@/components/data-table";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
-import Link from "next/link";
 
 import { writeContract, readContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
-import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import FRouter from "@/abi/FRouter.json";
-import FFactory from "@/abi/FFactory.json";
 
 import { ENVS } from "@/configuration";
 import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
@@ -59,7 +56,7 @@ export default function CreatorModelPage({
   params: { creator: string; model: string };
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [tokenAddress, setTokenAddress] = useState<string | null>(null);
+  const [tokenAddress, setTokenAddress] = useState<string>(zeroAddress);
   const [ticker, setTicker] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<
@@ -82,131 +79,129 @@ export default function CreatorModelPage({
     { ssr: false }
   );
 
-  const { address: userAddress, isConnected } = useAccount();
+  // Retry wrapper with backoff (3 attempts max)
+  const retryReadContract = async (data: any, retries = 5) => {
+    for (let attempt = 0; attempt < retries; attempt++) {
+      try {
+        return await readContract(config, data);
+      } catch (err: any) {
+        const isRateLimit = err?.message?.includes("over rate limit");
+        if (isRateLimit && attempt < retries - 1) {
+          const wait = 1000 * Math.pow(2, attempt);
+          console.warn(`Rate limited. Retrying in ${wait / 1000}s...`);
+          await new Promise((res) => setTimeout(res, wait));
+        } else {
+          throw err;
+        }
+      }
+    }
+  };
 
   // Get token address from model name
-  useEffect(() => {
-    const getTokenAddress = async () => {
-      try {
-        // For other models, continue with the existing logic
-        // console.log("Finding token for model:", params.creator, params.model);
-        const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
-        // console.log("Looking for website:", modelUrl);
+  const getTokenAddress = async () => {
+    try {
+      const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
+      let id = 0;
 
-        let id = 0;
-        while (true) {
-          try {
-            // Get token address for this index
-            const tokenAddress = (await readContract(config, {
-              address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-              abi: Bonding.abi as Abi,
-              functionName: "tokenInfos",
-              args: [BigInt(id)],
-            })) as `0x${string}`;
+      while (1) {
+        try {
+          // Fetch token address by index
+          const tokenAddress = (await retryReadContract({
+            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+            abi: Bonding.abi as Abi,
+            functionName: "tokenInfos",
+            args: [BigInt(id)],
+          })) as ` 0x${string}`;
 
-            // Get token info for this address
-            const tokenInfo = (await readContract(config, {
-              address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-              abi: Bonding.abi as Abi,
-              functionName: "tokenInfo",
-              args: [tokenAddress],
-            })) as any[];
+          // Fetch token info
+          const tokenInfo = (await retryReadContract({
+            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+            abi: Bonding.abi as Abi,
+            functionName: "tokenInfo",
+            args: [tokenAddress],
+          })) as any[];
 
-            // Check if this token's website matches our model URL
-            const website = tokenInfo[10]; // website field from Token struct
-            // console.log(`Token ${tokenAddress} website:`, website);
+          const website = tokenInfo[10]?.toLowerCase();
 
-            if (website.toLowerCase() === modelUrl.toLowerCase()) {
-              // console.log("Found matching token:", tokenAddress);
-              setTokenAddress(tokenAddress);
-              setTicker(tokenInfo[4].ticker);
-              setTokenName(tokenInfo[4]._name);
-              break;
-            }
-
-            id++;
-          } catch (err) {
-            // If we get an error, we've likely reached the end of the token list
-            console.log("Reached end of token list or encountered error:", err);
+          if (website === modelUrl.toLowerCase()) {
+            console.log("✅ Found matching token:", tokenAddress);
+            setTokenAddress(tokenAddress);
+            setTicker(tokenInfo[4]?.ticker);
+            setTokenName(tokenInfo[4]?._name);
             break;
           }
+
+          id++;
+        } catch (err) {
+          console.log(
+            `❌ Error at id ${id}, assuming end of list or rate limit:`,
+            err
+          );
+          break;
         }
-      } catch (err) {
-        console.error("Error getting token address:", err);
       }
-    };
+    } catch (err) {
+      console.error("🚨 Failed to resolve token address:", err);
+    }
+  };
 
-    getTokenAddress();
-  }, [params.creator, params.model]);
+  const fetchData = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
+      // Construct the model ID
+      const modelId = `${params.creator}/${params.model}`;
 
-        // Construct the model ID
-        const modelId = `${params.creator}/${params.model}`;
-        // console.log("Fetching model data for:", modelId);
+      // Fetch model data
+      const response = await fetch(
+        `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
+      );
 
-        // Fetch model data
-        const response = await fetch(
-          `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
-        );
+      if (!response.ok) {
+        throw new Error(`Failed to fetch model data: ${response.status}`);
+      }
 
-        if (!response.ok) {
-          throw new Error(`Failed to fetch model data: ${response.status}`);
-        }
+      const data = await response.json();
+      if (!data.model) {
+        throw new Error("Model not found");
+      }
 
-        const data = await response.json();
-        if (!data.model) {
-          throw new Error("Model not found");
-        }
+      setModelData(data.model);
 
-        setModelData(data.model);
+      // Only fetch token data if we have the token address
+      if (tokenAddress) {
+        try {
+          fetchHolders();
+          fetchTokenGraduationStatus();
 
-        // Only fetch token data if we have the token address
-        if (tokenAddress) {
-          try {
-            fetchHolders();
-            fetchTokenGraduationStatus();
-
-            // console.log("Fetching token data for address:", tokenAddress);
-            const tokenResponse = await fetch(
-              `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
-            );
-            // const tokenData = await tokenResponse.json();
-            // console.log("Received token data:", tokenData);
-            if (tokenResponse.ok) {
-              const tokenData = await tokenResponse.json();
-              console.log("Received token data:", tokenData);
-              if (tokenData.success && tokenData.data) {
-                setTokenDetail({
-                  Price: tokenData.data.price,
-                  MarketCap: tokenData.data.marketCap,
-                  hrChg24: tokenData.data.priceChange24h,
-                  TVL: tokenData.data.tvl,
-                  Volume: tokenData.data.volume24h,
-                });
-                setHolderCount(tokenData.data.holderCount);
-              }
+          const tokenResponse = await fetch(
+            `/api/basescan?tokenAddress=${encodeURIComponent(tokenAddress)}`
+          );
+          if (tokenResponse.ok) {
+            const tokenData = await tokenResponse.json();
+            if (tokenData.success && tokenData.data) {
+              setTokenDetail({
+                Price: tokenData.data.price,
+                MarketCap: tokenData.data.marketCap,
+                hrChg24: tokenData.data.priceChange24h,
+                TVL: tokenData.data.tvl,
+                Volume: tokenData.data.volume24h,
+              });
+              setHolderCount(tokenData.data.holderCount);
             }
-          } catch (tokenError) {
-            console.error("Error fetching token data:", tokenError);
           }
-        } else {
-          console.log("No token address available yet");
+        } catch (tokenError) {
+          console.error("Error fetching token data:", tokenError);
         }
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        setError(
-          error instanceof Error ? error.message : "Failed to fetch data"
-        );
+      } else {
+        console.log("No token address available yet");
       }
-    };
-
-    fetchData();
-  }, [params.creator, params.model, tokenAddress]);
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      setError(error instanceof Error ? error.message : "Failed to fetch data");
+    }
+  };
 
   // Fetch Token Holders
   const fetchHolders = async (newCursor: string | null = null) => {
@@ -261,50 +256,15 @@ export default function CreatorModelPage({
     setPrevCursors(newPrevCursors);
   };
 
-  // Get real token balances
-  const { data: pacaBalance } = useBalance({
-    address: userAddress,
-    token: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-  });
+  useEffect(() => {
+    getTokenAddress();
+  }, [params.creator, params.model]);
 
-  const { data: usdcBalance } = useBalance({
-    address: userAddress,
-    token: ENVS.USDC_CONTRACT_ADDRESS as Address,
-  });
-
-  const { data: wethBalance } = useBalance({
-    address: userAddress,
-    token: ENVS.WETH_CONTRACT_ADDRESS as Address,
-  });
-
-  const { data: modelTokenBalance } = useBalance({
-    address: userAddress,
-    token: tokenAddress as Address,
-  });
-
-  const tokens = {
-    PACA: {
-      icon: "/alpaca.png",
-      price: 1.2,
-      decimals: 18,
-      address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-      balance: pacaBalance?.formatted || "0",
-    },
-    USDC: {
-      icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
-      price: 1.0,
-      decimals: 6,
-      address: ENVS.USDC_CONTRACT_ADDRESS as Address,
-      balance: usdcBalance?.formatted || "0",
-    },
-    WETH: {
-      icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
-      price: 2500.0,
-      decimals: 18,
-      address: ENVS.WETH_CONTRACT_ADDRESS as Address,
-      balance: wethBalance?.formatted || "0",
-    },
-  } as const satisfies TokenDetails;
+  useEffect(() => {
+    if (tokenAddress !== zeroAddress) {
+      fetchData();
+    }
+  }, [tokenAddress]);
 
   if (isLoading) {
     return (
@@ -475,7 +435,7 @@ export default function CreatorModelPage({
                       <path
                         d="M13 9.5H11V7.5H13M13 17.5H11V11.5H13M12 2.5C10.6868 2.5 9.38642 2.75866 8.17317 3.2612C6.95991 3.76375 5.85752 4.50035 4.92893 5.42893C3.05357 7.3043 2 9.84784 2 12.5C2 15.1522 3.05357 17.6957 4.92893 19.5711C5.85752 20.4997 6.95991 21.2362 8.17317 21.7388C9.38642 22.2413 10.6868 22.5 12 22.5C14.6522 22.5 17.1957 21.4464 19.0711 19.5711C20.9464 17.6957 22 15.1522 22 12.5C22 11.1868 21.7413 9.88642 21.2388 8.67317C20.7362 7.45991 19.9997 6.35752 19.0711 5.42893C18.1425 4.50035 17.0401 3.76375 15.8268 3.2612C14.6136 2.75866 13.3132 2.5 12 2.5Z"
                         fill="white"
-                        fill-opacity="0.5"
+                        fillOpacity="0.5"
                       />
                     </svg>
                   </div>
