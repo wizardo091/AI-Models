@@ -49,20 +49,20 @@ export default function Navbar() {
           className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[10px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-t-[3px] border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
-          <div className="flex items-center  ">
+          <div className="flex items-center min-w-[200px]">
             <div
               onClick={() => {
                 navigate.push("/");
               }}
-              className={`flex h-[35px]   cursor-pointer flex-row items-center gap-3 md:h-[46px] lg:h-[46px] text-[14px] md:text-[18px] font-bold justify-start rounded-[8px]`}
+              className={`flex h-[35px] cursor-pointer flex-row items-center gap-3 md:h-[46px] lg:h-[46px] text-[14px] md:text-[18px] font-bold justify-start rounded-[8px]`}
             >
               <img src="/alpaca-icon.svg" className="w-auto h-[50px]" />
               ALPACA NETWORK
             </div>
           </div>
-          <div className=" flex justify-center">
+          <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-[800px] px-4">
             <div
-              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-[90px] lg:w-full md:w-full max-w-[500px]"
+              className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-full"
               onClick={() => {
                 setIsOpen(true);
               }}
@@ -75,15 +75,25 @@ export default function Navbar() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Search..."
-                className="flex-1 p-0 hidden md:block placeholder:text-[#FFFFFF] border-none"
+                className="flex-1 p-0 hidden md:block lg:block placeholder:text-[#FFFFFF] border-none bg-transparent"
               />
               <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
                 /
               </div>
             </div>
           </div>
-          <div className="flex md:flex lg:flex flex-row justify-end items-center w-1/4">
+          <div className="flex md:flex lg:flex flex-row justify-end items-center min-w-[200px]">
             <div className="hidden md:flex lg:flex items-center md:gap-1 lg:gap-4 gap-2">
+              <PrimaryButton
+                className=""
+                name="Developers"
+                onClick={() => navigate.push("/developers")}
+              />
+              <PrimaryButton
+                className=""
+                name="Portfolio"
+                onClick={() => navigate.push("/portfolio")}
+              />
               <PrimaryButton
                 className=""
                 name="Create New Model"
@@ -107,26 +117,6 @@ export default function Navbar() {
                         onMouseEnter={() => handleMouseEnter("dropdown")}
                         onMouseLeave={handleMouseLeave}
                       >
-                        <li className="row-span-3 ">
-                          <NavigationMenuLink asChild>
-                            <PrimaryButton
-                              className="flex "
-                              width="w-full"
-                              name="Portfolio"
-                              onClick={() => navigate.push("/portfolio")}
-                            />
-                          </NavigationMenuLink>
-                        </li>
-                        <li className="row-span-3 ">
-                          <NavigationMenuLink asChild>
-                            <PrimaryButton
-                              className="flex "
-                              width="w-full"
-                              name="Developers"
-                              onClick={() => navigate.push("/developers")}
-                            />
-                          </NavigationMenuLink>
-                        </li>
                         <li className="row-span-3 ">
                           <NavigationMenuLink asChild>
                             <CustomButton />
@@ -168,16 +158,6 @@ export default function Navbar() {
                             className="w-fit"
                             name="Create New Model"
                             onClick={() => setIsOpenNewModel(true)}
-                          />
-                        </NavigationMenuLink>
-                      </li>
-                      <li className="row-span-3 ">
-                        <NavigationMenuLink asChild>
-                          <PrimaryButton
-                            className="flex "
-                            width="w-full"
-                            name="Portfolio"
-                            onClick={() => navigate.push("/portfolio")}
                           />
                         </NavigationMenuLink>
                       </li>
