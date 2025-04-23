@@ -336,7 +336,9 @@ type MarketCapFilter = {
 };
 export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const [tokenList, setTokenList] = useState<Item[]>([]);
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "MarketCap", desc: true }
+  ]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
