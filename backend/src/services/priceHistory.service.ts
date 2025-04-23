@@ -4,7 +4,7 @@ import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import { Bar, UdfHistoryResponse } from "../types/tradingview";
 import { BONDING_ABI, FPAIR_ABI } from "../abi";
-import { TokenInfo } from "../abi/bonding";
+import { ContractTokenInfo } from "../abi/bonding";
 
 // Add timeout for axios requests
 const axiosInstance = axios.create({
@@ -52,10 +52,10 @@ class PriceHistoryService {
    */
   private async getVirtualTokenData(
     tokenAddress: string
-  ): Promise<TokenInfo | null> {
+  ): Promise<ContractTokenInfo | null> {
     try {
       const tokenInfo = await this.bondingContract!.tokenInfo(tokenAddress);
-      return tokenInfo as TokenInfo;
+      return tokenInfo as ContractTokenInfo;
     } catch (error) {
       logger.error(
         `Error fetching virtual token data for ${tokenAddress}:`,

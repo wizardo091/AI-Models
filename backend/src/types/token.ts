@@ -9,6 +9,8 @@ export interface TokenInfo {
   website: string;
   isGraduated: boolean;
   graduationTime: number;
+  priceInPaca: string;
+  priceInUSD: string;
   verifiedAt?: number;
   warningMessage?: string;
 }
