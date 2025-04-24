@@ -79,67 +79,26 @@ export default function CreatorModelPage({
     { ssr: false }
   );
 
-  // Retry wrapper with backoff (3 attempts max)
-  const retryReadContract = async (data: any, retries = 5) => {
-    for (let attempt = 0; attempt < retries; attempt++) {
-      try {
-        return await readContract(config, data);
-      } catch (err: any) {
-        const isRateLimit = err?.message?.includes("over rate limit");
-        if (isRateLimit && attempt < retries - 1) {
-          const wait = 1000 * Math.pow(2, attempt);
-          console.warn(`Rate limited. Retrying in ${wait / 1000}s...`);
-          await new Promise((res) => setTimeout(res, wait));
-        } else {
-          throw err;
-        }
-      }
-    }
-  };
-
   // Get token address from model name
   const getTokenAddress = async () => {
     try {
-      const modelUrl = `https://huggingface.co/${params.creator}/${params.model}`;
-      let id = 0;
+      const response = await axios.get(
+        `${ENVS.API_URL}/tokens/tokenAddress/${params.creator}/${params.model}`
+      );
+      const tokenAddress = response.data.contractAddress;
+      console.log("✅ Found matching token:", tokenAddress);
 
-      while (1) {
-        try {
-          // Fetch token address by index
-          const tokenAddress = (await retryReadContract({
-            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-            abi: Bonding.abi as Abi,
-            functionName: "tokenInfos",
-            args: [BigInt(id)],
-          })) as ` 0x${string}`;
+      // Fetch token info
+      const tokenInfo = (await readContract(config, {
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        abi: Bonding.abi as Abi,
+        functionName: "tokenInfo",
+        args: [tokenAddress],
+      })) as any[];
 
-          // Fetch token info
-          const tokenInfo = (await retryReadContract({
-            address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-            abi: Bonding.abi as Abi,
-            functionName: "tokenInfo",
-            args: [tokenAddress],
-          })) as any[];
-
-          const website = tokenInfo[10]?.toLowerCase();
-
-          if (website === modelUrl.toLowerCase()) {
-            console.log("✅ Found matching token:", tokenAddress);
-            setTokenAddress(tokenAddress);
-            setTicker(tokenInfo[4]?.ticker);
-            setTokenName(tokenInfo[4]?._name);
-            break;
-          }
-
-          id++;
-        } catch (err) {
-          console.log(
-            `❌ Error at id ${id}, assuming end of list or rate limit:`,
-            err
-          );
-          break;
-        }
-      }
+      setTokenAddress(tokenAddress);
+      setTicker(tokenInfo[4]?.ticker);
+      setTokenName(tokenInfo[4]?._name);
     } catch (err) {
       console.error("🚨 Failed to resolve token address:", err);
     }
