@@ -5,6 +5,7 @@ import logger from "../config/logger";
 import Token from "../models/TokenList";
 
 import { TokenInfo } from "../types/token";
+import { request } from "http";
 
 // Cache configuration
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
@@ -150,6 +151,41 @@ export const getTokenGraduationStatus = async (req: Request, res: Response) => {
     logger.error("Error in getTokenGraduationStatus controller:", error);
     res.status(500).json({
       error: "Failed to fetch token graduation status",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
+ * Get Token Contract Address matching the creator and model from the request
+ */
+export const getTokenAddress = async (req: Request, res: Response) => {
+  const { creator, model } = req.params;
+
+  if (!creator || !model) {
+    return res
+      .status(400)
+      .json({ error: "Missing creator or model parameter" });
+  }
+
+  const modelUrl = `https://huggingface.co/${creator}/${model}`;
+
+  try {
+    logger.info(`Fetching token address for ${modelUrl}`);
+
+    const token = await Token.findOne({ website: modelUrl }).select(
+      "contractAddress"
+    );
+
+    if (!token) {
+      return res.status(404).json({ error: "Token not found" });
+    }
+
+    return res.status(200).json({ contractAddress: token.contractAddress });
+  } catch (error) {
+    logger.error("Failed to fetch token address:", error);
+    return res.status(500).json({
+      error: "Internal server error",
       details: error instanceof Error ? error.message : String(error),
     });
   }
