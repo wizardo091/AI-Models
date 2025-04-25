@@ -568,8 +568,8 @@ class TokenService {
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
       const priceFloat = parseFloat(currentPrice.toString());
-      const priceInPaca = (1 / priceFloat).toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
-      const priceInUSD = (pacaInUSD / priceFloat)
+      const priceInPaca = priceFloat.toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInUSD = (pacaInUSD * priceFloat)
         .toFixed(9)
         .replace(/\.?0+$/, ""); // Trim trailing zeros
 
