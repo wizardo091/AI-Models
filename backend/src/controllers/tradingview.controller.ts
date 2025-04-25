@@ -68,7 +68,7 @@ class TradingViewController {
       exchange: "BASE",
       listed_exchange: "BASE",
       minmov: 1,
-      pricescale: 1000000, // 6 decimals for better price display
+      pricescale: 1000000000000000000, // 18 decimals to match wei/ether conversion
       has_intraday: true,
       has_daily: true,
       has_weekly_and_monthly: true,

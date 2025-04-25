@@ -556,20 +556,25 @@ class TokenService {
       const [reserve0, reserve1] = await pairContract.getReserves();
       
       // Calculate current and previous prices using reserve1/reserve0
-      const currentPrice = reserve1.div(reserve0);
+      // Convert to decimal strings first to handle decimals properly
+      const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
+      const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+      const currentPrice = reserve1Float / reserve0Float;
+      
+      // Get previous price - ensure we handle the case where it might be 0
       const prevPrice = contractTokenInfo.data.prevPrice;
+      const prevPriceFloat = prevPrice.eq(0) ? 0 : parseFloat(ethers.utils.formatEther(prevPrice));
       
       // Calculate percentage change
-      const change = currentPrice
-        .sub(prevPrice)
-        .mul(ethers.BigNumber.from(10).pow(4))
-        .div(prevPrice);
+      let percentageChange = 0;
+      if (prevPriceFloat !== 0) {
+        percentageChange = ((currentPrice - prevPriceFloat) / prevPriceFloat) * 100;
+      }
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-      const priceFloat = parseFloat(currentPrice.toString());
-      const priceInPaca = priceFloat.toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
-      const priceInUSD = (pacaInUSD * priceFloat)
+      const priceInPaca = currentPrice.toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInUSD = (pacaInUSD * currentPrice)
         .toFixed(9)
         .replace(/\.?0+$/, ""); // Trim trailing zeros
 
@@ -578,7 +583,7 @@ class TokenService {
         MarketCap: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.marketCap)
         ),
-        hrChg24: `${(Number(change.toString()) / 100).toFixed(2)}%`,
+        hrChg24: `${percentageChange.toFixed(2)}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.liquidity)

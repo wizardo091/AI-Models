@@ -246,7 +246,9 @@ class PriceHistoryService {
       if (lastEventBeforeRange) {
         if (lastEventBeforeRange.event.event === "Mint") {
           const [reserve0, reserve1] = lastEventBeforeRange.event.args! as [BigNumber, BigNumber];
-          lastPrice = reserve1.div(reserve0).toNumber();
+          const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
+          const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+          lastPrice = reserve1Float / reserve0Float;
         } else if (lastEventBeforeRange.event.event === "Swap") {
           // Find the mint event to get initial reserves
           const mintEvent = allEvents.find(e => e.event.event === "Mint")!;
@@ -262,7 +264,9 @@ class PriceHistoryService {
             reserve1 = reserve1.add(amount1In).sub(amount1Out);
           }
           
-          lastPrice = reserve1.div(reserve0).toNumber();
+          const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
+          const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+          lastPrice = reserve1Float / reserve0Float;
         }
       }
 
@@ -284,8 +288,10 @@ class PriceHistoryService {
           reserve1 = reserve1.add(amount1In).sub(amount1Out);
 
           if (e.timestamp >= from) {
-            // Invert the price ratio to show correct price direction
-            const price = reserve1.div(reserve0).toNumber();
+            // Calculate price using proper decimal handling
+            const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
+            const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+            const price = reserve1Float / reserve0Float;
             priceHistory.push({
               timestamp: e.timestamp,
               price
