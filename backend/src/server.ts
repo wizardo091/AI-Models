@@ -37,6 +37,8 @@ import helmet from "helmet";
 
 // Import our price tracking job
 import { scheduleVirtualTokenPriceTracking } from "./jobs/trackVirtualTokenPrices";
+// Import our price cache updater job
+import priceCacheUpdater from "./jobs/updatePriceCache.job";
 
 // import { init, update } from './utils/estimate';
 // import archimedesService from "./services/hercleus/archimedes.service";
@@ -169,6 +171,10 @@ if (process.env.NODE_ENV !== "test") {
     if (process.env.BONDING_CONTRACT_ADDRESS) {
       scheduleVirtualTokenPriceTracking();
       logger.info("Started virtual token price tracking job");
+      
+      // Start price cache updater job
+      priceCacheUpdater.start();
+      logger.info("Started price cache updater job");
     } else {
       logger.warn(
         "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking"

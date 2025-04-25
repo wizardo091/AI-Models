@@ -118,4 +118,18 @@ router.get(
   }
 );
 
+// Admin endpoint to manually update cache for a token
+router.post(
+  "/update-cache/:tokenAddress",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      logger.info(`Cache update request for token: ${req.params.tokenAddress}`);
+      await tradingViewController.updateCache(req, res);
+      // Note: response is handled in the controller
+    } catch (error) {
+      next(error);
+    }
+  }
+);
+
 export default router;

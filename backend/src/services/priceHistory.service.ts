@@ -11,17 +11,25 @@ const axiosInstance = axios.create({
   timeout: 10000, // 10 second timeout
 });
 
-interface PriceHistory {
+interface PriceHistoryPoint {
   price: number;
   timestamp: number;
 }
 
+// Cache configuration
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const BACKGROUND_UPDATE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
   private bondingContract: ethers.Contract | null = null;
+  private cachedTokens: Set<string> = new Set();
+  private updatePromises: Map<string, Promise<void>> = new Map();
+  private lastUpdated: Map<string, number> = new Map();
 
   constructor() {
     this.initializeProvider();
+    this.startBackgroundUpdater();
   }
 
   private initializeProvider(): void {
@@ -45,6 +53,258 @@ class PriceHistoryService {
     } catch (error) {
       logger.error("Failed to initialize provider:", error);
     }
+  }
+
+  /**
+   * Start background updater for cached tokens
+   */
+  private startBackgroundUpdater(): void {
+    setInterval(async () => {
+      try {
+        for (const tokenAddress of this.cachedTokens) {
+          // Only update if not currently updating and enough time has passed
+          const lastUpdate = this.lastUpdated.get(tokenAddress) || 0;
+          if (
+            !this.updatePromises.has(tokenAddress) &&
+            Date.now() - lastUpdate > CACHE_TTL_MS
+          ) {
+            this.updateTokenCache(tokenAddress);
+          }
+        }
+      } catch (error) {
+        logger.error("Error in background updater:", error);
+      }
+    }, BACKGROUND_UPDATE_INTERVAL_MS);
+  }
+
+  /**
+   * Update cache for a specific token
+   */
+  private async updateTokenCache(tokenAddress: string): Promise<void> {
+    // Skip if already updating
+    if (this.updatePromises.has(tokenAddress)) {
+      return;
+    }
+
+    // Create update promise
+    const updatePromise = this.fetchAndStoreLatestData(tokenAddress);
+    this.updatePromises.set(tokenAddress, updatePromise);
+
+    try {
+      await updatePromise;
+      this.lastUpdated.set(tokenAddress, Date.now());
+    } catch (error) {
+      logger.error(`Error updating cache for ${tokenAddress}:`, error);
+    } finally {
+      this.updatePromises.delete(tokenAddress);
+    }
+  }
+
+  /**
+   * Fetch the latest data and store in DB
+   */
+  private async fetchAndStoreLatestData(tokenAddress: string): Promise<void> {
+    try {
+      // Get current time
+      const now = Math.floor(Date.now() / 1000);
+      
+      // Get historical events
+      const allEvents = await this.fetchHistoricalEvents(tokenAddress, 0, now);
+      
+      if (allEvents.length === 0) {
+        logger.warn(`No historical events found for ${tokenAddress}`);
+        return;
+      }
+
+      // Process events to calculate prices
+      const priceHistory = await this.processEventsToPrice(tokenAddress, allEvents);
+      
+      // Store price history for different resolutions
+      const resolutions = ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
+      
+      for (const resolution of resolutions) {
+        const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+        const bars = this.generateBarsFromPriceHistory(priceHistory, 0, now, resolutionInSeconds);
+        
+        // Save to database
+        await this.saveBarsToDatabase(tokenAddress, resolution, bars);
+      }
+      
+      // Add token to cached tokens set
+      this.cachedTokens.add(tokenAddress);
+      
+    } catch (error) {
+      logger.error(`Error fetching and storing data for ${tokenAddress}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Save price bars to database
+   */
+  private async saveBarsToDatabase(
+    tokenAddress: string,
+    resolution: string,
+    bars: Bar[]
+  ): Promise<void> {
+    try {
+      // Convert bars to price points
+      const pricePoints = bars.map(bar => ({
+        timestamp: bar.time,
+        open: bar.open,
+        high: bar.high,
+        low: bar.low,
+        close: bar.close,
+        volume: 0 // Default volume
+      }));
+      
+      // Upsert price history document
+      await PriceHistory.findOneAndUpdate(
+        { 
+          tokenAddress, 
+          resolution,
+          isVirtual: true
+        },
+        {
+          tokenAddress,
+          resolution,
+          isVirtual: true,
+          pricePoints,
+          updatedAt: new Date()
+        },
+        { upsert: true }
+      );
+      
+    } catch (error) {
+      logger.error(`Error saving bars to database for ${tokenAddress}:`, error);
+      throw error;
+    }
+  }
+
+  /**
+   * Process events to price history
+   */
+  private async processEventsToPrice(
+    tokenAddress: string,
+    events: { event: ethers.Event; timestamp: number }[]
+  ): Promise<PriceHistoryPoint[]> {
+    try {
+      const priceHistory: PriceHistoryPoint[] = [];
+      let [reserve0, reserve1] = [BigNumber.from(0), BigNumber.from(0)];
+      
+      // Find the mint event to get initial reserves
+      const mintEvent = events.find(e => e.event.event === "Mint");
+      if (!mintEvent) {
+        return priceHistory;
+      }
+      
+      [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
+      
+      // Calculate initial price
+      const initialReserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
+      const initialReserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+      const initialPrice = initialReserve1Float / initialReserve0Float;
+      
+      // Add initial price point
+      priceHistory.push({
+        timestamp: mintEvent.timestamp,
+        price: initialPrice
+      });
+      
+      // Apply all swaps to calculate price points
+      for (const e of events) {
+        if (e.event.event !== "Swap") continue;
+        
+        const [amount0In, amount0Out, amount1In, amount1Out] = e.event.args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+        reserve0 = reserve0.add(amount0In).sub(amount0Out);
+        reserve1 = reserve1.add(amount1In).sub(amount1Out);
+        
+        // Calculate price
+        const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
+        const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+        const price = reserve1Float / reserve0Float;
+        
+        priceHistory.push({
+          timestamp: e.timestamp,
+          price
+        });
+      }
+      
+      return priceHistory;
+    } catch (error) {
+      logger.error(`Error processing events for ${tokenAddress}:`, error);
+      return [];
+    }
+  }
+
+  /**
+   * Generate bars from price history
+   */
+  private generateBarsFromPriceHistory(
+    priceHistory: PriceHistoryPoint[],
+    from: number,
+    to: number,
+    resolutionInSeconds: number
+  ): Bar[] {
+    if (priceHistory.length === 0) {
+      return [];
+    }
+    
+    // Calculate bar count and create bars array
+    const barCount = Math.ceil((to - from) / resolutionInSeconds);
+    const bars: Bar[] = [];
+    
+    // Sort price history by timestamp
+    priceHistory.sort((a, b) => a.timestamp - b.timestamp);
+    
+    // Initialize with the first price we know
+    let lastPrice = priceHistory[0].price;
+    
+    for (let i = 0; i < barCount; i++) {
+      const barStart = from + i * resolutionInSeconds;
+      const barEnd = from + (i + 1) * resolutionInSeconds;
+      
+      // Filter price history within this bar's range
+      const barPrices = priceHistory.filter(
+        p => p.timestamp >= barStart && p.timestamp < barEnd
+      );
+      
+      if (barPrices.length > 0) {
+        // We have prices in this range
+        const open = barPrices[0].price;
+        const close = barPrices[barPrices.length - 1].price;
+        
+        // Calculate high and low
+        let high = open;
+        let low = open;
+        
+        for (const price of barPrices) {
+          high = Math.max(high, price.price);
+          low = Math.min(low, price.price);
+        }
+        
+        bars.push({
+          time: barStart,
+          open,
+          high,
+          low,
+          close
+        });
+        
+        lastPrice = close;
+      } else {
+        // No prices in this range, use the last known price
+        bars.push({
+          time: barStart,
+          open: lastPrice,
+          high: lastPrice,
+          low: lastPrice,
+          close: lastPrice
+        });
+      }
+    }
+    
+    return bars;
   }
 
   /**
@@ -127,43 +387,7 @@ class PriceHistoryService {
   }
 
   /**
-   * Find the block number closest to a given timestamp
-   */
-  private async findBlockByTimestamp(timestamp: number): Promise<number> {
-    const etherscanV2Url = "https://api.etherscan.io/v2/api";
-    const apiKey = process.env.BASESCAN_API_KEY;
-
-    if (!apiKey) {
-      throw new Error(
-        "BaseScan API key is missing, falling back to generated count"
-      );
-    }
-
-    try {
-      const response = await axiosInstance.get(etherscanV2Url, {
-        params: {
-          chainid: 8453, // Base Mainnet
-          module: "block",
-          action: "getblocknobytime",
-          timestamp: timestamp,
-          closest: "before",
-          apikey: apiKey,
-        },
-      });
-
-      let blockNumber = 0;
-      if (response.data?.status === "1" && response.data?.result) {
-        blockNumber = response.data.result;
-      }
-      return blockNumber;
-    } catch (error) {
-      logger.error(`Error finding block by timestamp ${timestamp}:`, error);
-      throw error;
-    }
-  }
-
-  /**
-   * Get price history for UDF API
+   * Get price history for UDF API with caching
    */
   public async getHistory(
     tokenAddress: string,
@@ -176,7 +400,50 @@ class PriceHistoryService {
     );
 
     try {
-      // Generate bars for this token
+      // Check if we need to initialize this token's cache
+      if (!this.cachedTokens.has(tokenAddress)) {
+        this.cachedTokens.add(tokenAddress);
+        // Don't wait for the cache to be built for the first request
+        this.updateTokenCache(tokenAddress);
+      }
+      
+      // Try to get data from cache
+      const cachedData = await this.getHistoryFromCache(tokenAddress, from, to, resolution);
+      
+      if (cachedData && cachedData.pricePoints.length > 0) {
+        logger.info(`Using cached data for ${tokenAddress} at resolution ${resolution}`);
+        
+        // Convert cached data to UDF response format
+        const bars = cachedData.pricePoints
+          .filter(point => point.timestamp >= from && point.timestamp <= to)
+          .map(point => ({
+            time: point.timestamp,
+            open: point.open,
+            high: point.high,
+            low: point.low,
+            close: point.close
+          }));
+        
+        if (bars.length > 0) {
+          const times = bars.map(bar => bar.time);
+          const opens = bars.map(bar => bar.open);
+          const highs = bars.map(bar => bar.high);
+          const lows = bars.map(bar => bar.low);
+          const closes = bars.map(bar => bar.close);
+          
+          return {
+            s: "ok",
+            t: times,
+            o: opens,
+            h: highs,
+            l: lows,
+            c: closes,
+          };
+        }
+      }
+      
+      // If we don't have cached data or it's not complete, 
+      // generate bars from blockchain data (fallback to old method)
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         from,
@@ -191,6 +458,12 @@ class PriceHistoryService {
       const lows = bars.map((bar) => bar.low);
       const closes = bars.map((bar) => bar.close);
 
+      // If this was a successful fetch but we don't have cache,
+      // update the cache in the background
+      if (bars.length > 0 && !cachedData) {
+        this.updateTokenCache(tokenAddress);
+      }
+
       return {
         s: "ok",
         t: times,
@@ -200,13 +473,41 @@ class PriceHistoryService {
         c: closes,
       };
     } catch (error) {
-      logger.error(`Error getting history for ${tokenAddress}`);
-      throw error;
+      logger.error(`Error getting history for ${tokenAddress}:`, error);
+      return {
+        s: "error",
+        errmsg: `Failed to retrieve price history: ${error}`
+      };
+    }
+  }
+
+  /**
+   * Get history from cache
+   */
+  private async getHistoryFromCache(
+    tokenAddress: string,
+    from: number,
+    to: number,
+    resolution: string
+  ) {
+    try {
+      const cachedHistory = await PriceHistory.findOne({
+        tokenAddress,
+        resolution,
+        isVirtual: true,
+        'pricePoints.timestamp': { $gte: from, $lte: to }
+      });
+      
+      return cachedHistory;
+    } catch (error) {
+      logger.error(`Error getting history from cache for ${tokenAddress}:`, error);
+      return null;
     }
   }
 
   /**
    * Generate price bars for virtual tokens based on bonding curve data
+   * This is the original implementation kept as fallback
    */
   private async generateVirtualTokenBars(
     tokenAddress: string,
@@ -240,7 +541,7 @@ class PriceHistoryService {
 
       // Initialize price tracking variables
       let lastPrice = 0;
-      const priceHistory: PriceHistory[] = [];
+      const priceHistory: PriceHistoryPoint[] = [];
 
       // If we have an event before the range, calculate its price
       if (lastEventBeforeRange) {

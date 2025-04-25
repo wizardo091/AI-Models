@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import priceHistoryService from "../services/priceHistory.service";
 import logger from "../config/logger";
 import { SymbolInfo, UdfConfiguration } from "../types/tradingview";
+import priceCacheUpdater from "../jobs/updatePriceCache.job";
 
 class TradingViewController {
   constructor() {
@@ -11,6 +12,7 @@ class TradingViewController {
     this.search = this.search.bind(this);
     this.getConfig = this.getConfig.bind(this);
     this.getHealth = this.getHealth.bind(this);
+    this.updateCache = this.updateCache.bind(this);
   }
 
   // UDF Health endpoint
@@ -110,7 +112,8 @@ class TradingViewController {
           resolution as string
         );
 
-        return history;
+        // Return the history directly as it's already in the correct format
+        return res.status(200).json(history);
       } catch (error: any) {
         logger.error("Error getting history:", {
           error: {
@@ -124,11 +127,17 @@ class TradingViewController {
             tokenAddress: tokenAddress,
           },
         });
-        throw error;
+        return res.status(200).json({ 
+          s: "error", 
+          errmsg: `Error retrieving data: ${error.message}` 
+        });
       }
     } catch (error: any) {
       logger.error("Error in getHistory:", error);
-      throw error;
+      return res.status(200).json({ 
+        s: "error", 
+        errmsg: `Error processing request: ${error.message}` 
+      });
     }
   }
 
@@ -166,6 +175,42 @@ class TradingViewController {
     } catch (error: any) {
       logger.error("Error in search:", error);
       throw error;
+    }
+  }
+
+  // Admin endpoint to manually update price cache for specific token
+  public async updateCache(req: Request, res: Response) {
+    try {
+      const { tokenAddress } = req.params;
+      
+      if (!tokenAddress) {
+        return res.status(400).json({
+          status: "error",
+          message: "Token address is required"
+        });
+      }
+      
+      // Start the update in the background - don't await it
+      const updatePromise = priceCacheUpdater.forceUpdateToken(tokenAddress);
+      
+      // Respond immediately to the client
+      res.status(202).json({
+        status: "accepted",
+        message: `Cache update for token ${tokenAddress} has been queued`,
+        tokenAddress
+      });
+      
+      // Continue processing the update in the background
+      updatePromise.catch(error => {
+        logger.error(`Background cache update failed for ${tokenAddress}:`, error);
+      });
+      
+    } catch (error: any) {
+      logger.error(`Error in updateCache for token:`, error);
+      res.status(500).json({
+        status: "error",
+        message: `Failed to update cache: ${error.message}`
+      });
     }
   }
 }
