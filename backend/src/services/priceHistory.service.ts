@@ -246,7 +246,7 @@ class PriceHistoryService {
       if (lastEventBeforeRange) {
         if (lastEventBeforeRange.event.event === "Mint") {
           const [reserve0, reserve1] = lastEventBeforeRange.event.args! as [BigNumber, BigNumber];
-          lastPrice = reserve0.div(reserve1).toNumber();
+          lastPrice = reserve1.div(reserve0).toNumber();
         } else if (lastEventBeforeRange.event.event === "Swap") {
           // Find the mint event to get initial reserves
           const mintEvent = allEvents.find(e => e.event.event === "Mint")!;
@@ -262,7 +262,7 @@ class PriceHistoryService {
             reserve1 = reserve1.add(amount1In).sub(amount1Out);
           }
           
-          lastPrice = reserve0.div(reserve1).toNumber();
+          lastPrice = reserve1.div(reserve0).toNumber();
         }
       }
 
