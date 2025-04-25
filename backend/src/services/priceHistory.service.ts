@@ -284,7 +284,8 @@ class PriceHistoryService {
           reserve1 = reserve1.add(amount1In).sub(amount1Out);
 
           if (e.timestamp >= from) {
-            const price = reserve0.div(reserve1).toNumber();
+            // Invert the price ratio to show correct price direction
+            const price = reserve1.div(reserve0).toNumber();
             priceHistory.push({
               timestamp: e.timestamp,
               price

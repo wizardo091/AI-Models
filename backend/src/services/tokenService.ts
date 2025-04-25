@@ -540,14 +540,34 @@ class TokenService {
       const graduatedEvent = await this.getGraduatedEventForToken(
         contractTokenInfo.token
       );
-      const change = contractTokenInfo.data.price
-        .sub(contractTokenInfo.data.prevPrice)
+      
+      if (!this.provider) {
+        throw new Error("Provider not initialized");
+      }
+      
+      // Get the pair contract to calculate correct price ratio
+      const pairContract = new ethers.Contract(
+        contractTokenInfo.pair,
+        FPAIR_ABI,
+        this.provider
+      );
+      
+      // Get current reserves
+      const [reserve0, reserve1] = await pairContract.getReserves();
+      
+      // Calculate current and previous prices using reserve1/reserve0
+      const currentPrice = reserve1.div(reserve0);
+      const prevPrice = contractTokenInfo.data.prevPrice;
+      
+      // Calculate percentage change
+      const change = currentPrice
+        .sub(prevPrice)
         .mul(ethers.BigNumber.from(10).pow(4))
-        .div(contractTokenInfo.data.prevPrice);
+        .div(prevPrice);
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-      const priceFloat = parseFloat(contractTokenInfo.data.price.toString());
+      const priceFloat = parseFloat(currentPrice.toString());
       const priceInPaca = (1 / priceFloat).toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
       const priceInUSD = (pacaInUSD / priceFloat)
         .toFixed(9)
