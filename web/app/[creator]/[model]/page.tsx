@@ -312,14 +312,22 @@ export default function CreatorModelPage({
     }
   };
 
-  const fetchTokenGraduationStatus = async () => {
+  const fetchTokenGraduationStatus = async (retryCount = 0) => {
     try {
       const response = await axios.get(
         `${ENVS.API_URL}/tokens/graduation/${tokenAddress}`
       );
       setSingularityProgressBarValue(response.data.progress);
     } catch (error) {
-      setError("Failed to fetch token graduation progress. Please try again.");
+      if (retryCount < 3) {
+        // Retry up to 3 times
+        fetchTokenGraduationStatus(retryCount + 1);
+      } else {
+        // Optionally set an error state here
+        setError(
+          "Failed to fetch token graduation progress. Please try again."
+        );
+      }
     }
   };
 
