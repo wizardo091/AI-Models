@@ -55,6 +55,7 @@ export default function CreatorModelPage({
 }: {
   params: { creator: string; model: string };
 }) {
+  const offset = 20;
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string>(zeroAddress);
   const [ticker, setTicker] = useState<string | null>(null);
@@ -67,8 +68,6 @@ export default function CreatorModelPage({
   const [holderCount, setHolderCount] = useState(0);
   const [tokenDetail, setTokenDetail] = useState<TokenDetail>();
   const [holders, setHolders] = useState<any[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [prevCursors, setPrevCursors] = useState<(string | null)[]>([]);
   const [page, setPage] = useState(1);
   const [holderLoading, setHolderLoading] = useState(false);
   const [singularityProgressBarValue, setSingularityProgressBarValue] =
@@ -163,23 +162,20 @@ export default function CreatorModelPage({
   };
 
   // Fetch Token Holders
-  const fetchHolders = async (newCursor: string | null = null) => {
+  const fetchHolders = async () => {
     setHolderLoading(true);
     try {
       const response = await axios.get(
-        `${ENVS.API_URL}/tokens/holders/0x3639e6f4c224ebd1bf6373c3d97917d33e0492bb`,
+        `${ENVS.API_URL}/tokens/holders/${tokenAddress}`,
         {
           params: {
-            limit: 20,
-            cursor: newCursor || undefined,
+            page: page,
+            offset: offset,
           },
         }
       );
 
       setHolders(response.data.holders);
-      setCursor(response.data.nextCursor || null);
-      setPage(response.data.page);
-      setPrevCursors((prev) => [...prev, newCursor]);
       setIsLoading(false);
     } catch (error) {
       setError("Failed to fetch token holders. Please try again.");
@@ -201,18 +197,11 @@ export default function CreatorModelPage({
 
   // Navigation Functions
   const goToNextPage = () => {
-    if (cursor) {
-      fetchHolders(cursor);
-    }
+    setPage(Math.max(page + 1, holderCount / offset + 1));
   };
 
   const goToPreviousPage = () => {
-    const newPrevCursors = [...prevCursors];
-    newPrevCursors.pop();
-    const lastCursor = newPrevCursors[newPrevCursors.length - 1] || null;
-
-    fetchHolders(lastCursor);
-    setPrevCursors(newPrevCursors);
+    setPage(Math.min(1, page - 1));
   };
 
   useEffect(() => {
@@ -603,10 +592,9 @@ export default function CreatorModelPage({
                       ) : (
                         holders.map((holder, index) => (
                           <div key={index} className="flex justify-between">
-                            <span>{holder.owner_address}</span>
+                            <span>{holder.TokenHolderAddress}</span>
                             <span className="text-[#FFFFFF50]">
-                              {holder.balance_formatted} (
-                              {holder.percentage_relative_to_total_supply}%)
+                              {formatEther(holder.TokenHolderQuantity)}
                             </span>
                           </div>
                         ))
@@ -623,7 +611,9 @@ export default function CreatorModelPage({
                         <span>Page {page}</span>
                         <button
                           onClick={goToNextPage}
-                          disabled={!cursor || holderLoading}
+                          disabled={
+                            offset * (page + 1) > holderCount || holderLoading
+                          }
                           className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
                         >
                           Next

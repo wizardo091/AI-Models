@@ -1,11 +1,9 @@
 import { Request, Response } from "express";
 import tokenService from "../services/tokenService";
 import logger from "../config/logger";
-// import Token from "../models/Token";
 import Token from "../models/TokenList";
 
 import { TokenInfo } from "../types/token";
-import { request } from "http";
 
 // Cache configuration
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
@@ -111,7 +109,7 @@ export const getAllTokens = async (req: Request, res: Response) => {
 
 export const getTokenHolders = async (req: Request, res: Response) => {
   const { tokenAddress } = req.params;
-  const { limit, cursor } = req.query;
+  const { page, offset } = req.query;
 
   try {
     logger.info(
@@ -121,8 +119,8 @@ export const getTokenHolders = async (req: Request, res: Response) => {
     // Call the tokenService to get real holder data
     const holdersData = await tokenService.getTokenHolders(
       tokenAddress,
-      parseInt(limit as string) || 20,
-      (cursor as string) || undefined
+      parseInt(page as string) || 1,
+      parseInt(offset as string) || 20
     );
 
     res.json(holdersData);
