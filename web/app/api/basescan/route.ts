@@ -4,13 +4,10 @@ import { createPublicClient, http } from "viem";
 import { base } from "viem/chains";
 import Bonding from "@/abi/Bonding.json";
 
-// Direct access to environment variables instead of importing ENVS
-const BASESCAN_API_KEY = process.env.NEXT_PUBLIC_BASESCAN_API_KEY;
-const BASE_RPC_URL =
-  process.env.NEXT_PUBLIC_BASE_RPC_URL || "https://mainnet.base.org";
-const BONDING_CONTRACT_ADDRESS =
-  process.env.NEXT_PUBLIC_BONDING_CONTRACT_ADDRESS;
-console.log(BONDING_CONTRACT_ADDRESS);
+// Direct access to environment variables
+const ETHERSCAN_API_KEY = process.env.NEXT_PUBLIC_BASESCAN_API_KEY; // Same key, now used for Etherscan
+const BONDING_CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_BONDING_CONTRACT_ADDRESS;
+
 // Helper function to safely convert BigInt to string
 const safeBigIntToString = (value: any) => {
   if (typeof value === "bigint") {
@@ -42,7 +39,7 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const tokenAddress = searchParams.get("tokenAddress");
 
-  console.log("BaseScan API called with token address:", tokenAddress);
+  console.log("Token data API called with token address:", tokenAddress);
 
   if (!tokenAddress) {
     return NextResponse.json(
@@ -61,10 +58,10 @@ export async function GET(request: Request) {
   }
 
   try {
-    // Initialize Viem client within the request handler to avoid initialization errors
+    // Initialize Viem client
     const client = createPublicClient({
       chain: base,
-      transport: http(BASE_RPC_URL),
+      transport: http(),
     });
 
     // Verify we have the ABI
@@ -145,19 +142,18 @@ export async function GET(request: Request) {
       const volume24H = tokenData.volume24H || BigInt(0);
       const prevPrice = tokenData.prevPrice || BigInt(0);
 
-      // Get holder count from Etherscan V2 API
-      console.log("Fetching holder count from Etherscan V2 API...");
+      // Get holder count from Etherscan API
+      console.log("Fetching holder count from Etherscan API...");
       let holderCount = 0;
 
-      if (BASESCAN_API_KEY) {
+      if (ETHERSCAN_API_KEY) {
         try {
-          const etherscanV2Url = "https://api.etherscan.io/v2/api";
-          const url = new URL(etherscanV2Url);
-          url.searchParams.set("chainid", "8453"); // Base Mainnet
+          const etherscanUrl = "https://api.etherscan.io/api";
+          const url = new URL(etherscanUrl);
           url.searchParams.set("module", "token");
           url.searchParams.set("action", "tokenholderlist");
           url.searchParams.set("contractaddress", tokenAddress);
-          url.searchParams.set("apikey", BASESCAN_API_KEY);
+          url.searchParams.set("apikey", ETHERSCAN_API_KEY);
           url.searchParams.set("page", "1");
           url.searchParams.set("offset", "100"); // Fetch up to 100 holders
 
@@ -211,7 +207,7 @@ export async function GET(request: Request) {
       );
     }
   } catch (error) {
-    console.error("Error in BaseScan API:", error);
+    console.error("Error in token data API:", error);
     return NextResponse.json(
       {
         error: "Failed to fetch token data",

@@ -19,7 +19,7 @@ export const ENVS = {
   BASESCAN_API_KEY: process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "",
 
   // Network Configuration
-  BASE_RPC_URL: process.env.NEXT_PUBLIC_BASE_RPC_URL || "https://mainnet.base.org",
+  BASE_RPC_URL: `https://api.etherscan.io/api?module=node&action=jsonrpc&chainid=8453&apikey=${process.env.NEXT_PUBLIC_BASESCAN_API_KEY}`,
 
   // Wallet Configuration
   WALLET_CONNECT_PROJECT_ID: process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID || "edf35e22421d4824a9b4a6459f24bf49",
