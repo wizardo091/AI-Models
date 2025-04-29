@@ -260,7 +260,7 @@ contract Bonding is
             pair: _pair,
             data: _data,
             description: "",
-            cores: new uint8[](0),
+            cores: new uint8[](1),
             image: "",
             twitter: "",
             telegram: "",
