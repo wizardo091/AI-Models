@@ -18,7 +18,7 @@ export const config = createConfig({
 
 export const publicClient = createPublicClient({
   chain: base,
-  transport: http(),
+  transport: http(ENVS.BASE_RPC_URL),
 });
 
 export default function ClientLayout({
