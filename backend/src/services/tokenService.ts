@@ -524,40 +524,16 @@ class TokenService {
       const graduatedEvent = await this.getGraduatedEventForToken(
         contractTokenInfo.token
       );
-      if (!this.provider) {
-        throw new Error("Provider not initialized");
-      }
-
-      // Get the pair contract to calculate correct price ratio
-      const pairContract = new ethers.Contract(
-        contractTokenInfo.pair,
-        FPAIR_ABI,
-        this.provider
-      );
-      // Get current reserves
-      const [reserve0, reserve1] = await pairContract.getReserves();
-      // Calculate current and previous prices using reserve1/reserve0
-      // Convert to decimal strings first to handle decimals properly
-      const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-      const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
-      const currentPrice = reserve1Float / reserve0Float;
-      // Get previous price - ensure we handle the case where it might be 0
-      const prevPrice = contractTokenInfo.data.prevPrice;
-      const prevPriceFloat = prevPrice.eq(0)
-        ? 0
-        : parseFloat(ethers.utils.formatEther(prevPrice));
-
-      // Calculate percentage change
-      let percentageChange = 0;
-      if (prevPriceFloat !== 0) {
-        percentageChange =
-          ((currentPrice - prevPriceFloat) / prevPriceFloat) * 100;
-      }
+      const priceChange = contractTokenInfo.data.prevPrice
+        .sub(contractTokenInfo.data.price)
+        .mul(ethers.BigNumber.from(10).pow(4))
+        .div(contractTokenInfo.data.prevPrice);
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-      const priceInPaca = currentPrice.toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
-      const priceInUSD = (pacaInUSD * currentPrice)
+      const priceFloat = parseFloat(contractTokenInfo.data.price.toString());
+      const priceInPaca = (1 / priceFloat).toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInUSD = (pacaInUSD / priceFloat)
         .toFixed(9)
         .replace(/\.?0+$/, ""); // Trim trailing zeros
 
@@ -566,7 +542,7 @@ class TokenService {
         MarketCap: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.marketCap)
         ),
-        hrChg24: `${percentageChange.toFixed(2)}%`,
+        hrChg24: `${(Number(priceChange.toString()) / 100).toFixed(2)}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.liquidity)
