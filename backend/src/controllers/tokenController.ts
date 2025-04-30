@@ -141,7 +141,6 @@ export const getTokenGraduationStatus = async (req: Request, res: Response) => {
       `Token controller called - getTokenGraduationStatus for ${tokenAddress}`
     );
 
-    // Call the tokenService to get real holder data
     const data = await tokenService.getTokenGraduationStatus(tokenAddress);
 
     res.json(data);

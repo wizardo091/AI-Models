@@ -54,7 +54,7 @@ interface SwapInterfaceProps {
 // Helper functions
 const formatMarketCap = (value: number): string => {
   if (!value || isNaN(value)) return "$0";
-  
+
   if (value >= 1_000_000_000) {
     return `$${(value / 1_000_000_000).toFixed(2)}B`;
   } else if (value >= 1_000_000) {
@@ -67,7 +67,7 @@ const formatMarketCap = (value: number): string => {
 
 const formatCurrency = (value: number): string => {
   if (!value || isNaN(value)) return "$0";
-  
+
   if (value >= 1_000_000) {
     return `$${(value / 1_000_000).toFixed(2)}M`;
   } else if (value >= 1_000) {
@@ -78,13 +78,13 @@ const formatCurrency = (value: number): string => {
 
 const formatTokenPrice = (price: number | undefined | null): string => {
   if (!price || isNaN(price)) return "$0";
-  
+
   // Convert to string with maximum precision
   const fullPrecision = price.toFixed(12);
-  
+
   // Remove trailing zeros after decimal point
-  const trimmed = fullPrecision.replace(/\.?0+$/, '');
-  
+  const trimmed = fullPrecision.replace(/\.?0+$/, "");
+
   return `$${trimmed}`;
 };
 
@@ -112,17 +112,20 @@ export default function CreatorModelPage({
     useState<number>(0);
 
   const TradingViewChart = dynamic(
-    () => import("@/components/TradingViewChart").then((mod) => mod.default).catch(err => {
-      console.error("Error loading TradingViewChart:", err);
-      return () => <div>Error loading chart</div>;
-    }),
-    { 
+    () =>
+      import("@/components/TradingViewChart")
+        .then((mod) => mod.default)
+        .catch((err) => {
+          console.error("Error loading TradingViewChart:", err);
+          return () => <div>Error loading chart</div>;
+        }),
+    {
       ssr: false,
       loading: () => (
         <div className="w-full h-[400px] flex items-center justify-center bg-[#151515] rounded-lg">
           <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-white"></div>
         </div>
-      )
+      ),
     }
   );
 
@@ -146,18 +149,24 @@ export default function CreatorModelPage({
       // Fetch token data from API
       const tokenResponse = await axios.get(`${ENVS.API_URL}/tokens`);
       const matchingToken = tokenResponse.data.find(
-        (token: any) => token.contractAddress?.toLowerCase() === tokenAddress.toLowerCase()
+        (token: any) =>
+          token.contractAddress?.toLowerCase() === tokenAddress.toLowerCase()
       );
 
       if (matchingToken) {
         console.log("Found matching token data:", matchingToken);
         // Use symbol or id for ticker, with fallback to model name
-        const tickerValue = matchingToken.symbol || matchingToken.id || params.model;
+        const tickerValue =
+          matchingToken.symbol || matchingToken.id || params.model;
         setTicker(tickerValue);
         // Use name or id for token name, with fallback to model name
-        const nameValue = matchingToken.name || matchingToken.id || params.model;
+        const nameValue =
+          matchingToken.name || matchingToken.id || params.model;
         setTokenName(nameValue);
-        console.log("Set token metadata:", { ticker: tickerValue, name: nameValue });
+        console.log("Set token metadata:", {
+          ticker: tickerValue,
+          name: nameValue,
+        });
       } else {
         // Fallback to model name if no matching token found
         console.log("No matching token found, using fallback values");
@@ -173,14 +182,14 @@ export default function CreatorModelPage({
   };
 
   const parseValueWithSuffix = (value: string | undefined | null): number => {
-    if (!value || typeof value !== 'string') return 0;
-    const numStr = value.replace(/[^0-9.]/g, '');
+    if (!value || typeof value !== "string") return 0;
+    const numStr = value.replace(/[^0-9.]/g, "");
     const num = parseFloat(numStr);
     if (isNaN(num)) return 0;
-    
-    if (value.toLowerCase().indexOf('k') !== -1) return num * 1000;
-    if (value.toLowerCase().indexOf('m') !== -1) return num * 1000000;
-    if (value.toLowerCase().indexOf('b') !== -1) return num * 1000000000;
+
+    if (value.toLowerCase().indexOf("k") !== -1) return num * 1000;
+    if (value.toLowerCase().indexOf("m") !== -1) return num * 1000000;
+    if (value.toLowerCase().indexOf("b") !== -1) return num * 1000000000;
     return num;
   };
 
@@ -219,35 +228,43 @@ export default function CreatorModelPage({
           const tokenResponse = await fetch(`${ENVS.API_URL}/tokens`);
           if (tokenResponse.ok) {
             const tokenData = await tokenResponse.json();
-            
+
             // Find the token that matches our address
             const matchingToken = tokenData.find(
-              (token: any) => token.contractAddress?.toLowerCase() === tokenAddress.toLowerCase()
+              (token: any) =>
+                token.contractAddress?.toLowerCase() ===
+                tokenAddress.toLowerCase()
             );
-            
+
             if (matchingToken) {
               console.log("Raw token data for matching token:", matchingToken);
-              
+
               // Parse the holder count from the raw data - note the capital H in Holders
               console.log("Raw Holders field:", matchingToken.Holders);
               const holders = parseInt(matchingToken.Holders);
               console.log("Parsed holder count:", holders);
-              
+
               // Set holder count immediately
               setHolderCount(holders);
-              
+
               // Parse the values, properly handling K/M/B suffixes
-              const marketCapValue = parseValueWithSuffix(matchingToken.marketCap || matchingToken.MarketCap);
+              const marketCapValue = parseValueWithSuffix(
+                matchingToken.marketCap || matchingToken.MarketCap
+              );
               const tvlValue = parseValueWithSuffix(matchingToken.TVL);
               const volumeValue = parseValueWithSuffix(matchingToken.volume24h);
-              
+
               const tokenDetails = {
-                Price: parseFloat(matchingToken.priceInUSD || matchingToken.priceInPaca || 0),
+                Price: parseFloat(
+                  matchingToken.priceInUSD || matchingToken.priceInPaca || 0
+                ),
                 MarketCap: marketCapValue,
-                hrChg24: parseFloat(matchingToken.hrChg24?.replace('%', '') || 0),
+                hrChg24: parseFloat(
+                  matchingToken.hrChg24?.replace("%", "") || 0
+                ),
                 TVL: tvlValue,
                 Volume: volumeValue,
-                Holders: holders
+                Holders: holders,
               };
 
               console.log("Setting token details with holders:", tokenDetails);
@@ -295,14 +312,22 @@ export default function CreatorModelPage({
     }
   };
 
-  const fetchTokenGraduationStatus = async () => {
+  const fetchTokenGraduationStatus = async (retryCount = 0) => {
     try {
       const response = await axios.get(
         `${ENVS.API_URL}/tokens/graduation/${tokenAddress}`
       );
       setSingularityProgressBarValue(response.data.progress);
     } catch (error) {
-      setError("Failed to fetch token graduation progress. Please try again.");
+      if (retryCount < 3) {
+        // Retry up to 3 times
+        fetchTokenGraduationStatus(retryCount + 1);
+      } else {
+        // Optionally set an error state here
+        setError(
+          "Failed to fetch token graduation progress. Please try again."
+        );
+      }
     }
   };
 
@@ -328,7 +353,7 @@ export default function CreatorModelPage({
   // Separate chart rendering logic
   const renderChart = useMemo(() => {
     console.log("Chart render attempt:", { tokenAddress, ticker, tokenName });
-    
+
     if (!tokenAddress || tokenAddress === zeroAddress) {
       console.log("Chart not rendering: Invalid token address");
       return null;
@@ -343,7 +368,7 @@ export default function CreatorModelPage({
     const displayName = tokenName || ticker;
 
     console.log("Rendering chart with:", { tokenAddress, ticker, displayName });
-    
+
     return (
       <div className="w-full h-full">
         <TradingViewChart
@@ -481,7 +506,9 @@ export default function CreatorModelPage({
               <div className=" flex-col hidden md:flex lg:flex gap-1  lg:flex-row items-center md:items-end w-full md:w-auto">
                 <div className="flex flex-col items-center md:items-end w-full md:w-auto">
                   <div className="flex flex-row items-end font-bold gap-2 font-Ubuntu text-[32px] md:text-[32px]">
-                    {tokenDetail?.Price ? formatTokenPrice(tokenDetail.Price) : "$0"}
+                    {tokenDetail?.Price
+                      ? formatTokenPrice(tokenDetail.Price)
+                      : "$0"}
                   </div>
                   <div className="flex flex-row gap-1">
                     <div className="w-[14vw] bg-[#484848] h-2 rounded-full mb-4 relative">
@@ -545,7 +572,9 @@ export default function CreatorModelPage({
                     </span>
                   </div>
                   <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                    {tokenDetail?.Price ? formatTokenPrice(tokenDetail.Price) : "$0"}
+                    {tokenDetail?.Price
+                      ? formatTokenPrice(tokenDetail.Price)
+                      : "$0"}
                   </div>
                 </div>
 
@@ -573,15 +602,18 @@ export default function CreatorModelPage({
 
             {/* Chart Section */}
             <div className="flex flex-col w-full mt-4 mb-6">
-              <div className="w-full bg-[#151515] rounded-lg overflow-hidden" style={{ height: '800px' }}>
+              <div
+                className="w-full bg-[#151515] rounded-lg overflow-hidden"
+                style={{ height: "800px" }}
+              >
                 {renderChart || (
                   <div className="w-full h-full flex items-center justify-center">
                     <div className="text-[#666666]">
-                      {!tokenAddress || tokenAddress === zeroAddress 
-                        ? "Waiting for token address..." 
-                        : !ticker 
-                        ? "Waiting for token data..." 
-                        : "Loading chart..."}
+                      {!tokenAddress || tokenAddress === zeroAddress
+                        ? "Waiting for token address..."
+                        : !ticker
+                          ? "Waiting for token data..."
+                          : "Loading chart..."}
                     </div>
                   </div>
                 )}
@@ -824,7 +856,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const [tokenPrices, setTokenPrices] = useState<Record<string, number>>({
     PACA: 0,
     USDC: 1,
-    WETH: 0
+    WETH: 0,
   });
 
   // Fetch token prices on mount
@@ -834,33 +866,37 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         const response = await fetch(`${ENVS.API_URL}/tokens`);
         if (response.ok) {
           const tokenData = await response.json();
-          
+
           // Find PACA token
           const pacaToken = tokenData.find(
-            (token: any) => token.contractAddress.toLowerCase() === ENVS.PACAAI_CONTRACT_ADDRESS.toLowerCase()
+            (token: any) =>
+              token.contractAddress.toLowerCase() ===
+              ENVS.PACAAI_CONTRACT_ADDRESS.toLowerCase()
           );
           if (pacaToken) {
-            setTokenPrices(prev => ({
+            setTokenPrices((prev) => ({
               ...prev,
-              PACA: parseFloat(pacaToken.priceInUSD)
+              PACA: parseFloat(pacaToken.priceInUSD),
             }));
           }
 
           // Find WETH token
           const wethToken = tokenData.find(
-            (token: any) => token.contractAddress.toLowerCase() === ENVS.WETH_CONTRACT_ADDRESS.toLowerCase()
+            (token: any) =>
+              token.contractAddress.toLowerCase() ===
+              ENVS.WETH_CONTRACT_ADDRESS.toLowerCase()
           );
           if (wethToken) {
-            setTokenPrices(prev => ({
+            setTokenPrices((prev) => ({
               ...prev,
-              WETH: parseFloat(wethToken.priceInUSD)
+              WETH: parseFloat(wethToken.priceInUSD),
             }));
           }
 
           // USDC price remains 1
-          setTokenPrices(prev => ({
+          setTokenPrices((prev) => ({
             ...prev,
-            USDC: 1
+            USDC: 1,
           }));
         }
       } catch (error) {
@@ -1321,7 +1357,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
   <div className="flex flex-col w-full bg-[#ffffff]/[0.06] backdrop-blur-[12px] p-4 gap-4">
     <span className="text-[#FFFFFF] font-bold text-xl">Token Data</span>
-    
+
     <div className="grid grid-cols-3 gap-6 bg-[#151515] p-4 rounded-lg border border-[#FFFFFF20]">
       {/* First Row */}
       <TokenMetric
@@ -1361,7 +1397,11 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
       />
       <TokenMetric
         label="Holders"
-        value={tokenDetail?.Holders?.toLocaleString("en-US") || holderCount?.toLocaleString("en-US") || "0"}
+        value={
+          tokenDetail?.Holders?.toLocaleString("en-US") ||
+          holderCount?.toLocaleString("en-US") ||
+          "0"
+        }
       />
     </div>
   </div>
@@ -1369,16 +1409,16 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
 
 const TokenMetric = ({ label, value, isPositive }: any) => (
   <div className="flex flex-col items-start gap-1">
-    <span className="text-[#FFFFFF50] text-sm font-medium">
-      {label}
-    </span>
-    <span className={`text-base font-semibold ${
-      label === "24h Chg"
-        ? isPositive
-          ? "text-[#6FCFB2]"
-          : "text-[#FF6B6B]"
-        : "text-white"
-    }`}>
+    <span className="text-[#FFFFFF50] text-sm font-medium">{label}</span>
+    <span
+      className={`text-base font-semibold ${
+        label === "24h Chg"
+          ? isPositive
+            ? "text-[#6FCFB2]"
+            : "text-[#FF6B6B]"
+          : "text-white"
+      }`}
+    >
       {value}
     </span>
   </div>

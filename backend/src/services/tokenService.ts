@@ -939,25 +939,28 @@ class TokenService {
         throw new Error("Failed to initialize contract");
       }
 
-      const factoryAddress = await this.contract.factory();
+      if (!process.env.FFACTORY_CONTRACT_ADDRESS) {
+        throw new Error(
+          "FFACTORY_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+      if (!process.env.PACA_CONTRACT_ADDRESS) {
+        throw new Error(
+          "PACA_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+
       const factoryContract = new ethers.Contract(
-        factoryAddress,
+        process.env.FFACTORY_CONTRACT_ADDRESS,
         FFACTORY_ABI,
         this.provider
       );
 
-      const routerAddress = await this.contract.router();
-      const routerContract = new ethers.Contract(
-        routerAddress,
-        FROUTER_ABI,
-        this.provider
-      );
-
-      const pacaAddress = await routerContract.assetToken();
       const pairAddress = await factoryContract.getPair(
         tokenAddress,
-        pacaAddress
+        process.env.PACA_CONTRACT_ADDRESS
       );
+
       const pairContract = new ethers.Contract(
         pairAddress,
         FPAIR_ABI,
@@ -978,10 +981,8 @@ class TokenService {
 
       // Get Pair reserves
       const [reserveA, reserveB] = await pairContract.getReserves();
-      // console.log(reserveA.toString(), reserveB.toString());
 
       const gradThreshold = await this.contract.gradThreshold();
-      // console.log(gradThreshold.toString());
 
       return {
         progress:
