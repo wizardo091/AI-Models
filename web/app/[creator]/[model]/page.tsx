@@ -26,6 +26,7 @@ import { formatUnits } from "viem";
 
 type TokenDetail = {
   Price: number;
+  priceInPaca: number;
   MarketCap: number;
   hrChg24: number;
   TVL: number;
@@ -256,8 +257,9 @@ export default function CreatorModelPage({
 
               const tokenDetails = {
                 Price: parseFloat(
-                  matchingToken.priceInUSD || matchingToken.priceInPaca || 0
+                  matchingToken.priceInUSD || matchingToken.Price || 0
                 ),
+                priceInPaca: parseFloat(matchingToken.priceInPaca || 0),
                 MarketCap: marketCapValue,
                 hrChg24: parseFloat(
                   matchingToken.hrChg24?.replace("%", "") || 0
@@ -422,179 +424,96 @@ export default function CreatorModelPage({
           {/* Left Column */}
           <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12 bg-[#ffffff]/[0.06] backdrop-blur-[12px]">
             {/* Header Section */}
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              {/* Logo */}
-              <div className="flex justify-center items-center md:justify-start w-full md:w-auto">
-                <img
-                  src={
-                    modelData?.authorData?.avatarUrl || "/default-avatar.png"
-                  }
-                  className="w-[128px] h-[128px] md:w-32 md:h-32 rounded-full"
-                  alt={modelData?.id || "Model"}
-                />
-                <div className="flex flex-col items-center md:items-start w-full md:w-auto">
-                  <div className="flex flex-col md:flex-row lg:flex-row  items-center text-center gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                    {modelData?.id || "Unknown Model"}{" "}
-                    {ticker && (
-                      <span className="text-[#FFFFFF80]">
-                        {ticker.startsWith("$") ? ticker : `$${ticker}`}
-                      </span>
-                    )}
+            <div className="flex flex-col w-full bg-[#151515] p-4 rounded-lg">
+              <div className="flex items-stretch justify-between">
+                {/* Left side with image and info */}
+                <div className="flex gap-6">
+                  {/* Image Column */}
+                  <div className="flex flex-col justify-center">
+                    <img
+                      src={modelData?.authorData?.avatarUrl || "/default-avatar.png"}
+                      className="w-[96px] h-[96px] rounded-full bg-white"
+                      alt={modelData?.id || "Model"}
+                    />
                   </div>
-                  <div className="flex flex-row items-center gap-2 font-Ubuntu text-sm md:text-base text-[#FFFFFF80]">
-                    <div className="flex items-center gap-2 text-[14px] font-regular font-Ubuntu text-[#fff]   rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] border-[#fff] border-opacity-20 border-[1px] bg-[#151515] px-2 mt-1   w-fit ">
-                      <span className="truncate max-w-[120px]">
-                        {(tokenAddress as string)?.slice(0, 6)}
-                        ...
-                        {(tokenAddress as string)?.slice(-4)}
-                      </span>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigator.clipboard.writeText(tokenAddress as string);
-                        }}
-                        className="p-1 rounded-md hover:bg-white/10"
-                        title="Copy address"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <rect
-                            x="9"
-                            y="9"
-                            width="13"
-                            height="13"
-                            rx="2"
-                            ry="2"
-                          ></rect>
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+
+                  {/* Info Column */}
+                  <div className="flex flex-col">
+                    <div className="flex flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className="text-3xl font-bold">{modelData?.id || "Unknown Model"}</span>
+                        <span className="text-[#FFFFFF80] text-3xl">${ticker}</span>
+                      </div>
+                      <div className="flex items-center gap-4 mt-2">
+                        <div className="flex items-center gap-2 text-[14px] font-regular text-[#fff] bg-[#252525] rounded-md px-3 py-1.5">
+                          <span className="truncate max-w-[120px]">
+                            {(tokenAddress as string)?.slice(0, 6)}...{(tokenAddress as string)?.slice(-4)}
+                          </span>
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              navigator.clipboard.writeText(tokenAddress as string);
+                            }}
+                            className="hover:bg-white/10 rounded p-0.5"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                          </button>
+                        </div>
+                        <div className="flex gap-3">
+                          <span className="opacity-50">
+                            <img src="/web.svg" alt="Website" className="w-5 h-5" />
+                          </span>
+                          <span className="opacity-50">
+                            <img src="/x-icon-white.svg" alt="Twitter" className="w-5 h-5" />
+                          </span>
+                          <span className="opacity-50">
+                            <img src="/huggingface.svg" alt="Hugging Face" className="w-5 h-5" />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="flex items-center gap-2 w-[600px] mt-4">
+                      <span className="text-sm text-[#666666]">{singularityProgressBarValue}%</span>
+                      <div className="flex-grow bg-[#484848] h-2 rounded-full">
+                        <div
+                          className="bg-[#019701] h-2 rounded-full"
+                          style={{ width: `${singularityProgressBarValue}%` }}
+                        />
+                      </div>
+                      <span className="text-sm text-[#666666]">100%</span>
+                      <div className="flex items-center gap-2">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path 
+                            d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z" 
+                            fill={singularityProgressBarValue >= 100 ? "#019701" : "#666666"}
+                          />
                         </svg>
-                      </button>
-                    </div>
-                    <div className="flex flex-row gap-2">
-                      <img
-                        src="/web.svg"
-                        alt="Web"
-                        className="w-4 h-4 md:w-5 md:h-5"
-                      />
-                      <img
-                        src="/x-icon-white.svg"
-                        alt="Twitter"
-                        className="w-4 h-4 md:w-5 md:h-5"
-                      />
-                      <img
-                        src="/huggingface.svg"
-                        alt="Hugging Face"
-                        className="w-4 h-4 md:w-5 md:h-5"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Market Cap and Created Date */}
-              {/* Desktop */}
-
-              <div className=" flex-col hidden md:flex lg:flex gap-1  lg:flex-row items-center md:items-end w-full md:w-auto">
-                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                  <div className="flex flex-row items-end font-bold gap-2 font-Ubuntu text-[32px] md:text-[32px]">
-                    {tokenDetail?.Price
-                      ? formatTokenPrice(tokenDetail.Price)
-                      : "$0"}
-                  </div>
-                  <div className="flex flex-row gap-1">
-                    <div className="w-[14vw] bg-[#484848] h-2 rounded-full mb-4 relative">
-                      <div
-                        className="bg-[#019701] h-2 rounded-full"
-                        style={{ width: `${singularityProgressBarValue}%` }}
-                      ></div>
-                      <div className="absolute top-3 left-0 text-xs text-[#FFFFFF]">
-                        {singularityProgressBarValue}%
-                      </div>
-                      <div className="absolute top-3 right-0 text-xs text-[#FFFFFF]">
-                        100%
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M13 9H11V7H13M13 17H11V11H13M12 2C10.6868 2 9.38642 2.25866 8.17317 2.7612C6.95991 3.26375 5.85752 4.00035 4.92893 4.92893C3.05357 6.8043 2 9.34784 2 12C2 14.6522 3.05357 17.1957 4.92893 19.0711C5.85752 19.9997 6.95991 20.7362 8.17317 21.2388C9.38642 21.7413 10.6868 22 12 22C14.6522 22 17.1957 20.9464 19.0711 19.0711C20.9464 17.1957 22 14.6522 22 12C22 10.6868 21.7413 9.38642 21.2388 8.17317C20.7362 6.95991 19.9997 5.85752 19.0711 4.92893C18.1425 4.00035 17.0401 3.26375 15.8268 2.7612C14.6136 2.25866 13.3132 2 12 2Z" fill="white" fillOpacity="0.5"/>
+                        </svg>
                       </div>
                     </div>
-
-                    <svg
-                      width="24"
-                      height="25"
-                      viewBox="0 0 24 25"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M10 17.5L6 13.5L7.41 12.09L10 14.67L16.59 8.08L18 9.5M12 1.5L3 5.5V11.5C3 17.05 6.84 22.24 12 23.5C17.16 22.24 21 17.05 21 11.5V5.5L12 1.5Z"
-                        fill="#019701"
-                      />
-                    </svg>
-                    <svg
-                      width="24"
-                      height="25"
-                      viewBox="0 0 24 25"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M13 9.5H11V7.5H13M13 17.5H11V11.5H13M12 2.5C10.6868 2.5 9.38642 2.75866 8.17317 3.2612C6.95991 3.76375 5.85752 4.50035 4.92893 5.42893C3.05357 7.3043 2 9.84784 2 12.5C2 15.1522 3.05357 17.6957 4.92893 19.5711C5.85752 20.4997 6.95991 21.2362 8.17317 21.7388C9.38642 22.2413 10.6868 22.5 12 22.5C14.6522 22.5 17.1957 21.4464 19.0711 19.5711C20.9464 17.6957 22 15.1522 22 12.5C22 11.1868 21.7413 9.88642 21.2388 8.67317C20.7362 7.45991 19.9997 6.35752 19.0711 5.42893C18.1425 4.50035 17.0401 3.76375 15.8268 3.2612C14.6136 2.75866 13.3132 2.5 12 2.5Z"
-                        fill="white"
-                        fillOpacity="0.5"
-                      />
-                    </svg>
                   </div>
                 </div>
-              </div>
-              {/* Mobile */}
-              <div className="flex flex-row md:hidden lg:hidden md:flex-row lg:flex-row items-center md:items-end w-full md:w-auto">
-                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                  {/* Progress Bar */}
 
-                  <div className="w-full bg-[#484848] h-2 rounded-full mb-4">
-                    <div
-                      className="bg-[#019701] h-2 rounded-full"
-                      style={{ width: `${singularityProgressBarValue}%` }}
-                    >
-                      h
+                {/* Right side - Prices */}
+                <div className="flex items-center gap-6">
+                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-6 py-5 min-w-[220px] flex flex-col justify-center">
+                    <div className="text-[#999999] text-lg">Price PACA</div>
+                    <div className="text-3xl font-semibold mt-1">
+                      {Number(tokenDetail?.priceInPaca).toFixed(20).replace(/\.?0+$/, '').replace(/(\.\d*?[1-9])0+$/, '$1')} PACA
                     </div>
-                    <progress value={65} />
                   </div>
-                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                      Market Cap
-                    </span>
-                  </div>
-                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                    {tokenDetail?.Price
-                      ? formatTokenPrice(tokenDetail.Price)
-                      : "$0"}
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-center md:items-end w-full md:w-auto">
-                  <div className="flex flex-row items-end gap-2 font-bold text-Ubuntu text-2xl md:text-3xl">
-                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                      Created
-                    </span>
-                  </div>
-                  <div className="flex flex-row font-bold gap-2 font-Ubuntu text-sm md:text-base">
-                    {modelData?.lastModified
-                      ? new Date(modelData.lastModified).toLocaleDateString(
-                          "en-US",
-                          {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric",
-                          }
-                        )
-                      : "Unknown"}
+                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-6 py-5 min-w-[220px] flex flex-col justify-center">
+                    <div className="text-[#999999] text-lg">Price USD</div>
+                    <div className="text-3xl font-semibold mt-1">
+                      ${Number(tokenDetail?.Price).toFixed(20).replace(/\.?0+$/, '').replace(/(\.\d*?[1-9])0+$/, '$1')}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1032,8 +951,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           args: [
             tokens[token].address,
             ENVS.USDC_CONTRACT_ADDRESS as Address,
-            amountIn,
-          ],
+            amountIn],
         })) as bigint;
 
         return formatUnits(amountOut, 6); // USDC has 6 decimals
