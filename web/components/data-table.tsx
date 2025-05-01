@@ -179,7 +179,26 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
-        {row.getValue("priceInPaca")} PACA
+        {(() => {
+          const value = Number(row.getValue("priceInPaca"));
+          const fixed = value.toFixed(20).replace(/\.?0+$/, "");
+          const parts = fixed.split(".");
+          if (parts.length === 2) {
+            const match = parts[1].match(/^(0+)([1-9]\d*)$/);
+            if (match) {
+              // Round to 5 places after the significant digits
+              const significantDigits = match[2].slice(0, 5);
+              return (
+                <>
+                  {parts[0]}.0<sup>{match[1].length}</sup>
+                  {significantDigits}
+                </>
+              );
+            }
+          }
+          return fixed;
+        })()}{" "}
+        PACA
       </div>
     ),
   },
@@ -199,7 +218,26 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
-        ${row.getValue("priceInUSD")}
+        {(() => {
+          const value = Number(row.getValue("priceInUSD"));
+          const fixed = value.toFixed(20).replace(/\.?0+$/, "");
+          const parts = fixed.split(".");
+          if (parts.length === 2) {
+            const match = parts[1].match(/^(0+)([1-9]\d*)$/);
+            if (match) {
+              // Round to 5 places after the significant digits
+              const significantDigits = match[2].slice(0, 5);
+              return (
+                <>
+                  {parts[0]}.0<sup>{match[1].length}</sup>
+                  {significantDigits}
+                </>
+              );
+            }
+          }
+          return fixed;
+        })()}
+        {/* ${row.getValue("priceInUSD")} */}
       </div>
     ),
   },
@@ -337,7 +375,7 @@ type MarketCapFilter = {
 export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([
-    { id: "MarketCap", desc: true }
+    { id: "MarketCap", desc: true },
   ]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [rowSelection, setRowSelection] = useState({});
