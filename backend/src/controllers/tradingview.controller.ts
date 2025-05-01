@@ -105,7 +105,7 @@ class TradingViewController {
       try {
         // Get price history from service
         logger.info(`Processing token ${tokenAddress}`);
-        const history = await priceHistoryService.getHistory(
+        const history = await priceHistoryService.getHistoryFromCache(
           tokenAddress as string,
           fromTimestamp,
           toTimestamp,
@@ -127,16 +127,16 @@ class TradingViewController {
             tokenAddress: tokenAddress,
           },
         });
-        return res.status(200).json({ 
-          s: "error", 
-          errmsg: `Error retrieving data: ${error.message}` 
+        return res.status(200).json({
+          s: "error",
+          errmsg: `Error retrieving data: ${error.message}`,
         });
       }
     } catch (error: any) {
       logger.error("Error in getHistory:", error);
-      return res.status(200).json({ 
-        s: "error", 
-        errmsg: `Error processing request: ${error.message}` 
+      return res.status(200).json({
+        s: "error",
+        errmsg: `Error processing request: ${error.message}`,
       });
     }
   }
@@ -182,34 +182,36 @@ class TradingViewController {
   public async updateCache(req: Request, res: Response) {
     try {
       const { tokenAddress } = req.params;
-      
+
       if (!tokenAddress) {
         return res.status(400).json({
           status: "error",
-          message: "Token address is required"
+          message: "Token address is required",
         });
       }
-      
+
       // Start the update in the background - don't await it
       const updatePromise = priceCacheUpdater.forceUpdateToken(tokenAddress);
-      
+
       // Respond immediately to the client
       res.status(202).json({
         status: "accepted",
         message: `Cache update for token ${tokenAddress} has been queued`,
-        tokenAddress
+        tokenAddress,
       });
-      
+
       // Continue processing the update in the background
-      updatePromise.catch(error => {
-        logger.error(`Background cache update failed for ${tokenAddress}:`, error);
+      updatePromise.catch((error) => {
+        logger.error(
+          `Background cache update failed for ${tokenAddress}:`,
+          error
+        );
       });
-      
     } catch (error: any) {
       logger.error(`Error in updateCache for token:`, error);
       res.status(500).json({
         status: "error",
-        message: `Failed to update cache: ${error.message}`
+        message: `Failed to update cache: ${error.message}`,
       });
     }
   }

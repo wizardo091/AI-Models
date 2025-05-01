@@ -107,34 +107,44 @@ class PriceHistoryService {
     try {
       // Get current time
       const now = Math.floor(Date.now() / 1000);
-      
+
       // Get historical events
       const allEvents = await this.fetchHistoricalEvents(tokenAddress, 0, now);
-      
+
       if (allEvents.length === 0) {
         logger.warn(`No historical events found for ${tokenAddress}`);
         return;
       }
 
       // Process events to calculate prices
-      const priceHistory = await this.processEventsToPrice(tokenAddress, allEvents);
-      
+      const priceHistory = await this.processEventsToPrice(
+        tokenAddress,
+        allEvents
+      );
+
       // Store price history for different resolutions
       const resolutions = ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
-      
+
       for (const resolution of resolutions) {
         const resolutionInSeconds = this.getResolutionInSeconds(resolution);
-        const bars = this.generateBarsFromPriceHistory(priceHistory, 0, now, resolutionInSeconds);
-        
+        const bars = this.generateBarsFromPriceHistory(
+          priceHistory,
+          0,
+          now,
+          resolutionInSeconds
+        );
+
         // Save to database
         await this.saveBarsToDatabase(tokenAddress, resolution, bars);
       }
-      
+
       // Add token to cached tokens set
       this.cachedTokens.add(tokenAddress);
-      
     } catch (error) {
-      logger.error(`Error fetching and storing data for ${tokenAddress}:`, error);
+      logger.error(
+        `Error fetching and storing data for ${tokenAddress}:`,
+        error
+      );
       throw error;
     }
   }
@@ -149,32 +159,31 @@ class PriceHistoryService {
   ): Promise<void> {
     try {
       // Convert bars to price points
-      const pricePoints = bars.map(bar => ({
+      const pricePoints = bars.map((bar) => ({
         timestamp: bar.time,
         open: bar.open,
         high: bar.high,
         low: bar.low,
         close: bar.close,
-        volume: 0 // Default volume
+        volume: 0, // Default volume
       }));
-      
+
       // Upsert price history document
       await PriceHistory.findOneAndUpdate(
-        { 
-          tokenAddress, 
+        {
+          tokenAddress,
           resolution,
-          isVirtual: true
+          isVirtual: true,
         },
         {
           tokenAddress,
           resolution,
           isVirtual: true,
           pricePoints,
-          updatedAt: new Date()
+          updatedAt: new Date(),
         },
         { upsert: true }
       );
-      
     } catch (error) {
       logger.error(`Error saving bars to database for ${tokenAddress}:`, error);
       throw error;
@@ -191,45 +200,50 @@ class PriceHistoryService {
     try {
       const priceHistory: PriceHistoryPoint[] = [];
       let [reserve0, reserve1] = [BigNumber.from(0), BigNumber.from(0)];
-      
+
       // Find the mint event to get initial reserves
-      const mintEvent = events.find(e => e.event.event === "Mint");
+      const mintEvent = events.find((e) => e.event.event === "Mint");
       if (!mintEvent) {
         return priceHistory;
       }
-      
+
       [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
-      
+
       // Calculate initial price
-      const initialReserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-      const initialReserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+      const initialReserve0Float = parseFloat(
+        ethers.utils.formatEther(reserve0)
+      );
+      const initialReserve1Float = parseFloat(
+        ethers.utils.formatEther(reserve1)
+      );
       const initialPrice = initialReserve1Float / initialReserve0Float;
-      
+
       // Add initial price point
       priceHistory.push({
         timestamp: mintEvent.timestamp,
-        price: initialPrice
+        price: initialPrice,
       });
-      
+
       // Apply all swaps to calculate price points
       for (const e of events) {
         if (e.event.event !== "Swap") continue;
-        
-        const [amount0In, amount0Out, amount1In, amount1Out] = e.event.args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+
+        const [amount0In, amount0Out, amount1In, amount1Out] = e.event
+          .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
         reserve0 = reserve0.add(amount0In).sub(amount0Out);
         reserve1 = reserve1.add(amount1In).sub(amount1Out);
-        
+
         // Calculate price
         const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
         const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
         const price = reserve1Float / reserve0Float;
-        
+
         priceHistory.push({
           timestamp: e.timestamp,
-          price
+          price,
         });
       }
-      
+
       return priceHistory;
     } catch (error) {
       logger.error(`Error processing events for ${tokenAddress}:`, error);
@@ -249,48 +263,48 @@ class PriceHistoryService {
     if (priceHistory.length === 0) {
       return [];
     }
-    
+
     // Calculate bar count and create bars array
     const barCount = Math.ceil((to - from) / resolutionInSeconds);
     const bars: Bar[] = [];
-    
+
     // Sort price history by timestamp
     priceHistory.sort((a, b) => a.timestamp - b.timestamp);
-    
+
     // Initialize with the first price we know
     let lastPrice = priceHistory[0].price;
-    
+
     for (let i = 0; i < barCount; i++) {
       const barStart = from + i * resolutionInSeconds;
       const barEnd = from + (i + 1) * resolutionInSeconds;
-      
+
       // Filter price history within this bar's range
       const barPrices = priceHistory.filter(
-        p => p.timestamp >= barStart && p.timestamp < barEnd
+        (p) => p.timestamp >= barStart && p.timestamp < barEnd
       );
-      
+
       if (barPrices.length > 0) {
         // We have prices in this range
         const open = barPrices[0].price;
         const close = barPrices[barPrices.length - 1].price;
-        
+
         // Calculate high and low
         let high = open;
         let low = open;
-        
+
         for (const price of barPrices) {
           high = Math.max(high, price.price);
           low = Math.min(low, price.price);
         }
-        
+
         bars.push({
           time: barStart,
           open,
           high,
           low,
-          close
+          close,
         });
-        
+
         lastPrice = close;
       } else {
         // No prices in this range, use the last known price
@@ -299,11 +313,11 @@ class PriceHistoryService {
           open: lastPrice,
           high: lastPrice,
           low: lastPrice,
-          close: lastPrice
+          close: lastPrice,
         });
       }
     }
-    
+
     return bars;
   }
 
@@ -374,7 +388,7 @@ class PriceHistoryService {
       });
 
       const timestampedEvents = await Promise.all(eventPromises);
-      
+
       // Sort events by timestamp
       return timestampedEvents.sort((a, b) => a.timestamp - b.timestamp);
     } catch (error) {
@@ -406,31 +420,38 @@ class PriceHistoryService {
         // Don't wait for the cache to be built for the first request
         this.updateTokenCache(tokenAddress);
       }
-      
+
       // Try to get data from cache
-      const cachedData = await this.getHistoryFromCache(tokenAddress, from, to, resolution);
-      
+      const cachedData = await this.getHistoryFromCache(
+        tokenAddress,
+        from,
+        to,
+        resolution
+      );
+
       if (cachedData && cachedData.pricePoints.length > 0) {
-        logger.info(`Using cached data for ${tokenAddress} at resolution ${resolution}`);
-        
+        logger.info(
+          `Using cached data for ${tokenAddress} at resolution ${resolution}`
+        );
+
         // Convert cached data to UDF response format
         const bars = cachedData.pricePoints
-          .filter(point => point.timestamp >= from && point.timestamp <= to)
-          .map(point => ({
+          .filter((point) => point.timestamp >= from && point.timestamp <= to)
+          .map((point) => ({
             time: point.timestamp,
             open: point.open,
             high: point.high,
             low: point.low,
-            close: point.close
+            close: point.close,
           }));
-        
+
         if (bars.length > 0) {
-          const times = bars.map(bar => bar.time);
-          const opens = bars.map(bar => bar.open);
-          const highs = bars.map(bar => bar.high);
-          const lows = bars.map(bar => bar.low);
-          const closes = bars.map(bar => bar.close);
-          
+          const times = bars.map((bar) => bar.time);
+          const opens = bars.map((bar) => bar.open);
+          const highs = bars.map((bar) => bar.high);
+          const lows = bars.map((bar) => bar.low);
+          const closes = bars.map((bar) => bar.close);
+
           return {
             s: "ok",
             t: times,
@@ -441,8 +462,8 @@ class PriceHistoryService {
           };
         }
       }
-      
-      // If we don't have cached data or it's not complete, 
+
+      // If we don't have cached data or it's not complete,
       // generate bars from blockchain data (fallback to old method)
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
@@ -476,7 +497,7 @@ class PriceHistoryService {
       logger.error(`Error getting history for ${tokenAddress}:`, error);
       return {
         s: "error",
-        errmsg: `Failed to retrieve price history: ${error}`
+        errmsg: `Failed to retrieve price history: ${error}`,
       };
     }
   }
@@ -484,7 +505,7 @@ class PriceHistoryService {
   /**
    * Get history from cache
    */
-  private async getHistoryFromCache(
+  public async getHistoryFromCache(
     tokenAddress: string,
     from: number,
     to: number,
@@ -495,12 +516,15 @@ class PriceHistoryService {
         tokenAddress,
         resolution,
         isVirtual: true,
-        'pricePoints.timestamp': { $gte: from, $lte: to }
+        "pricePoints.timestamp": { $gte: from, $lte: to },
       });
-      
+
       return cachedHistory;
     } catch (error) {
-      logger.error(`Error getting history from cache for ${tokenAddress}:`, error);
+      logger.error(
+        `Error getting history from cache for ${tokenAddress}:`,
+        error
+      );
       return null;
     }
   }
@@ -532,11 +556,13 @@ class PriceHistoryService {
       }
 
       // Find the most recent event before the time range
-      let lastEventBeforeRange = allEvents.filter(e => e.timestamp < from).pop();
-      
+      let lastEventBeforeRange = allEvents
+        .filter((e) => e.timestamp < from)
+        .pop();
+
       // Filter events within our time range
       const eventsInRange = allEvents.filter(
-        e => e.timestamp >= from && e.timestamp <= to
+        (e) => e.timestamp >= from && e.timestamp <= to
       );
 
       // Initialize price tracking variables
@@ -546,25 +572,32 @@ class PriceHistoryService {
       // If we have an event before the range, calculate its price
       if (lastEventBeforeRange) {
         if (lastEventBeforeRange.event.event === "Mint") {
-          const [reserve0, reserve1] = lastEventBeforeRange.event.args! as [BigNumber, BigNumber];
+          const [reserve0, reserve1] = lastEventBeforeRange.event.args! as [
+            BigNumber,
+            BigNumber
+          ];
           const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
           const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
           lastPrice = reserve1Float / reserve0Float;
         } else if (lastEventBeforeRange.event.event === "Swap") {
           // Find the mint event to get initial reserves
-          const mintEvent = allEvents.find(e => e.event.event === "Mint")!;
-          let [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
+          const mintEvent = allEvents.find((e) => e.event.event === "Mint")!;
+          let [reserve0, reserve1] = mintEvent.event.args! as [
+            BigNumber,
+            BigNumber
+          ];
 
           // Apply all swaps up to our lastEventBeforeRange to get the correct price
           for (const e of allEvents) {
             if (e.timestamp > lastEventBeforeRange.timestamp) break;
             if (e.event.event !== "Swap") continue;
 
-            const [amount0In, amount0Out, amount1In, amount1Out] = e.event.args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+            const [amount0In, amount0Out, amount1In, amount1Out] = e.event
+              .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
             reserve0 = reserve0.add(amount0In).sub(amount0Out);
             reserve1 = reserve1.add(amount1In).sub(amount1Out);
           }
-          
+
           const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
           const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
           lastPrice = reserve1Float / reserve0Float;
@@ -574,9 +607,9 @@ class PriceHistoryService {
       // Process events in range
       if (eventsInRange.length > 0) {
         let [reserve0, reserve1] = [BigNumber.from(0), BigNumber.from(0)];
-        
+
         // Find the mint event to get initial reserves
-        const mintEvent = allEvents.find(e => e.event.event === "Mint")!;
+        const mintEvent = allEvents.find((e) => e.event.event === "Mint")!;
         [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
 
         // Apply all swaps up to and including our range
@@ -584,18 +617,23 @@ class PriceHistoryService {
           if (e.timestamp > to) break;
           if (e.event.event !== "Swap") continue;
 
-          const [amount0In, amount0Out, amount1In, amount1Out] = e.event.args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+          const [amount0In, amount0Out, amount1In, amount1Out] = e.event
+            .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
           reserve0 = reserve0.add(amount0In).sub(amount0Out);
           reserve1 = reserve1.add(amount1In).sub(amount1Out);
 
           if (e.timestamp >= from) {
             // Calculate price using proper decimal handling
-            const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-            const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+            const reserve0Float = parseFloat(
+              ethers.utils.formatEther(reserve0)
+            );
+            const reserve1Float = parseFloat(
+              ethers.utils.formatEther(reserve1)
+            );
             const price = reserve1Float / reserve0Float;
             priceHistory.push({
               timestamp: e.timestamp,
-              price
+              price,
             });
             lastPrice = price;
           }
