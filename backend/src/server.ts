@@ -26,6 +26,9 @@ console.log("RPC_URL:", process.env.RPC_URL);
 console.log("BASE_MAINNET_RPC_URL:", process.env.BASE_MAINNET_RPC_URL);
 console.log("BASESCAN_API_KEY:", process.env.BASESCAN_API_KEY);
 console.log("BONDING_CONTRACT_ADDRESS:", process.env.BONDING_CONTRACT_ADDRESS);
+console.log("FFACTORY_CONTRACT_ADDRESS", process.env.FFACTORY_CONTRACT_ADDRESS);
+console.log("FROUTER_CONTRACT_ADDRESS", process.env.FROUTER_CONTRACT_ADDRESS);
+console.log("PACA_CONTRACT_ADDRESS", process.env.PACA_CONTRACT_ADDRESS);
 
 import router from "./routes";
 import { errorHandler } from "./middleware/errorHandler";

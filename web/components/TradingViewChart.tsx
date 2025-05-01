@@ -103,7 +103,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
               timezone: "Etc/UTC",
               exchange: "ALPACA",
               minmov: 1,
-              pricescale: 100,
+              pricescale: 100000000,
               has_intraday: true,
               has_weekly_and_monthly: true,
               visible_plots_set: "ohlcv",
@@ -187,7 +187,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
   }, [props]);
 
   return (
-    <div className="w-full h-[calc(100vh-400px)] min-h-[500px] rounded-lg overflow-hidden">
+    <div className="w-full h-full">
       <div ref={chartContainerRef} className="w-full h-full" />
     </div>
   );

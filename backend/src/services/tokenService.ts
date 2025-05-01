@@ -474,14 +474,6 @@ class TokenService {
 
   private async getHolderCount(tokenAddress: string): Promise<string> {
     try {
-      if (!this.provider) {
-        this.initializeProvider();
-      }
-
-      if (!this.provider) {
-        throw new Error("Failed to initialize provider");
-      }
-
       const etherscanV2Url = "https://api.etherscan.io/v2/api";
       const apiKey = process.env.BASESCAN_API_KEY;
 
@@ -496,27 +488,20 @@ class TokenService {
         params: {
           chainid: 8453, // Base Mainnet
           module: "token",
-          action: "tokenholderlist",
+          action: "tokenholdercount",
           contractaddress: tokenAddress,
           apikey: apiKey,
-          page: 1,
-          offset: 100, // Fetch up to 100 holders
         },
       });
 
       let holderCount = "0";
 
-      if (response.data?.status === "1" && response.data?.result) {
-        holderCount = response.data.result.length.toString();
-      } else if (
-        response.data?.status === "0" &&
-        response.data?.message === "No token holder found"
-      ) {
-        holderCount = "0"; // No holders found is a valid case
-      } else {
+      if (response.data?.status === "1") {
+        holderCount = response.data.result;
+      } else if (response.data?.status === "0") {
         logger.warn(
           `Unexpected response from Etherscan V2 API: ${JSON.stringify(
-            response.data
+            response.data.message
           )}`
         );
         return "0";
@@ -526,7 +511,6 @@ class TokenService {
       return holderCount;
     } catch (error) {
       logger.error(`Error fetching holder count for ${tokenAddress}:`, error);
-      // Fallback mechanism to generate a realistic holder count
       return "0";
     }
   }
@@ -540,41 +524,16 @@ class TokenService {
       const graduatedEvent = await this.getGraduatedEventForToken(
         contractTokenInfo.token
       );
-      
-      if (!this.provider) {
-        throw new Error("Provider not initialized");
-      }
-      
-      // Get the pair contract to calculate correct price ratio
-      const pairContract = new ethers.Contract(
-        contractTokenInfo.pair,
-        FPAIR_ABI,
-        this.provider
-      );
-      
-      // Get current reserves
-      const [reserve0, reserve1] = await pairContract.getReserves();
-      
-      // Calculate current and previous prices using reserve1/reserve0
-      // Convert to decimal strings first to handle decimals properly
-      const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-      const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
-      const currentPrice = reserve1Float / reserve0Float;
-      
-      // Get previous price - ensure we handle the case where it might be 0
-      const prevPrice = contractTokenInfo.data.prevPrice;
-      const prevPriceFloat = prevPrice.eq(0) ? 0 : parseFloat(ethers.utils.formatEther(prevPrice));
-      
-      // Calculate percentage change
-      let percentageChange = 0;
-      if (prevPriceFloat !== 0) {
-        percentageChange = ((currentPrice - prevPriceFloat) / prevPriceFloat) * 100;
-      }
+      const priceChange = contractTokenInfo.data.prevPrice
+        .sub(contractTokenInfo.data.price)
+        .mul(ethers.BigNumber.from(10).pow(4))
+        .div(contractTokenInfo.data.prevPrice);
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-      const priceInPaca = currentPrice.toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
-      const priceInUSD = (pacaInUSD * currentPrice)
+      const priceFloat = parseFloat(contractTokenInfo.data.price.toString());
+      const priceInPaca = (1 / priceFloat).toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInUSD = (pacaInUSD / priceFloat)
         .toFixed(9)
         .replace(/\.?0+$/, ""); // Trim trailing zeros
 
@@ -583,7 +542,7 @@ class TokenService {
         MarketCap: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.marketCap)
         ),
-        hrChg24: `${percentageChange.toFixed(2)}%`,
+        hrChg24: `${(Number(priceChange.toString()) / 100).toFixed(2)}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.liquidity)
@@ -879,69 +838,55 @@ class TokenService {
   // Method to get token holders
   async getTokenHolders(
     tokenAddress: string,
-    limit: number = 20,
-    cursor?: string
+    page: number,
+    offset: number
   ): Promise<{
-    nextCursor: string | null;
-    page: number;
-    page_size: number;
+    status: string;
     holders: Array<{
-      token_address: string;
-      address: string;
-      balance: string;
+      TokenHolderAddress: string;
+      TokenHolderQuantity: string;
     }>;
   }> {
     try {
       logger.info(`Getting holders for token ${tokenAddress}`);
 
-      // Initialize provider/contract if needed
-      if (!this.provider) {
-        this.initializeProvider();
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
+      const apiKey = process.env.BASESCAN_API_KEY;
+
+      if (!apiKey) {
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated count"
+        );
+        return {
+          status: "0",
+          holders: [],
+        };
       }
 
-      // Ensure provider is initialized
-      if (!this.provider) {
-        throw new Error("Failed to initialize provider");
-      }
+      const response = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "token",
+          action: "tokenholderlist",
+          contractaddress: tokenAddress,
+          apikey: apiKey,
+          page: page,
+          offset: offset,
+        },
+      });
 
-      if (!this.contract) {
-        await this.initializeContract();
-      }
-
-      // Create a contract instance for the token
-      const tokenContract = new ethers.Contract(
-        tokenAddress,
-        FERC20_ABI,
-        this.provider
-      );
-
-      // Get total supply
-      const totalSupply = await tokenContract.totalSupply();
-      logger.info(
-        `Total supply for ${tokenAddress}: ${totalSupply.toString()}`
-      );
-
-      // In a real implementation, we would query holders from the blockchain or database
-      // This is a simplified example that would need to be expanded
-      const holders = await this.fetchTokenHoldersFromChain(
-        tokenAddress,
-        limit,
-        cursor
-      );
+      const status = response.data.status;
+      const holders = response.data.result;
 
       return {
-        nextCursor: null, // Pagination cursor, null if no more results
-        page: 1,
-        page_size: limit,
-        holders,
+        status: status,
+        holders: holders,
       };
     } catch (error) {
       logger.error(`Error getting holders for token ${tokenAddress}:`, error);
       // Return empty holder list on error
       return {
-        nextCursor: null,
-        page: 1,
-        page_size: limit,
+        status: "0",
         holders: [],
       };
     }
@@ -970,25 +915,28 @@ class TokenService {
         throw new Error("Failed to initialize contract");
       }
 
-      const factoryAddress = await this.contract.factory();
+      if (!process.env.FFACTORY_CONTRACT_ADDRESS) {
+        throw new Error(
+          "FFACTORY_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+      if (!process.env.PACA_CONTRACT_ADDRESS) {
+        throw new Error(
+          "PACA_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+
       const factoryContract = new ethers.Contract(
-        factoryAddress,
+        process.env.FFACTORY_CONTRACT_ADDRESS,
         FFACTORY_ABI,
         this.provider
       );
 
-      const routerAddress = await this.contract.router();
-      const routerContract = new ethers.Contract(
-        routerAddress,
-        FROUTER_ABI,
-        this.provider
-      );
-
-      const pacaAddress = await routerContract.assetToken();
       const pairAddress = await factoryContract.getPair(
         tokenAddress,
-        pacaAddress
+        process.env.PACA_CONTRACT_ADDRESS
       );
+
       const pairContract = new ethers.Contract(
         pairAddress,
         FPAIR_ABI,
@@ -1009,10 +957,8 @@ class TokenService {
 
       // Get Pair reserves
       const [reserveA, reserveB] = await pairContract.getReserves();
-      // console.log(reserveA.toString(), reserveB.toString());
 
       const gradThreshold = await this.contract.gradThreshold();
-      // console.log(gradThreshold.toString());
 
       return {
         progress:
@@ -1024,78 +970,6 @@ class TokenService {
       return {
         progress: 0,
       };
-    }
-  }
-
-  // Helper method to fetch token holders from blockchain
-  private async fetchTokenHoldersFromChain(
-    tokenAddress: string,
-    limit: number,
-    cursor?: string
-  ): Promise<
-    Array<{
-      token_address: string;
-      address: string;
-      balance: string;
-    }>
-  > {
-    try {
-      // This would normally query the blockchain or an indexer like The Graph
-      // For now, we'll return some realistic holder data
-
-      // Ensure provider is initialized
-      if (!this.provider) {
-        throw new Error("Provider is not initialized");
-      }
-
-      // Create contract instance
-      const tokenContract = new ethers.Contract(
-        tokenAddress,
-        FERC20_ABI,
-        this.provider
-      );
-
-      // For demo/test purposes, generate some realistic holder addresses
-      // In a real implementation, this would query transfer events or a database
-      const holders = [];
-      const baseAddresses = [
-        "0x742d35Cc6634C0532925a3b844Bc454e4438f44e",
-        "0x8ba1f109551bD432803012645Ac136ddd64DBA72",
-        "0xaB7C8803962c0f2F5BBBe3FA8bf41cd82AA1923C",
-      ];
-
-      for (let i = 0; i < Math.min(limit, 20); i++) {
-        // Generate a unique address based on the token address and index
-        const addressSeed = ethers.utils.keccak256(
-          ethers.utils.defaultAbiCoder.encode(
-            ["address", "uint256"],
-            [tokenAddress, i]
-          )
-        );
-
-        // Use one of the base addresses with slight modification
-        const baseAddr = baseAddresses[i % baseAddresses.length];
-        const modifiedAddr =
-          baseAddr.substring(0, baseAddr.length - 4) +
-          addressSeed.substring(addressSeed.length - 4);
-
-        // Generate a realistic balance (between 0.1 and 1000 tokens)
-        const balance = (0.1 + Math.random() * 999.9).toFixed(2);
-
-        holders.push({
-          token_address: tokenAddress,
-          address: modifiedAddr,
-          balance: balance,
-        });
-      }
-
-      return holders;
-    } catch (error) {
-      logger.error(
-        `Error fetching holders from chain for ${tokenAddress}:`,
-        error
-      );
-      return [];
     }
   }
 }
