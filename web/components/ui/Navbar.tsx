@@ -60,7 +60,7 @@ export default function Navbar() {
               ALPACA NETWORK
             </div>
           </div>
-          <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-[800px] px-4">
+          <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-[600px] px-4">
             <div
               className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-full"
               onClick={() => {
