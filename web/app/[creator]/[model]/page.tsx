@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
@@ -50,6 +50,14 @@ type TokenDetails = Record<Token, TokenInfo>;
 interface SwapInterfaceProps {
   modelData: IModel;
   tokenAddress: string | null;
+  tokenBalances: Record<string, string>;
+  setTokenBalances: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  usdEquivalent: string;
+  setUsdEquivalent: React.Dispatch<React.SetStateAction<string>>;
+  outputUsdEquivalent: string;
+  setOutputUsdEquivalent: React.Dispatch<React.SetStateAction<string>>;
+  tokenDetail: TokenDetail | undefined;
+  ticker: string | null;
 }
 
 // Helper functions
@@ -89,11 +97,51 @@ const formatTokenPrice = (price: number | undefined | null): string => {
   return `$${trimmed}`;
 };
 
+// Update debounce utility to be more stable
+const useDebounce = (callback: Function, delay: number) => {
+  const timeoutRef = useRef<NodeJS.Timeout>();
+  
+  return useCallback((...args: any[]) => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
+    timeoutRef.current = setTimeout(() => {
+      callback(...args);
+    }, delay);
+  }, [callback, delay]);
+};
+
+// Add cache utilities at the top level
+const createCache = () => {
+  const cache: { [key: string]: { value: any; timestamp: number } } = {};
+  const CACHE_DURATION = 5000; // 5 seconds
+
+  return {
+    get: (key: string) => {
+      const item = cache[key];
+      if (!item) return null;
+      if (Date.now() - item.timestamp > CACHE_DURATION) {
+        delete cache[key];
+        return null;
+      }
+      return item.value;
+    },
+    set: (key: string, value: any) => {
+      cache[key] = { value, timestamp: Date.now() };
+    }
+  };
+};
+
+const usdCache = createCache();
+const outputCache = createCache();
+
 export default function CreatorModelPage({
-  params,
+  params: { creator, model },
 }: {
   params: { creator: string; model: string };
 }) {
+  const { address: userAddress } = useAccount();
   const offset = 20;
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string>(zeroAddress);
@@ -111,6 +159,14 @@ export default function CreatorModelPage({
   const [holderLoading, setHolderLoading] = useState(false);
   const [singularityProgressBarValue, setSingularityProgressBarValue] =
     useState<number>(0);
+  const [usdEquivalent, setUsdEquivalent] = useState("0.00");
+  const [outputUsdEquivalent, setOutputUsdEquivalent] = useState("0.00");
+  const [tokenBalances, setTokenBalances] = useState<Record<string, string>>({
+    PACA: "0",
+    USDC: "0",
+    WETH: "0",
+    model: "0",
+  });
 
   const TradingViewChart = dynamic(
     () =>
@@ -134,7 +190,7 @@ export default function CreatorModelPage({
   const getTokenAddress = async () => {
     try {
       const response = await axios.get(
-        `${ENVS.API_URL}/tokens/tokenAddress/${params.creator}/${params.model}`
+        `${ENVS.API_URL}/tokens/tokenAddress/${creator}/${model}`
       );
       const tokenAddress = response.data.contractAddress;
       console.log("✅ Found matching token:", tokenAddress);
@@ -158,11 +214,11 @@ export default function CreatorModelPage({
         console.log("Found matching token data:", matchingToken);
         // Use symbol or id for ticker, with fallback to model name
         const tickerValue =
-          matchingToken.symbol || matchingToken.id || params.model;
+          matchingToken.symbol || matchingToken.id || model;
         setTicker(tickerValue);
         // Use name or id for token name, with fallback to model name
         const nameValue =
-          matchingToken.name || matchingToken.id || params.model;
+          matchingToken.name || matchingToken.id || model;
         setTokenName(nameValue);
         console.log("Set token metadata:", {
           ticker: tickerValue,
@@ -171,14 +227,14 @@ export default function CreatorModelPage({
       } else {
         // Fallback to model name if no matching token found
         console.log("No matching token found, using fallback values");
-        setTicker(params.model);
-        setTokenName(params.model);
+        setTicker(model);
+        setTokenName(model);
       }
     } catch (err) {
       console.error("🚨 Failed to resolve token address:", err);
       // Fallback to model name in case of error
-      setTicker(params.model);
-      setTokenName(params.model);
+      setTicker(model);
+      setTokenName(model);
     }
   };
 
@@ -200,7 +256,7 @@ export default function CreatorModelPage({
       setError(null);
 
       // Construct the model ID
-      const modelId = `${params.creator}/${params.model}`;
+      const modelId = `${creator}/${model}`;
 
       // Fetch model data
       const response = await fetch(
@@ -344,13 +400,53 @@ export default function CreatorModelPage({
 
   useEffect(() => {
     getTokenAddress();
-  }, [params.creator, params.model]);
+  }, [creator, model]);
 
   useEffect(() => {
     if (tokenAddress !== zeroAddress) {
       fetchData();
+      
+      // Add back token balance fetching
+      const fetchTokenBalances = async () => {
+        if (!userAddress) return;
+
+        try {
+          // Get balances for all tokens through API
+          const fetchBalance = async (tokenAddr: string) => {
+            const response = await fetch(`/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`);
+            if (!response.ok) {
+              console.error(`Error fetching balance for ${tokenAddr}:`, await response.text());
+              return "0";
+            }
+            const data = await response.json();
+            return formatUnits(data.value, data.decimals);
+          };
+
+          // Fetch all balances in parallel
+          const [pacaBalance, usdcBalance, wethBalance, modelBalance] = await Promise.all([
+            fetchBalance(ENVS.PACAAI_CONTRACT_ADDRESS),
+            fetchBalance(ENVS.USDC_CONTRACT_ADDRESS),
+            fetchBalance(ENVS.WETH_CONTRACT_ADDRESS),
+            tokenAddress && tokenAddress !== zeroAddress ? fetchBalance(tokenAddress) : "0"
+          ]);
+
+          // Update balances
+          setTokenBalances({
+            PACA: pacaBalance,
+            USDC: usdcBalance,
+            WETH: wethBalance,
+            model: modelBalance,
+          });
+        } catch (error) {
+          console.error("Error fetching token balances:", error);
+        }
+      };
+
+      if (userAddress) {
+        fetchTokenBalances();
+      }
     }
-  }, [tokenAddress]);
+  }, [tokenAddress, userAddress]);
 
   // Separate chart rendering logic
   const renderChart = useMemo(() => {
@@ -381,6 +477,23 @@ export default function CreatorModelPage({
       </div>
     );
   }, [tokenAddress, ticker, tokenName]);
+
+  // Fetch initial exchange rates
+  const [exchangeRates, setExchangeRates] = useState<Record<string, number>>({
+    PACA: 0.0011, // Fixed PACA price
+    USDC: 1, // USDC is always 1:1
+    MODEL: 0, // Will be calculated
+    WETH: 0, // Will be calculated
+  });
+
+  useEffect(() => {
+    if (tokenDetail?.Price) {
+      setExchangeRates(prev => ({
+        ...prev,
+        MODEL: tokenDetail.Price,
+      }));
+    }
+  }, [tokenDetail]);
 
   if (isLoading) {
     return (
@@ -824,6 +937,14 @@ export default function CreatorModelPage({
                 <SwapInterface
                   modelData={modelData}
                   tokenAddress={tokenAddress}
+                  tokenBalances={tokenBalances}
+                  setTokenBalances={setTokenBalances}
+                  usdEquivalent={usdEquivalent}
+                  setUsdEquivalent={setUsdEquivalent}
+                  outputUsdEquivalent={outputUsdEquivalent}
+                  setOutputUsdEquivalent={setOutputUsdEquivalent}
+                  tokenDetail={tokenDetail}
+                  ticker={ticker}
                 />
               </div>
             </div>
@@ -867,212 +988,135 @@ const MetricItem = ({
 const SwapInterface: React.FC<SwapInterfaceProps> = ({
   modelData,
   tokenAddress,
+  tokenBalances,
+  setTokenBalances,
+  usdEquivalent,
+  setUsdEquivalent,
+  outputUsdEquivalent,
+  setOutputUsdEquivalent,
+  tokenDetail,
+  ticker,
 }) => {
   const { address: userAddress, isConnected } = useAccount();
-  const [tokenPrices, setTokenPrices] = useState<Record<string, number>>({
-    PACA: 0,
-    USDC: 1,
-    WETH: 0,
-  });
-
-  // Fetch token prices on mount
-  useEffect(() => {
-    const fetchTokenPrices = async () => {
-      try {
-        const response = await fetch(`${ENVS.API_URL}/tokens`);
-        if (response.ok) {
-          const tokenData = await response.json();
-
-          // Find PACA token
-          const pacaToken = tokenData.find(
-            (token: any) =>
-              token.contractAddress.toLowerCase() ===
-              ENVS.PACAAI_CONTRACT_ADDRESS.toLowerCase()
-          );
-          if (pacaToken) {
-            setTokenPrices((prev) => ({
-              ...prev,
-              PACA: parseFloat(pacaToken.priceInUSD),
-            }));
-          }
-
-          // Find WETH token
-          const wethToken = tokenData.find(
-            (token: any) =>
-              token.contractAddress.toLowerCase() ===
-              ENVS.WETH_CONTRACT_ADDRESS.toLowerCase()
-          );
-          if (wethToken) {
-            setTokenPrices((prev) => ({
-              ...prev,
-              WETH: parseFloat(wethToken.priceInUSD),
-            }));
-          }
-
-          // USDC price remains 1
-          setTokenPrices((prev) => ({
-            ...prev,
-            USDC: 1,
-          }));
-        }
-      } catch (error) {
-        console.error("Error fetching token prices:", error);
-      }
-    };
-
-    fetchTokenPrices();
-  }, []);
-
-  // State declarations
   const [selectedToken, setSelectedToken] = useState<Token>("PACA");
   const [fromAmount, setFromAmount] = useState("");
   const [toAmount, setToAmount] = useState("");
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [showTokenDropdown, setShowTokenDropdown] = useState(false);
-  const [usdEquivalent, setUsdEquivalent] = useState("0.00");
-
-  // Get token balances
-  const { data: modelTokenBalance } = useBalance(
-    userAddress && tokenAddress
-      ? {
-          address: userAddress,
-          token: tokenAddress as Address,
-        }
-      : undefined
-  );
-
-  const { data: pacaBalance } = useBalance(
-    userAddress
-      ? {
-          address: userAddress,
-          token: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-        }
-      : undefined
-  );
-
-  const { data: usdcBalance } = useBalance(
-    userAddress
-      ? {
-          address: userAddress,
-          token: ENVS.USDC_CONTRACT_ADDRESS as Address,
-        }
-      : undefined
-  );
-
-  const { data: wethBalance } = useBalance(
-    userAddress
-      ? {
-          address: userAddress,
-          token: ENVS.WETH_CONTRACT_ADDRESS as Address,
-        }
-      : undefined
-  );
+  const [isApproving, setIsApproving] = useState(false);
+  const [isSwapping, setIsSwapping] = useState(false);
 
   const tokens: TokenDetails = {
     PACA: {
       icon: "/alpaca.png",
-      price: tokenPrices.PACA,
+      price: 0.0011, // Fixed PACA price
       decimals: 18,
       address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-      balance: pacaBalance?.formatted || "0",
+      balance: tokenBalances.PACA,
     },
     USDC: {
       icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png",
-      price: tokenPrices.USDC,
+      price: 1, // USDC is always 1:1
       decimals: 6,
       address: ENVS.USDC_CONTRACT_ADDRESS as Address,
-      balance: usdcBalance?.formatted || "0",
+      balance: tokenBalances.USDC,
     },
     WETH: {
       icon: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
-      price: tokenPrices.WETH,
+      price: 0, // Will be fetched from CoinGecko
       decimals: 18,
       address: ENVS.WETH_CONTRACT_ADDRESS as Address,
-      balance: wethBalance?.formatted || "0",
+      balance: tokenBalances.WETH,
     },
   };
 
-  // Calculate output amount when input changes
-  const calculateOutputAmount = useCallback(
-    async (inputAmount: string) => {
-      if (!inputAmount || !isConnected || !tokenAddress) {
-        console.log("Early return:", {
-          inputAmount,
-          isConnected,
-          tokenAddress,
-        });
-        setToAmount("0");
-        return;
-      }
-
+  // Fetch ETH price from CoinGecko
+  useEffect(() => {
+    const fetchEthPrice = async () => {
       try {
-        const amountIn = parseEther(inputAmount);
-        const token = isBuyMode ? tokenAddress : tokens[selectedToken].address;
-        const assetToken_ = isBuyMode
-          ? tokens[selectedToken].address
-          : tokenAddress;
-
-        console.log("Calculating output:", {
-          token,
-          assetToken_,
-          amountIn: formatEther(amountIn),
-        });
-
-        const amountOut = (await readContract(config, {
-          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-          abi: FRouter.abi as Abi,
-          functionName: "getAmountsOut",
-          args: [token, assetToken_, amountIn],
-        })) as bigint;
-
-        console.log("Amount out:", formatEther(amountOut));
-        setToAmount(formatEther(amountOut));
+        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd');
+        if (response.ok) {
+          const data = await response.json();
+          const ethPrice = data.ethereum.usd;
+          tokens.WETH.price = ethPrice;
+        }
       } catch (error) {
-        console.error("Error calculating output amount:", error);
-        setToAmount("0");
+        console.error('Error fetching ETH price:', error);
       }
-    },
-    [isBuyMode, selectedToken, tokenAddress, isConnected, tokens]
-  );
+    };
+    fetchEthPrice();
+  }, []);
 
-  // Calculate USD value
-  const calculateUsdValue = useCallback(
-    async (amount: string, token: Token) => {
-      if (!amount || isNaN(Number(amount))) return "0.00";
-      try {
-        const amountIn = parseEther(amount);
-        const amountOut = (await readContract(config, {
-          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-          abi: FRouter.abi as Abi,
-          functionName: "getAmountsOut",
-          args: [
-            tokens[token].address,
-            ENVS.USDC_CONTRACT_ADDRESS as Address,
-            amountIn,
-          ],
-        })) as bigint;
+  // Calculate output amount based on known prices
+  const calculateOutputAmount = useCallback((inputAmount: string) => {
+    if (!inputAmount || isNaN(Number(inputAmount))) {
+      setToAmount("0");
+      return;
+    }
 
-        return formatUnits(amountOut, 6); // USDC has 6 decimals
-      } catch (error) {
-        console.error("Error calculating USD value:", error);
-        return "0.00";
-      }
-    },
-    [tokens]
-  );
+    const amount = Number(inputAmount);
+    const modelPrice = tokenDetail?.Price || 0;
+    const inputTokenPrice = tokens[selectedToken].price;
+
+    if (modelPrice === 0 || inputTokenPrice === 0) {
+      setToAmount("0");
+      return;
+    }
+
+    if (isBuyMode) {
+      // Buying MODEL: inputAmount * (inputTokenPrice / modelPrice)
+      const outputAmount = amount * (inputTokenPrice / modelPrice);
+      setToAmount(outputAmount.toFixed(18));
+    } else {
+      // Selling MODEL: inputAmount * (modelPrice / inputTokenPrice)
+      const outputAmount = amount * (modelPrice / inputTokenPrice);
+      setToAmount(outputAmount.toFixed(18));
+    }
+  }, [isBuyMode, selectedToken, tokenDetail, tokens]);
+
+  // Calculate USD values
+  const calculateUsdValue = useCallback((amount: string, tokenType: Token | "MODEL") => {
+    if (!amount || isNaN(Number(amount))) {
+      return "0.00";
+    }
+
+    const amountNum = Number(amount);
+    const price = tokenType === "MODEL" ? (tokenDetail?.Price || 0) : tokens[tokenType].price;
+    
+    return (amountNum * price).toFixed(4);
+  }, [tokenDetail]);
+
+  // Update USD values when amounts change
+  useEffect(() => {
+    if (fromAmount) {
+      const usdValue = calculateUsdValue(fromAmount, selectedToken);
+      setUsdEquivalent(usdValue);
+    } else {
+      setUsdEquivalent("0.00");
+    }
+  }, [fromAmount, selectedToken, calculateUsdValue]);
+
+  useEffect(() => {
+    if (toAmount) {
+      const targetToken = isBuyMode ? "MODEL" : selectedToken;
+      const usdValue = calculateUsdValue(toAmount, targetToken);
+      setOutputUsdEquivalent(usdValue);
+    } else {
+      setOutputUsdEquivalent("0.00");
+    }
+  }, [toAmount, isBuyMode, selectedToken, calculateUsdValue]);
 
   // Handle max button click
   const handleMaxClick = useCallback(() => {
     const maxAmount = isBuyMode
       ? tokens[selectedToken].balance
-      : modelTokenBalance?.formatted || "0";
+      : tokenBalances.model;
     setFromAmount(maxAmount);
     calculateOutputAmount(maxAmount);
   }, [
     isBuyMode,
     selectedToken,
-    modelTokenBalance,
-    tokens,
+    tokenBalances,
     calculateOutputAmount,
   ]);
 
@@ -1082,82 +1126,232 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       const numValue = Number(value);
       const maxBalance = isBuyMode
         ? Number(tokens[selectedToken].balance)
-        : Number(modelTokenBalance?.formatted || "0");
+        : Number(tokenBalances.model);
       return !isNaN(numValue) && numValue <= maxBalance && numValue > 0;
     },
-    [tokens, selectedToken, isBuyMode, modelTokenBalance]
+    [tokens, selectedToken, isBuyMode, tokenBalances]
   );
+
+  // Function to update token balances
+  const updateTokenBalances = useCallback(async () => {
+    if (!isConnected || !userAddress) return;
+
+    try {
+      // Get balances for all tokens through API
+      const fetchBalance = async (tokenAddr: string) => {
+        const response = await fetch(`/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`);
+        if (!response.ok) {
+          console.error(`Error fetching balance for ${tokenAddr}:`, await response.text());
+          return "0";
+        }
+        const data = await response.json();
+        return formatUnits(data.value, data.decimals);
+      };
+
+      // Fetch all balances in parallel
+      const [pacaBalance, usdcBalance, wethBalance, modelBalance] = await Promise.all([
+        fetchBalance(ENVS.PACAAI_CONTRACT_ADDRESS),
+        fetchBalance(ENVS.USDC_CONTRACT_ADDRESS),
+        fetchBalance(ENVS.WETH_CONTRACT_ADDRESS),
+        tokenAddress && tokenAddress !== zeroAddress ? fetchBalance(tokenAddress) : "0"
+      ]);
+
+      // Update balances
+      setTokenBalances({
+        PACA: pacaBalance,
+        USDC: usdcBalance,
+        WETH: wethBalance,
+        model: modelBalance,
+      });
+    } catch (error) {
+      console.error("Error updating token balances:", error);
+    }
+  }, [isConnected, userAddress, tokenAddress]);
 
   // Handle swap execution
   const handleSwap = useCallback(async () => {
     if (!isConnected || !fromAmount || !tokenAddress) return;
 
     try {
-      const amountIn = parseEther(fromAmount);
+      const amountInBigInt = parseEther(fromAmount);
 
       if (isBuyMode) {
-        // Approve selected token first
-        const approveTx = await writeContract(config, {
-          address: tokens[selectedToken].address,
-          abi: FERC20.abi as Abi,
-          functionName: "approve",
-          args: [ENVS.ROUTER_CONTRACT_ADDRESS, amountIn],
-        });
+        // Check current allowance first
+        try {
+          const currentAllowance = await readContract(config, {
+            address: tokens[selectedToken].address,
+            abi: FERC20.abi as Abi,
+            functionName: "allowance",
+            args: [userAddress as Address, ENVS.ROUTER_CONTRACT_ADDRESS as Address],
+          }) as bigint;
 
-        await publicClient.waitForTransactionReceipt({ hash: approveTx });
+          // Only request approval if needed
+          if (currentAllowance < amountInBigInt) {
+            setIsApproving(true);
+            try {
+              const approveTx = await writeContract(config, {
+                address: tokens[selectedToken].address,
+                abi: FERC20.abi as Abi,
+                functionName: "approve",
+                args: [ENVS.ROUTER_CONTRACT_ADDRESS as Address, amountInBigInt],
+              });
 
-        // Execute buy
-        await writeContract(config, {
-          address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
-          abi: Bonding.abi as Abi,
-          functionName: "buy",
-          args: [amountIn, tokenAddress as Address],
-        });
+              // Log the approval transaction hash
+              console.log("Approval transaction sent:", approveTx);
+              
+              try {
+                // Wait for the approval transaction with timeout
+                console.log("Waiting for approval confirmation...");
+                const receipt = await publicClient.waitForTransactionReceipt({
+                  hash: approveTx,
+                  timeout: 60_000, // 60 seconds timeout
+                });
+                console.log("Approval confirmed:", receipt);
+                setIsApproving(false);
+              } catch (error) {
+                console.error("Error waiting for approval confirmation:", error);
+                setIsApproving(false);
+                throw error;
+              }
+            } catch (error) {
+              console.error("Error in approval transaction:", error);
+              setIsApproving(false);
+              throw error;
+            }
+          }
+
+          // Now proceed with the swap
+          const swapTx = await writeContract(config, {
+            address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+            abi: FRouter.abi as Abi,
+            functionName: "buy",
+            args: [amountInBigInt, tokenAddress as Address, userAddress as Address],
+          });
+
+          console.log("Swap transaction sent:", swapTx);
+          setIsSwapping(true);
+
+          try {
+            const receipt = await publicClient.waitForTransactionReceipt({
+              hash: swapTx,
+              timeout: 60_000,
+            });
+            console.log("Swap confirmed:", receipt);
+            setIsSwapping(false);
+            // Refresh balances after successful swap
+            await updateTokenBalances();
+            // Clear inputs after successful swap
+            setFromAmount("");
+            setToAmount("");
+            setUsdEquivalent("0.00");
+            setOutputUsdEquivalent("0.00");
+          } catch (error) {
+            console.error("Error waiting for swap confirmation:", error);
+            setIsSwapping(false);
+            throw error;
+          }
+        } catch (error) {
+          console.error("Error in buy process:", error);
+          setIsApproving(false);
+          setIsSwapping(false);
+          throw error;
+        }
       } else {
-        // Approve model token first
-        const approveTx = await writeContract(config, {
-          address: tokenAddress as Address,
-          abi: FERC20.abi as Abi,
-          functionName: "approve",
-          args: [ENVS.ROUTER_CONTRACT_ADDRESS, amountIn],
-        });
+        // For selling, approve MODEL token directly to Bonding contract
+        try {
+          const currentAllowance = await readContract(config, {
+            address: tokenAddress as Address,
+            abi: FERC20.abi as Abi,
+            functionName: "allowance",
+            args: [userAddress as Address, ENVS.BONDING_CONTRACT_ADDRESS as Address],
+          }) as bigint;
 
-        await publicClient.waitForTransactionReceipt({ hash: approveTx });
+          if (currentAllowance < amountInBigInt) {
+            setIsApproving(true);
+            try {
+              const approveTx = await writeContract(config, {
+                address: tokenAddress as Address,
+                abi: FERC20.abi as Abi,
+                functionName: "approve",
+                args: [ENVS.BONDING_CONTRACT_ADDRESS as Address, amountInBigInt],
+              });
 
-        // Execute sell
-        await writeContract(config, {
-          address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
-          abi: Bonding.abi as Abi,
-          functionName: "sell",
-          args: [amountIn, tokenAddress as Address],
-        });
+              console.log("Approval transaction sent:", approveTx);
+              
+              try {
+                const receipt = await publicClient.waitForTransactionReceipt({
+                  hash: approveTx,
+                  timeout: 60_000,
+                });
+                console.log("Approval confirmed:", receipt);
+                setIsApproving(false);
+              } catch (error) {
+                console.error("Error waiting for approval confirmation:", error);
+                setIsApproving(false);
+                throw error;
+              }
+            } catch (error) {
+              console.error("Error in approval transaction:", error);
+              setIsApproving(false);
+              throw error;
+            }
+          }
+
+          // Now proceed with the sell
+          const sellTx = await writeContract(config, {
+            address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
+            abi: Bonding.abi as Abi,
+            functionName: "sell",
+            args: [amountInBigInt, tokenAddress as Address],
+          });
+
+          console.log("Sell transaction sent:", sellTx);
+          setIsSwapping(true);
+
+          try {
+            const receipt = await publicClient.waitForTransactionReceipt({
+              hash: sellTx,
+              timeout: 60_000,
+            });
+            console.log("Sell confirmed:", receipt);
+            setIsSwapping(false);
+            // Refresh balances after successful swap
+            await updateTokenBalances();
+            // Clear inputs after successful swap
+            setFromAmount("");
+            setToAmount("");
+            setUsdEquivalent("0.00");
+            setOutputUsdEquivalent("0.00");
+          } catch (error) {
+            console.error("Error waiting for sell confirmation:", error);
+            setIsSwapping(false);
+            throw error;
+          }
+        } catch (error) {
+          console.error("Error in sell process:", error);
+          setIsApproving(false);
+          setIsSwapping(false);
+          throw error;
+        }
       }
     } catch (error) {
-      console.error("Swap error:", error);
+      console.error("Error in swap process:", error);
+      setIsApproving(false);
+      setIsSwapping(false);
+      throw error;
     }
-  }, [isBuyMode, fromAmount, selectedToken, tokenAddress, isConnected, tokens]);
-
-  // Update USD value when amount changes
-  useEffect(() => {
-    let isMounted = true;
-    const updateUsdValue = async () => {
-      const usdValue = await calculateUsdValue(fromAmount, selectedToken);
-      if (isMounted) {
-        setUsdEquivalent(usdValue);
-      }
-    };
-    updateUsdValue();
-    return () => {
-      isMounted = false;
-    };
-  }, [fromAmount, selectedToken, calculateUsdValue]);
-
-  // Update output amount when mode changes
-  useEffect(() => {
-    if (fromAmount) {
-      calculateOutputAmount(fromAmount);
-    }
-  }, [isBuyMode, calculateOutputAmount, fromAmount]);
+  }, [
+    isConnected,
+    fromAmount,
+    tokenAddress,
+    isBuyMode,
+    tokens,
+    selectedToken,
+    userAddress,
+    updateTokenBalances,
+    setUsdEquivalent,
+    setOutputUsdEquivalent,
+  ]);
 
   return (
     <div className="flex flex-col w-full gap-4">
@@ -1264,11 +1458,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
         <div className="flex justify-between items-center">
           <span className="text-[#666666] text-sm">
-            {formatBalance(
-              isBuyMode
-                ? tokens[selectedToken].balance
-                : modelTokenBalance?.formatted || "0",
-              selectedToken
+            Balance: {formatBalance(
+              isBuyMode ? tokens[selectedToken].balance : tokenBalances.model,
+              isBuyMode ? selectedToken : (ticker || "MODEL")
             )}
           </span>
           <div className="flex items-center gap-2">
@@ -1288,7 +1480,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               </div>
             </div>
             <span className="text-[#666666] text-sm">
-              ≈ ${Number(usdEquivalent).toFixed(2)}
+              ≈ ${usdEquivalent}
             </span>
           </div>
         </div>
@@ -1299,9 +1491,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         className="relative h-10 w-full flex items-center justify-center cursor-pointer"
         onClick={() => {
           setIsBuyMode(!isBuyMode);
-          if (fromAmount) {
-            calculateOutputAmount(fromAmount);
-          }
+          setFromAmount("");
+          setToAmount("");
+          setUsdEquivalent("0.00");
+          setOutputUsdEquivalent("0.00");
         }}
       >
         <div className="absolute bg-[#0D0D0D] p-2 rounded-full">
@@ -1345,14 +1538,18 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
         <div className="flex justify-end">
           <span className="text-[#666666] text-sm">
-            ≈ ${(Number(toAmount) * tokens[selectedToken].price).toFixed(2)}
+            ≈ ${outputUsdEquivalent}
           </span>
         </div>
       </div>
 
       {/* Swap Button */}
       {isConnected ? (
-        <PrimaryButton name={isBuyMode ? "Buy" : "Sell"} onClick={handleSwap} />
+        <PrimaryButton
+          name={isApproving ? "Approving..." : isSwapping ? "Swapping..." : (isBuyMode ? "Buy" : "Sell")}
+          onClick={handleSwap}
+          disabled={isApproving || isSwapping}
+        />
       ) : (
         <div
           className="w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl"
@@ -1490,12 +1687,15 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => (
   </div>
 );
 
-const formatBalance = (balance: string, token: Token) => {
+const formatBalance = (balance: string, tokenSymbol: string) => {
+  if (!balance) return `0 ${tokenSymbol}`;
   const num = parseFloat(balance);
+  if (isNaN(num)) return `0 ${tokenSymbol}`;
+  
   if (num >= 1_000_000) {
-    return `${(num / 1_000_000).toFixed(1)}M ${token}`;
+    return `${(num / 1_000_000).toFixed(2)}M ${tokenSymbol}`;
   } else if (num >= 1_000) {
-    return `${(num / 1_000).toFixed(1)}K ${token}`;
+    return `${(num / 1_000).toFixed(2)}K ${tokenSymbol}`;
   }
-  return `${num.toFixed(1)} ${token}`;
+  return `${num.toFixed(4)} ${tokenSymbol}`;
 };
