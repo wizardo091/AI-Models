@@ -14,6 +14,8 @@ interface IPriceHistory extends mongoose.Document {
   isVirtual: boolean;
   resolution: string;
   pricePoints: IPricePoint[];
+  historyData: any;
+
   updatedAt: Date;
 }
 
@@ -31,6 +33,8 @@ const PriceHistorySchema = new mongoose.Schema<IPriceHistory>({
   isVirtual: { type: Boolean, required: true, default: true },
   resolution: { type: String, required: true },
   pricePoints: [PricePointSchema],
+  historyData: { type: Object, required: true },
+
   updatedAt: { type: Date, default: Date.now },
 });
 
@@ -45,4 +49,4 @@ const PriceHistory = mongoose.model<IPriceHistory>(
   PriceHistorySchema
 );
 
-export default PriceHistory; 
+export default PriceHistory;
