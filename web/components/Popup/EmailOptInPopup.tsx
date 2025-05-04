@@ -16,6 +16,11 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
 }) => {
   const [email, setEmail] = useState("");
   const [isValid, setIsValid] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [message, setMessage] = useState<{
+    text: string;
+    type: "success" | "error";
+  } | null>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
   // Validate email format
@@ -50,33 +55,48 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
   const handleSubmit = async () => {
     if (isValid) {
       try {
-        // Call the API to add contact to ActiveCampaign
-        const response = await fetch(
-          "https://alpacanetwork.api-us1.com/api/3/contacts",
-          {
-            method: "POST",
-            headers: {
-              "Api-Token": process.env.ACTIVE_CAMPAIGN_API_KEY as string,
-              Accept: "application/json",
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              contact: {
-                email: email,
-              },
-            }),
-          }
-        );
+        setIsSubmitting(true);
+        setMessage(null);
+
+        // Call our backend API endpoint instead of directly calling ActiveCampaign
+        const response = await fetch("/api/email-subscribe", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: email,
+          }),
+        });
+
+        const data = await response.json();
 
         if (response.ok) {
+          // Show success message
+          setMessage({ text: "Thank you for subscribing!", type: "success" });
+
           // Save email to localStorage to remember user has opted in
           localStorage.setItem("emailOptIn", email);
-          onClose();
+
+          // Close popup after a delay to show the success message
+          setTimeout(() => {
+            onClose();
+          }, 2000);
         } else {
-          console.error("Failed to submit email:", await response.text());
+          // Show error message
+          setMessage({
+            text: data.error || "Failed to subscribe. Please try again.",
+            type: "error",
+          });
         }
       } catch (error) {
         console.error("Error submitting email:", error);
+        setMessage({
+          text: "An unexpected error occurred. Please try again.",
+          type: "error",
+        });
+      } finally {
+        setIsSubmitting(false);
       }
     }
   };
@@ -119,6 +139,18 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
             opportunities
           </div>
 
+          {message && (
+            <div
+              className={`mb-4 p-3 rounded-md text-sm ${
+                message.type === "success"
+                  ? "bg-green-900 text-green-200"
+                  : "bg-red-900 text-red-200"
+              }`}
+            >
+              {message.text}
+            </div>
+          )}
+
           <div className="mb-6">
             <Input
               placeholder="youremail@example.com"
@@ -126,6 +158,7 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="bg-[#151515] border border-[#FFF] border-opacity-20 p-3 sm:p-4 rounded-md w-full"
+              disabled={isSubmitting}
             />
           </div>
 
@@ -141,12 +174,13 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
               name="Maybe Later"
               onClick={onClose}
               className="w-full sm:w-auto"
+              buttonDisabled={isSubmitting}
             />
             <PrimaryButton
-              name="Submit"
+              name={isSubmitting ? "Submitting..." : "Submit"}
               onClick={handleSubmit}
-              disabled={!isValid}
-              className={`w-full sm:w-auto ${!isValid ? "opacity-50 cursor-not-allowed" : ""}`}
+              disabled={!isValid || isSubmitting}
+              className={`w-full sm:w-auto ${!isValid || isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
             />
           </div>
         </div>
