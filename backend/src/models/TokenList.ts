@@ -1,8 +1,6 @@
 import mongoose from "mongoose";
-import { TokenInfo } from "../types/token";
 
-// Document interface - extends TokenInfo with MongoDB Document features
-export interface IToken extends TokenInfo, mongoose.Document {
+interface ITokenList extends mongoose.Document {
   Token: string;
   MarketCap: string;
   hrChg24: string;
@@ -13,13 +11,14 @@ export interface IToken extends TokenInfo, mongoose.Document {
   website: string;
   isGraduated: boolean;
   graduationTime: number;
+  priceInPaca: string;
+  priceInUSD: string;
   verifiedAt: number;
   warningMessage: string;
   lastUpdated: Date;
 }
 
-// Define schema separately from interface
-const tokenSchema = new mongoose.Schema({
+const TokenListSchema = new mongoose.Schema<ITokenList>({
   Token: { type: String, required: true },
   MarketCap: { type: String, required: true },
   hrChg24: { type: String, required: true },
@@ -37,6 +36,6 @@ const tokenSchema = new mongoose.Schema({
   lastUpdated: { type: Date, default: Date.now },
 });
 
-const Token = mongoose.model<IToken>("TokenList", tokenSchema);
+const TokenList = mongoose.model<ITokenList>("TokenList", TokenListSchema);
 
-export default Token;
+export default TokenList;

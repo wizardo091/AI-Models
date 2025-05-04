@@ -135,6 +135,20 @@ const connectDB = async () => {
       environment: process.env.NODE_ENV,
       uri: uri.replace(/\/\/[^:]+:[^@]+@/, "//[REDACTED]@"), // Redact credentials from URI
     });
+
+    // Start virtual token price tracking job
+    if (process.env.BONDING_CONTRACT_ADDRESS) {
+      scheduleVirtualTokenPriceTracking();
+      logger.info("Started virtual token price tracking job");
+
+      // Start price cache updater job after MongoDB is connected
+      priceCacheUpdater.start();
+      logger.info("Started price cache updater job");
+    } else {
+      logger.warn(
+        "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking"
+      );
+    }
   } catch (err: any) {
     logger.error("MongoDB connection error:", {
       error: {
@@ -169,20 +183,6 @@ if (process.env.NODE_ENV !== "test") {
       family: typeof addr === "string" ? null : addr?.family,
       url: `http://localhost:${PORT}`,
     });
-
-    // Start virtual token price tracking job
-    if (process.env.BONDING_CONTRACT_ADDRESS) {
-      scheduleVirtualTokenPriceTracking();
-      logger.info("Started virtual token price tracking job");
-      
-      // Start price cache updater job
-      priceCacheUpdater.start();
-      logger.info("Started price cache updater job");
-    } else {
-      logger.warn(
-        "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking"
-      );
-    }
   });
 
   server.on("listening", () => {

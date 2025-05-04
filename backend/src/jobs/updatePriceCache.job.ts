@@ -4,6 +4,7 @@ import priceHistoryService from "../services/priceHistory.service";
 import PriceHistory from "../models/PriceHistory";
 import Token from "src/models/Token";
 import connectDB from "src/utils/database";
+import tokenService from "../services/tokenService";
 
 /**
  * Background job to update price history cache
@@ -15,6 +16,13 @@ class PriceCacheUpdater {
   private isRunning: boolean = false;
   private popularTokenAddresses: string[] = [];
   private CACHE_CLEANUP_DAYS = 7; // Days to keep infrequently accessed data
+
+  constructor() {
+    // Default popular tokens - these will always be kept updated
+    // Add your most commonly traded tokens here
+
+    logger.info("PriceCacheUpdater initialized with default popular tokens");
+  }
 
   /**
    * Start the background job
@@ -51,34 +59,11 @@ class PriceCacheUpdater {
 
     try {
       // Fetch token addresses from the database
-      let TokenListAddresses: any[] = [
-        "0x61D9B582b7a9704479825bfFAbea036cE267f5CF",
-        "0x9771373ea5477b8D2C308D8071EF064C0c442605",
-        "0xcD01CD3376C1BBb4785e2EEBC8829F38aa67BdE4",
-        "0x02615D15eB01D9c081EA0365D63A88E04E255b4e",
-        "0xefE818139614Ae081e122D78bb414e54d7248cFa",
-        "0x83c5c3999602b2d2A1110b3b64F935796Ea86df9",
-        "0xcd90B9073d0C70F9FD374Ec157a02322417A056b",
-        "0x17475263933262a13f73913E7BF576a4D074eCd9",
-        "0x0C972E498C18233cB849d1E0bDaAEd7ef0f5EC00",
-        "0x452ABAaBE704B2c25f4350676731c3151e8E514f",
-        "0xEfA918B975397A502184feA1D428b3a445B33968",
-        "0xb11a6e53B2Aa2d18a7C11B1d3e3760240A7B2bd5",
-        "0xBf6A42Fe9FbE77bA09730176eACBE496d7421b06",
-        "0xec86B48CA08D634187831b8ef94E0d48B8A06eD6",
-        "0x2459a0dB258977DE1E73b1913b7F36956CacE14F",
-        "0x07Aa89574e749a1C0E29ef61C1DA8141D6f15093",
-        "0x9c47C97e25f011828f46e725BcCeaA7a5066A610",
-        "0x4B5C5b5B4CAaCCaA58223fC7D5A91C3B41D9AeC6",
-        "0x8B9566C2b4629d75D5407a442e687ba476c6008F",
-        "0x1d5Cfe0258A838fb330E55070e34C809c16d544F",
-      ];
+      let TokenListAddresses: any[] = await tokenService.getAllTokens();
       try {
-        // await connectDB(
-        //   process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/huggingface_db"
-        // );
-        // TokenListAddresses = await Token.find({}, { tokenAddress: 1 });
-        logger.info(`Found ${TokenListAddresses.length} tokens to update`);
+        logger.info(
+          `Found ${TokenListAddresses.length} tokens to update price chart`
+        );
       } catch (error) {
         logger.error("Failed to fetch tokens from database:", error);
         TokenListAddresses = [];
