@@ -47,11 +47,37 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
     };
   }, [isOpen, onClose]);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (isValid) {
-      // Save email to localStorage to remember user has opted in
-      localStorage.setItem("emailOptIn", email);
-      onClose();
+      try {
+        // Call the API to add contact to ActiveCampaign
+        const response = await fetch(
+          "https://alpacanetwork.api-us1.com/api/3/contacts",
+          {
+            method: "POST",
+            headers: {
+              "Api-Token": process.env.ACTIVE_CAMPAIGN_API_KEY as string,
+              Accept: "application/json",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              contact: {
+                email: email,
+              },
+            }),
+          }
+        );
+
+        if (response.ok) {
+          // Save email to localStorage to remember user has opted in
+          localStorage.setItem("emailOptIn", email);
+          onClose();
+        } else {
+          console.error("Failed to submit email:", await response.text());
+        }
+      } catch (error) {
+        console.error("Error submitting email:", error);
+      }
     }
   };
 
