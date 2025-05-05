@@ -11,10 +11,6 @@ import { DataTable } from "@/components/data-table";
 import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
 
 export default function Home() {
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
-  const [marketCapFilter, setMarketCapFilter] = useState<string>("");
-  const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
-
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
       {/* 3D Background */}

@@ -47,13 +47,13 @@ export const CustomButton = () => {
 
               if (chain.unsupported) {
                 return (
-                  <div 
+                  <div
                     className="rounded-[8px] bg-custom-gradient p-[2px] inline-block w-auto cursor-pointer"
                     onClick={openChainModal}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
+                      if (e.key === "Enter" || e.key === " ") {
                         openChainModal();
                       }
                     }}
