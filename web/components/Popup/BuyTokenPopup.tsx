@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useAccount, useBalance } from "wagmi";
+import { useAccount } from "wagmi";
 import { writeContract } from "@wagmi/core";
 import { config } from "@/app/client-layout";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,18 @@ import PrimaryButton from "../PrimaryButton";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
-import { parseEther } from "viem";
+import { parseEther, formatEther } from "viem";
+
+// Define a minimal ERC20 ABI for the balanceOf function
+const ERC20_ABI = [
+  {
+    inputs: [{ name: "account", type: "address" }],
+    name: "balanceOf",
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+] as const;
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -34,10 +45,74 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     paca: 1000,
   });
 
-  const balance = useBalance({
-    address: account.address,
-    token: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+  // State for balance loading
+  const [balanceState, setBalanceState] = useState({
+    data: undefined as bigint | undefined,
+    isLoading: false,
+    isError: false,
+    error: null as Error | null,
+    isFetched: false,
   });
+
+  // Function to fetch the balance
+  const fetchBalance = async () => {
+    if (!account.address) return;
+
+    setBalanceState((prev) => ({
+      ...prev,
+      isLoading: true,
+      isError: false,
+      error: null,
+    }));
+
+    try {
+      // Fetch token balance directly from API
+      const response = await fetch(
+        `/api/token-balance?tokenAddress=${ENVS.PACAAI_CONTRACT_ADDRESS}&userAddress=${account.address}`
+      );
+
+      if (!response.ok) {
+        throw new Error(`Error fetching balance: ${await response.text()}`);
+      }
+
+      const data = await response.json();
+      setBalanceState({
+        data: BigInt(data.value),
+        isLoading: false,
+        isError: false,
+        error: null,
+        isFetched: true,
+      });
+    } catch (error) {
+      console.error("Error fetching token balance:", error);
+      setBalanceState({
+        data: undefined,
+        isLoading: false,
+        isError: true,
+        error: error instanceof Error ? error : new Error(String(error)),
+        isFetched: true,
+      });
+    }
+  };
+
+  // Load balance on component mount and when account changes
+  useEffect(() => {
+    if (account.address) {
+      fetchBalance();
+    }
+  }, [account.address]);
+
+  // Refresh balance when popup is opened
+  useEffect(() => {
+    if (isOpen && account.address) {
+      fetchBalance();
+    }
+  }, [isOpen, account.address]);
+
+  // Safe way to get the balance
+  const userBalance = balanceState.data
+    ? parseFloat(formatEther(balanceState.data))
+    : 0;
 
   const handleInputChange = (name: string, value: string) => {
     // Remove leading zeros but keep a valid numeric value
@@ -45,12 +120,9 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
 
     // Convert to a number
     const parsedValue = parseFloat(newValue);
-    const maxBalance = balance.data?.formatted
-      ? parseFloat(balance.data.formatted)
-      : 0;
 
     // Ensure the number is within valid range
-    if (!isNaN(parsedValue) && parsedValue >= 0 && parsedValue <= maxBalance) {
+    if (!isNaN(parsedValue) && parsedValue >= 0 && parsedValue <= userBalance) {
       setFormData((prev) => ({
         ...prev,
         [name]: newValue, // Keep as string to prevent unnecessary type conversions in the input
@@ -65,28 +137,6 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     console.log(formData);
     const errors: string[] = [];
 
-    // Check PACA token input
-    // if (formData.paca <= 0) {
-    //   setErrors((prev) => ({
-    //     ...prev,
-    //     message: "PACA amount must be greater than 0",
-    //   }));
-    //   return;
-    // }
-
-    // Check user's balance
-    const maxBalance = balance.data?.formatted
-      ? parseFloat(balance.data.formatted)
-      : 0;
-
-    if (formData.paca > maxBalance) {
-      setErrors((prev) => ({
-        ...prev,
-        message: "Insufficient balance. Maximum available: ${maxBalance} PACA",
-      }));
-      return;
-    }
-
     // Check if wallet is connected
     if (!account.address) {
       setErrors((prev) => ({
@@ -95,6 +145,34 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       }));
       return;
     }
+
+    // Check user's balance
+    if (balanceState.isLoading) {
+      setErrors((prev) => ({
+        ...prev,
+        message: "Loading balance data, please wait...",
+      }));
+      return;
+    }
+
+    if (balanceState.error) {
+      setErrors((prev) => ({
+        ...prev,
+        message:
+          "Error loading balance: " +
+          (balanceState.error?.message || "Unknown error"),
+      }));
+      return;
+    }
+
+    if (formData.paca > userBalance) {
+      setErrors((prev) => ({
+        ...prev,
+        message: `Insufficient balance. Maximum available: ${userBalance} PACA`,
+      }));
+      return;
+    }
+
     setErrors((prev) => ({
       ...prev,
       message: "",
@@ -194,9 +272,24 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
                 onChange={(e) => handleInputChange("paca", e.target.value)}
                 value={formData.paca}
               />
+              {balanceState.isLoading && (
+                <div className="text-yellow-500">Loading balance...</div>
+              )}
+              {balanceState.error && (
+                <div className="text-red-500">
+                  Error loading balance:{" "}
+                  {balanceState.error?.message || "Unknown error"}
+                </div>
+              )}
               {errors.message && (
                 <div className="text-red-500">{errors.message}</div>
               )}
+              <div className="text-sm text-gray-400 mt-1">
+                Available:{" "}
+                {balanceState.isFetched
+                  ? `${userBalance.toFixed(4)} PACA`
+                  : "Loading..."}
+              </div>
             </div>
             <div className="mt-4 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
               <div className="text-[21px] font-Ubuntu font-regular gap-2  flex flex-row items-center justify-start w-full">
@@ -269,7 +362,15 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
             </div>
           </div>
 
-          <PrimaryButton name="Create AI Model Token" onClick={handleSubmit} />
+          <PrimaryButton
+            name={
+              balanceState.isLoading
+                ? "Loading Balance..."
+                : "Create AI Model Token"
+            }
+            onClick={handleSubmit}
+            disabled={balanceState.isLoading || !!balanceState.error}
+          />
         </div>
       </div>
     </div>
