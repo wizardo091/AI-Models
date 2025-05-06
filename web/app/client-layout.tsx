@@ -14,13 +14,18 @@ import { EmailOptInPopup } from "@/components/Popup/EmailOptInPopup";
 export const config = createConfig({
   chains: [base] as const,
   transports: {
+    [base.id]: http(ENVS.BASE_RPC_URL),
+  },
+});
+export const configContract = createConfig({
+  chains: [base] as const,
+  transports: {
     [base.id]: http(base.rpcUrls.default.http[0]),
   },
 });
-
 export const publicClient = createPublicClient({
   chain: base,
-  transport: http(base.rpcUrls.default.http[0]),
+  transport: http(ENVS.BASE_RPC_URL),
 });
 
 // Email opt-in handler component
