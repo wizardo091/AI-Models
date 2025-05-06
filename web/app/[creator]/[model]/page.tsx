@@ -11,7 +11,7 @@ import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 
 import { writeContract, readContract } from "@wagmi/core";
-import { config, publicClient } from "@/app/client-layout";
+import { config, configContract, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import Bonding from "@/abi/Bonding.json";
 import FRouter from "@/abi/FRouter.json";
@@ -51,7 +51,9 @@ interface SwapInterfaceProps {
   modelData: IModel;
   tokenAddress: string | null;
   tokenBalances: Record<string, string>;
-  setTokenBalances: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  setTokenBalances: React.Dispatch<
+    React.SetStateAction<Record<string, string>>
+  >;
   usdEquivalent: string;
   setUsdEquivalent: React.Dispatch<React.SetStateAction<string>>;
   outputUsdEquivalent: string;
@@ -100,16 +102,19 @@ const formatTokenPrice = (price: number | undefined | null): string => {
 // Update debounce utility to be more stable
 const useDebounce = (callback: Function, delay: number) => {
   const timeoutRef = useRef<NodeJS.Timeout>();
-  
-  return useCallback((...args: any[]) => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
 
-    timeoutRef.current = setTimeout(() => {
-      callback(...args);
-    }, delay);
-  }, [callback, delay]);
+  return useCallback(
+    (...args: any[]) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        callback(...args);
+      }, delay);
+    },
+    [callback, delay]
+  );
 };
 
 // Add cache utilities at the top level
@@ -129,7 +134,7 @@ const createCache = () => {
     },
     set: (key: string, value: any) => {
       cache[key] = { value, timestamp: Date.now() };
-    }
+    },
   };
 };
 
@@ -213,12 +218,10 @@ export default function CreatorModelPage({
       if (matchingToken) {
         console.log("Found matching token data:", matchingToken);
         // Use symbol or id for ticker, with fallback to model name
-        const tickerValue =
-          matchingToken.symbol || matchingToken.id || model;
+        const tickerValue = matchingToken.symbol || matchingToken.id || model;
         setTicker(tickerValue);
         // Use name or id for token name, with fallback to model name
-        const nameValue =
-          matchingToken.name || matchingToken.id || model;
+        const nameValue = matchingToken.name || matchingToken.id || model;
         setTokenName(nameValue);
         console.log("Set token metadata:", {
           ticker: tickerValue,
@@ -405,7 +408,7 @@ export default function CreatorModelPage({
   useEffect(() => {
     if (tokenAddress !== zeroAddress) {
       fetchData();
-      
+
       // Add back token balance fetching
       const fetchTokenBalances = async () => {
         if (!userAddress) return;
@@ -413,9 +416,14 @@ export default function CreatorModelPage({
         try {
           // Get balances for all tokens through API
           const fetchBalance = async (tokenAddr: string) => {
-            const response = await fetch(`/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`);
+            const response = await fetch(
+              `/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`
+            );
             if (!response.ok) {
-              console.error(`Error fetching balance for ${tokenAddr}:`, await response.text());
+              console.error(
+                `Error fetching balance for ${tokenAddr}:`,
+                await response.text()
+              );
               return "0";
             }
             const data = await response.json();
@@ -423,12 +431,15 @@ export default function CreatorModelPage({
           };
 
           // Fetch all balances in parallel
-          const [pacaBalance, usdcBalance, wethBalance, modelBalance] = await Promise.all([
-            fetchBalance(ENVS.PACAAI_CONTRACT_ADDRESS),
-            fetchBalance(ENVS.USDC_CONTRACT_ADDRESS),
-            fetchBalance(ENVS.WETH_CONTRACT_ADDRESS),
-            tokenAddress && tokenAddress !== zeroAddress ? fetchBalance(tokenAddress) : "0"
-          ]);
+          const [pacaBalance, usdcBalance, wethBalance, modelBalance] =
+            await Promise.all([
+              fetchBalance(ENVS.PACAAI_CONTRACT_ADDRESS),
+              fetchBalance(ENVS.USDC_CONTRACT_ADDRESS),
+              fetchBalance(ENVS.WETH_CONTRACT_ADDRESS),
+              tokenAddress && tokenAddress !== zeroAddress
+                ? fetchBalance(tokenAddress)
+                : "0",
+            ]);
 
           // Update balances
           setTokenBalances({
@@ -488,7 +499,7 @@ export default function CreatorModelPage({
 
   useEffect(() => {
     if (tokenDetail?.Price) {
-      setExchangeRates(prev => ({
+      setExchangeRates((prev) => ({
         ...prev,
         MODEL: tokenDetail.Price,
       }));
@@ -1034,57 +1045,68 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   useEffect(() => {
     const fetchEthPrice = async () => {
       try {
-        const response = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd');
+        const response = await fetch(
+          "https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd"
+        );
         if (response.ok) {
           const data = await response.json();
           const ethPrice = data.ethereum.usd;
           tokens.WETH.price = ethPrice;
         }
       } catch (error) {
-        console.error('Error fetching ETH price:', error);
+        console.error("Error fetching ETH price:", error);
       }
     };
     fetchEthPrice();
   }, []);
 
   // Calculate output amount based on known prices
-  const calculateOutputAmount = useCallback((inputAmount: string) => {
-    if (!inputAmount || isNaN(Number(inputAmount))) {
-      setToAmount("0");
-      return;
-    }
+  const calculateOutputAmount = useCallback(
+    (inputAmount: string) => {
+      if (!inputAmount || isNaN(Number(inputAmount))) {
+        setToAmount("0");
+        return;
+      }
 
-    const amount = Number(inputAmount);
-    const modelPrice = tokenDetail?.Price || 0;
-    const inputTokenPrice = tokens[selectedToken].price;
+      const amount = Number(inputAmount);
+      const modelPrice = tokenDetail?.Price || 0;
+      const inputTokenPrice = tokens[selectedToken].price;
 
-    if (modelPrice === 0 || inputTokenPrice === 0) {
-      setToAmount("0");
-      return;
-    }
+      if (modelPrice === 0 || inputTokenPrice === 0) {
+        setToAmount("0");
+        return;
+      }
 
-    if (isBuyMode) {
-      // Buying MODEL: inputAmount * (inputTokenPrice / modelPrice)
-      const outputAmount = amount * (inputTokenPrice / modelPrice);
-      setToAmount(outputAmount.toFixed(18));
-    } else {
-      // Selling MODEL: inputAmount * (modelPrice / inputTokenPrice)
-      const outputAmount = amount * (modelPrice / inputTokenPrice);
-      setToAmount(outputAmount.toFixed(18));
-    }
-  }, [isBuyMode, selectedToken, tokenDetail, tokens]);
+      if (isBuyMode) {
+        // Buying MODEL: inputAmount * (inputTokenPrice / modelPrice)
+        const outputAmount = amount * (inputTokenPrice / modelPrice);
+        setToAmount(outputAmount.toFixed(18));
+      } else {
+        // Selling MODEL: inputAmount * (modelPrice / inputTokenPrice)
+        const outputAmount = amount * (modelPrice / inputTokenPrice);
+        setToAmount(outputAmount.toFixed(18));
+      }
+    },
+    [isBuyMode, selectedToken, tokenDetail, tokens]
+  );
 
   // Calculate USD values
-  const calculateUsdValue = useCallback((amount: string, tokenType: Token | "MODEL") => {
-    if (!amount || isNaN(Number(amount))) {
-      return "0.00";
-    }
+  const calculateUsdValue = useCallback(
+    (amount: string, tokenType: Token | "MODEL") => {
+      if (!amount || isNaN(Number(amount))) {
+        return "0.00";
+      }
 
-    const amountNum = Number(amount);
-    const price = tokenType === "MODEL" ? (tokenDetail?.Price || 0) : tokens[tokenType].price;
-    
-    return (amountNum * price).toFixed(4);
-  }, [tokenDetail]);
+      const amountNum = Number(amount);
+      const price =
+        tokenType === "MODEL"
+          ? tokenDetail?.Price || 0
+          : tokens[tokenType].price;
+
+      return (amountNum * price).toFixed(4);
+    },
+    [tokenDetail]
+  );
 
   // Update USD values when amounts change
   useEffect(() => {
@@ -1113,12 +1135,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       : tokenBalances.model;
     setFromAmount(maxAmount);
     calculateOutputAmount(maxAmount);
-  }, [
-    isBuyMode,
-    selectedToken,
-    tokenBalances,
-    calculateOutputAmount,
-  ]);
+  }, [isBuyMode, selectedToken, tokenBalances, calculateOutputAmount]);
 
   // Validate amount
   const validateAmount = useCallback(
@@ -1139,9 +1156,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     try {
       // Get balances for all tokens through API
       const fetchBalance = async (tokenAddr: string) => {
-        const response = await fetch(`/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`);
+        const response = await fetch(
+          `/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`
+        );
         if (!response.ok) {
-          console.error(`Error fetching balance for ${tokenAddr}:`, await response.text());
+          console.error(
+            `Error fetching balance for ${tokenAddr}:`,
+            await response.text()
+          );
           return "0";
         }
         const data = await response.json();
@@ -1149,12 +1171,15 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       };
 
       // Fetch all balances in parallel
-      const [pacaBalance, usdcBalance, wethBalance, modelBalance] = await Promise.all([
-        fetchBalance(ENVS.PACAAI_CONTRACT_ADDRESS),
-        fetchBalance(ENVS.USDC_CONTRACT_ADDRESS),
-        fetchBalance(ENVS.WETH_CONTRACT_ADDRESS),
-        tokenAddress && tokenAddress !== zeroAddress ? fetchBalance(tokenAddress) : "0"
-      ]);
+      const [pacaBalance, usdcBalance, wethBalance, modelBalance] =
+        await Promise.all([
+          fetchBalance(ENVS.PACAAI_CONTRACT_ADDRESS),
+          fetchBalance(ENVS.USDC_CONTRACT_ADDRESS),
+          fetchBalance(ENVS.WETH_CONTRACT_ADDRESS),
+          tokenAddress && tokenAddress !== zeroAddress
+            ? fetchBalance(tokenAddress)
+            : "0",
+        ]);
 
       // Update balances
       setTokenBalances({
@@ -1178,18 +1203,21 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       if (isBuyMode) {
         // Check current allowance first
         try {
-          const currentAllowance = await readContract(config, {
+          const currentAllowance = (await readContract(configContract, {
             address: tokens[selectedToken].address,
             abi: FERC20.abi as Abi,
             functionName: "allowance",
-            args: [userAddress as Address, ENVS.ROUTER_CONTRACT_ADDRESS as Address],
-          }) as bigint;
+            args: [
+              userAddress as Address,
+              ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+            ],
+          })) as bigint;
 
           // Only request approval if needed
           if (currentAllowance < amountInBigInt) {
             setIsApproving(true);
             try {
-              const approveTx = await writeContract(config, {
+              const approveTx = await writeContract(configContract, {
                 address: tokens[selectedToken].address,
                 abi: FERC20.abi as Abi,
                 functionName: "approve",
@@ -1198,7 +1226,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
               // Log the approval transaction hash
               console.log("Approval transaction sent:", approveTx);
-              
+
               try {
                 // Wait for the approval transaction with timeout
                 console.log("Waiting for approval confirmation...");
@@ -1209,7 +1237,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 console.log("Approval confirmed:", receipt);
                 setIsApproving(false);
               } catch (error) {
-                console.error("Error waiting for approval confirmation:", error);
+                console.error(
+                  "Error waiting for approval confirmation:",
+                  error
+                );
                 setIsApproving(false);
                 throw error;
               }
@@ -1221,11 +1252,15 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           }
 
           // Now proceed with the swap
-          const swapTx = await writeContract(config, {
+          const swapTx = await writeContract(configContract, {
             address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
             abi: FRouter.abi as Abi,
             functionName: "buy",
-            args: [amountInBigInt, tokenAddress as Address, userAddress as Address],
+            args: [
+              amountInBigInt,
+              tokenAddress as Address,
+              userAddress as Address,
+            ],
           });
 
           console.log("Swap transaction sent:", swapTx);
@@ -1259,12 +1294,15 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       } else {
         // For selling, approve MODEL token directly to Bonding contract
         try {
-          const currentAllowance = await readContract(config, {
+          const currentAllowance = (await readContract(config, {
             address: tokenAddress as Address,
             abi: FERC20.abi as Abi,
             functionName: "allowance",
-            args: [userAddress as Address, ENVS.BONDING_CONTRACT_ADDRESS as Address],
-          }) as bigint;
+            args: [
+              userAddress as Address,
+              ENVS.BONDING_CONTRACT_ADDRESS as Address,
+            ],
+          })) as bigint;
 
           if (currentAllowance < amountInBigInt) {
             setIsApproving(true);
@@ -1273,11 +1311,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 address: tokenAddress as Address,
                 abi: FERC20.abi as Abi,
                 functionName: "approve",
-                args: [ENVS.BONDING_CONTRACT_ADDRESS as Address, amountInBigInt],
+                args: [
+                  ENVS.BONDING_CONTRACT_ADDRESS as Address,
+                  amountInBigInt,
+                ],
               });
 
               console.log("Approval transaction sent:", approveTx);
-              
+
               try {
                 const receipt = await publicClient.waitForTransactionReceipt({
                   hash: approveTx,
@@ -1286,7 +1327,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 console.log("Approval confirmed:", receipt);
                 setIsApproving(false);
               } catch (error) {
-                console.error("Error waiting for approval confirmation:", error);
+                console.error(
+                  "Error waiting for approval confirmation:",
+                  error
+                );
                 setIsApproving(false);
                 throw error;
               }
@@ -1458,9 +1502,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
         <div className="flex justify-between items-center">
           <span className="text-[#666666] text-sm">
-            Balance: {formatBalance(
+            Balance:{" "}
+            {formatBalance(
               isBuyMode ? tokens[selectedToken].balance : tokenBalances.model,
-              isBuyMode ? selectedToken : (ticker || "MODEL")
+              isBuyMode ? selectedToken : ticker || "MODEL"
             )}
           </span>
           <div className="flex items-center gap-2">
@@ -1479,9 +1524,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 </div>
               </div>
             </div>
-            <span className="text-[#666666] text-sm">
-              ≈ ${usdEquivalent}
-            </span>
+            <span className="text-[#666666] text-sm">≈ ${usdEquivalent}</span>
           </div>
         </div>
       </div>
@@ -1546,7 +1589,15 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       {/* Swap Button */}
       {isConnected ? (
         <PrimaryButton
-          name={isApproving ? "Approving..." : isSwapping ? "Swapping..." : (isBuyMode ? "Buy" : "Sell")}
+          name={
+            isApproving
+              ? "Approving..."
+              : isSwapping
+                ? "Swapping..."
+                : isBuyMode
+                  ? "Buy"
+                  : "Sell"
+          }
           onClick={handleSwap}
           disabled={isApproving || isSwapping}
         />
@@ -1691,7 +1742,7 @@ const formatBalance = (balance: string, tokenSymbol: string) => {
   if (!balance) return `0 ${tokenSymbol}`;
   const num = parseFloat(balance);
   if (isNaN(num)) return `0 ${tokenSymbol}`;
-  
+
   if (num >= 1_000_000) {
     return `${(num / 1_000_000).toFixed(2)}M ${tokenSymbol}`;
   } else if (num >= 1_000) {
