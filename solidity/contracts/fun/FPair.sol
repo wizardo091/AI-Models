@@ -39,6 +39,7 @@ contract FPair is IFPair, ReentrancyGuard {
     }
 
     event Mint(uint256 reserve0, uint256 reserve1);
+    event UpdatedReserves(uint256 reserve0, uint256 reserve1);
 
     event Swap(
         uint256 amount0In,
@@ -82,6 +83,7 @@ contract FPair is IFPair, ReentrancyGuard {
         });
 
         emit Swap(amount0In, amount0Out, amount1In, amount1Out);
+        emit UpdatedReserves(_reserve0, _reserve1);
 
         return true;
     }
