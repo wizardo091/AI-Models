@@ -17,7 +17,12 @@ export const config = createConfig({
     [base.id]: http(ENVS.BASE_RPC_URL),
   },
 });
-
+export const configContract = createConfig({
+  chains: [base] as const,
+  transports: {
+    [base.id]: http(base.rpcUrls.default.http[0]),
+  },
+});
 export const publicClient = createPublicClient({
   chain: base,
   transport: http(ENVS.BASE_RPC_URL),
