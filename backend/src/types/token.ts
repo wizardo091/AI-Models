@@ -27,12 +27,6 @@ export interface ITokenContractInfo {
   website: string;
 }
 
-export interface GraduatedEvent {
-  token: string;
-  agentToken: string;
-  blockNumber: number;
-}
-
 export interface ContractTokenInfo {
   creator: string;
   token: string;

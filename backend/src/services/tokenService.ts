@@ -1,6 +1,6 @@
 import { ethers } from "ethers";
 import axios from "axios";
-import { TokenInfo, GraduatedEvent, ContractTokenInfo } from "../types/token";
+import { TokenInfo, ContractTokenInfo } from "../types/token";
 import logger from "../config/logger";
 import BONDING_ABI from "../abi/Bonding.json";
 import FERC20_ABI from "../abi/FERC20.json";
@@ -380,38 +380,56 @@ class TokenService {
     }
   }
 
+  // Return the block number of the Graduated event; return 0 if not found
   private async getGraduatedEventForToken(
     tokenAddress: string
-  ): Promise<GraduatedEvent | null> {
+  ): Promise<number> {
     try {
-      if (!this.contract) {
-        this.initializeContract();
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
+      const apiKey = process.env.BASESCAN_API_KEY;
+
+      if (!apiKey) {
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated block number"
+        );
+        return 0;
       }
 
-      if (!this.contract) {
-        logger.error("Contract initialization failed during token discovery");
-        return null;
+      const topicForGraduatedEvent = ethers.utils.id(
+        "Graduated(address,address)"
+      );
+
+      const response = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "logs",
+          action: "getLogs",
+          address: process.env.BONDING_CONTRACT_ADDRESS,
+          topic0: topicForGraduatedEvent,
+          topic0_1_opr: "and",
+          topic1: ethers.utils.hexZeroPad(tokenAddress, 32),
+          apikey: apiKey,
+        },
+      });
+
+      if (response.data?.status === "1") {
+        const blockNumber = parseInt(response.data?.result[0].blockNumber);
+
+        logger.info(
+          `Found graduation event for ${tokenAddress} at block ${response.data?.result[0].blockNumber}`
+        );
+        return blockNumber;
+      } else {
+        logger.warn(
+          `Unexpected response from Etherscan V2 API while fetching graduated event for ${tokenAddress}: ${JSON.stringify(
+            response.data.message
+          )}`
+        );
+        return 0;
       }
-
-      const filter = this.contract.filters.Graduated(tokenAddress);
-
-      const logs = await this.contract.queryFilter(filter);
-
-      if (logs.length === 0) {
-        logger.info(`No Graduated event found for token: ${tokenAddress}`);
-        return null;
-      }
-
-      const { args, blockNumber } = logs[0];
-
-      return {
-        token: args?.token,
-        agentToken: args?.agentToken,
-        blockNumber,
-      };
     } catch (error) {
       logger.error("Error fetching events:", error);
-      return null;
+      return 0;
     }
   }
 
@@ -495,7 +513,7 @@ class TokenService {
         holderCount = response.data.result;
       } else if (response.data?.status === "0") {
         logger.warn(
-          `Unexpected response from Etherscan V2 API: ${JSON.stringify(
+          `Unexpected response from Etherscan V2 API while fetching holder count for ${tokenAddress}: ${JSON.stringify(
             response.data.message
           )}`
         );
@@ -544,7 +562,7 @@ class TokenService {
       } else if (response.data?.status === "0") {
         // Handle unexpected response from the API
         logger.warn(
-          `Unexpected response from Etherscan V2 API: ${JSON.stringify(
+          `Unexpected response from Etherscan V2 API while fetching block number at ${timestamp}: ${JSON.stringify(
             response.data.message
           )}`
         );
@@ -567,36 +585,43 @@ class TokenService {
     timestamp: number
   ): Promise<number> {
     try {
-      // Check if the provider is initialized
-      if (!this.provider) {
-        logger.error("Provider or bonding contract not initialized");
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
+      const apiKey = process.env.BASESCAN_API_KEY;
+
+      if (!apiKey) {
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated token price"
+        );
         return 0;
       }
 
       let price = 0;
-
-      // Create a contract instance for the pair contract
-      const pairContract = new ethers.Contract(
-        pairAddress,
-        FPAIR_ABI.abi,
-        this.provider
+      const topicForMintEvent = ethers.utils.id("Mint(uint256,uint256)");
+      const topicForUpdatedReservesEvent = ethers.utils.id(
+        "UpdatedReserves(uint256,uint256)"
       );
 
-      // Retrieve the Mint event filter and query the events
-      const mintFilter = pairContract.filters.Mint();
-      const mintEvent = await pairContract.queryFilter(mintFilter);
+      // Retrieve the Mint Event Log
+      const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "logs",
+          action: "getLogs",
+          address: pairAddress,
+          topic0: topicForMintEvent,
+          apikey: apiKey,
+        },
+      });
+      const mintEvent = mintEventResponse.data?.result[0];
 
       // Parse the reserves from the Mint event to calculate the initial price
-      const reserve0 = parseFloat(
-        ethers.utils.formatEther(mintEvent[0].args?.reserve0)
+      const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+        ["uint256", "uint256"],
+        mintEvent.data
       );
-      const reserve1 = parseFloat(
-        ethers.utils.formatEther(mintEvent[0].args?.reserve1)
-      );
-
       price = reserve1 / reserve0; // Initial token price from the Mint event
 
-      const fromBlockNumber = mintEvent[0].blockNumber;
+      const fromBlockNumber = parseInt(mintEvent.blockNumber);
       const toBlockNumber = await this.getBlockNumber(timestamp);
 
       // If the provided timestamp is earlier than or equal to the block number of the Mint event, return the initial token price
@@ -604,33 +629,41 @@ class TokenService {
         return price;
       }
 
-      // Retrieve the UpdatedReserves event filter and query events within the block range
-      const updatedReservesFilter = pairContract.filters.UpdatedReserves();
-      const events = await pairContract.queryFilter(
-        updatedReservesFilter,
-        fromBlockNumber,
-        toBlockNumber
+      // Retrieve the UpdatedReserves events logs within the block range
+      const updatedReservesEventResponse = await axiosInstance.get(
+        etherscanV2Url,
+        {
+          params: {
+            chainid: 8453, // Base Mainnet
+            module: "logs",
+            action: "getLogs",
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+            address: pairAddress,
+            topic0: topicForUpdatedReservesEvent,
+            apikey: apiKey,
+          },
+        }
       );
 
+      const updatedReservesEvents = updatedReservesEventResponse.data?.result;
+
       // Find the closest UpdatedReserves event before the provided timestamp (latest event before the block)
-      const closestEvent = events
+      const closestEvent = updatedReservesEvents
         .reverse()
-        .find((event) => event.blockNumber <= toBlockNumber);
+        .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
 
       // If a closest event is found, update the token price based on the latest reserves
       if (closestEvent) {
-        const reserve0 = parseFloat(
-          ethers.utils.formatEther(closestEvent.args?.reserve0)
-        );
-        const reserve1 = parseFloat(
-          ethers.utils.formatEther(closestEvent.args?.reserve1)
+        const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+          ["uint256", "uint256"],
+          closestEvent.data
         );
         price = reserve1 / reserve0;
       }
 
       return price;
     } catch (error) {
-      // Log the error if something goes wrong
       logger.error(
         `Error fetching price for ${tokenAddress} at ${timestamp}:`,
         error
@@ -645,37 +678,27 @@ class TokenService {
     holderCount: string
   ): Promise<TokenInfo> {
     try {
-      const graduatedEvent = await this.getGraduatedEventForToken(
+      const graduatedBlockNumber = await this.getGraduatedEventForToken(
         contractTokenInfo.token
       );
-      // const priceChange = contractTokenInfo.data.prevPrice
-      //   .sub(contractTokenInfo.data.price)
-      //   .mul(ethers.BigNumber.from(10).pow(4))
-      //   .div(contractTokenInfo.data.prevPrice);
 
       const prevPrice = await this.getTokenPrice(
         contractTokenInfo.token,
         contractTokenInfo.pair,
-        Date.now() / 1000 - 24 * 3600 // 24 hours ago from now on
+        Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
       );
-      const currentPrice = contractTokenInfo.data.price.toNumber();
-      const priceChange = (prevPrice / currentPrice - 1) * 100;
+      const currentPrice = 1 / contractTokenInfo.data.price.toNumber();
+      const priceChange = (currentPrice / prevPrice - 1) * 100;
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-      const priceFloat = parseFloat(contractTokenInfo.data.price.toString());
-      const priceInPaca = (1 / priceFloat).toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
-      const priceInUSD = (pacaInUSD / priceFloat)
-        .toFixed(9)
-        .replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInUSD = pacaInUSD * currentPrice;
 
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name || "Unknown Token",
         MarketCap: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.marketCap)
         ),
-
-        // hrChg24: `${(Number(priceChange.toString()) / 100).toFixed(2)}%`,
         hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
@@ -685,9 +708,9 @@ class TokenService {
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website,
         isGraduated: contractTokenInfo.tradingOnUniswap,
-        graduationTime: graduatedEvent?.blockNumber ?? 0, // Block number when the graduation event was emitted
-        priceInPaca: priceInPaca,
-        priceInUSD: priceInUSD,
+        graduationTime: graduatedBlockNumber, // Block number at which the Graduated event was emitted
+        priceInPaca: currentPrice.toString(),
+        priceInUSD: priceInUSD.toString(),
         verifiedAt: Date.now(),
         warningMessage: undefined,
       };
