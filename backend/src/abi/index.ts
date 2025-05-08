@@ -1,87 +1,234 @@
 // Export ABI contents directly as constants
 export const BONDING_ABI = [
-  { type: "constructor", inputs: [], stateMutability: "nonpayable" },
+  {
+    type: "constructor",
+    inputs: [],
+    stateMutability: "nonpayable",
+  },
   {
     type: "function",
     name: "K",
     inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "agentFactory",
     inputs: [],
-    outputs: [{ name: "", type: "address", internalType: "address" }],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "assetRate",
     inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "buy",
     inputs: [
-      { name: "amountIn", type: "uint256", internalType: "uint256" },
-      { name: "tokenAddress", type: "address", internalType: "address" },
+      {
+        name: "amountIn",
+        type: "uint256",
+        internalType: "uint256",
+      },
+      {
+        name: "tokenAddress",
+        type: "address",
+        internalType: "address",
+      },
     ],
-    outputs: [{ name: "", type: "bool", internalType: "bool" }],
+    outputs: [
+      {
+        name: "",
+        type: "bool",
+        internalType: "bool",
+      },
+    ],
     stateMutability: "payable",
+  },
+  {
+    type: "function",
+    name: "checkIfTickerIsUsed",
+    inputs: [
+      {
+        name: "ticker",
+        type: "string",
+        internalType: "string",
+      },
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "bool",
+        internalType: "bool",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "checkIfUrlIsUsed",
+    inputs: [
+      {
+        name: "url",
+        type: "string",
+        internalType: "string",
+      },
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "bool",
+        internalType: "bool",
+      },
+    ],
+    stateMutability: "view",
   },
   {
     type: "function",
     name: "factory",
     inputs: [],
-    outputs: [{ name: "", type: "address", internalType: "contract FFactory" }],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "contract FFactory",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "fee",
     inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
-    name: "getUserTokens",
-    inputs: [{ name: "account", type: "address", internalType: "address" }],
-    outputs: [{ name: "", type: "address[]", internalType: "address[]" }],
+    name: "getTickerFromUrl",
+    inputs: [
+      {
+        name: "url",
+        type: "string",
+        internalType: "string",
+      },
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "string",
+        internalType: "string",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "gradThreshold",
     inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "initialRequiredPurchaseAmount",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "initialSupply",
     inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "initialize",
     inputs: [
-      { name: "factory_", type: "address", internalType: "address" },
-      { name: "router_", type: "address", internalType: "address" },
-      { name: "feeTo_", type: "address", internalType: "address" },
-      { name: "fee_", type: "uint256", internalType: "uint256" },
+      {
+        name: "factory_",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "router_",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "feeTo_",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "fee_",
+        type: "uint256",
+        internalType: "uint256",
+      },
       {
         name: "initialSupply_",
         type: "uint256",
         internalType: "uint256",
       },
-      { name: "assetRate_", type: "uint256", internalType: "uint256" },
-      { name: "maxTx_", type: "uint256", internalType: "uint256" },
+      {
+        name: "assetRate_",
+        type: "uint256",
+        internalType: "uint256",
+      },
+      {
+        name: "maxTx_",
+        type: "uint256",
+        internalType: "uint256",
+      },
       {
         name: "agentFactory_",
         type: "address",
@@ -98,25 +245,23 @@ export const BONDING_ABI = [
   },
   {
     type: "function",
-    name: "isTickerUsed",
-    inputs: [{ name: "", type: "bytes32", internalType: "bytes32" }],
-    outputs: [{ name: "", type: "bool", internalType: "bool" }],
-    stateMutability: "view",
-  },
-  {
-    type: "function",
-    name: "isUrlUsed",
-    inputs: [{ name: "", type: "bytes32", internalType: "bytes32" }],
-    outputs: [{ name: "", type: "bool", internalType: "bool" }],
-    stateMutability: "view",
-  },
-  {
-    type: "function",
     name: "launch",
     inputs: [
-      { name: "_name", type: "string", internalType: "string" },
-      { name: "_ticker", type: "string", internalType: "string" },
-      { name: "url", type: "string", internalType: "string" },
+      {
+        name: "_name",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "_ticker",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "url",
+        type: "string",
+        internalType: "string",
+      },
       {
         name: "purchaseAmount",
         type: "uint256",
@@ -124,9 +269,21 @@ export const BONDING_ABI = [
       },
     ],
     outputs: [
-      { name: "", type: "address", internalType: "address" },
-      { name: "", type: "address", internalType: "address" },
-      { name: "", type: "uint256", internalType: "uint256" },
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
     ],
     stateMutability: "nonpayable",
   },
@@ -134,28 +291,64 @@ export const BONDING_ABI = [
     type: "function",
     name: "maxTx",
     inputs: [],
-    outputs: [{ name: "", type: "uint256", internalType: "uint256" }],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "owner",
     inputs: [],
-    outputs: [{ name: "", type: "address", internalType: "address" }],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "profile",
-    inputs: [{ name: "", type: "address", internalType: "address" }],
-    outputs: [{ name: "user", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+    ],
+    outputs: [
+      {
+        name: "user",
+        type: "address",
+        internalType: "address",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "profiles",
-    inputs: [{ name: "", type: "uint256", internalType: "uint256" }],
-    outputs: [{ name: "", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+    ],
     stateMutability: "view",
   },
   {
@@ -169,23 +362,62 @@ export const BONDING_ABI = [
     type: "function",
     name: "router",
     inputs: [],
-    outputs: [{ name: "", type: "address", internalType: "contract FRouter" }],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "contract FRouter",
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "securityFee",
+    inputs: [],
+    outputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "sell",
     inputs: [
-      { name: "amountIn", type: "uint256", internalType: "uint256" },
-      { name: "tokenAddress", type: "address", internalType: "address" },
+      {
+        name: "amountIn",
+        type: "uint256",
+        internalType: "uint256",
+      },
+      {
+        name: "tokenAddress",
+        type: "address",
+        internalType: "address",
+      },
     ],
-    outputs: [{ name: "", type: "bool", internalType: "bool" }],
+    outputs: [
+      {
+        name: "",
+        type: "bool",
+        internalType: "bool",
+      },
+    ],
     stateMutability: "nonpayable",
   },
   {
     type: "function",
     name: "setAssetRate",
-    inputs: [{ name: "newRate", type: "uint256", internalType: "uint256" }],
+    inputs: [
+      {
+        name: "newRate",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     outputs: [],
     stateMutability: "nonpayable",
   },
@@ -198,7 +430,11 @@ export const BONDING_ABI = [
         type: "tuple",
         internalType: "struct Bonding.DeployParams",
         components: [
-          { name: "tbaSalt", type: "bytes32", internalType: "bytes32" },
+          {
+            name: "tbaSalt",
+            type: "bytes32",
+            internalType: "bytes32",
+          },
           {
             name: "tbaImplementation",
             type: "address",
@@ -224,8 +460,16 @@ export const BONDING_ABI = [
     type: "function",
     name: "setFee",
     inputs: [
-      { name: "newFee", type: "uint256", internalType: "uint256" },
-      { name: "newFeeTo", type: "address", internalType: "address" },
+      {
+        name: "newFee",
+        type: "uint256",
+        internalType: "uint256",
+      },
+      {
+        name: "newFeeTo",
+        type: "address",
+        internalType: "address",
+      },
     ],
     outputs: [],
     stateMutability: "nonpayable",
@@ -234,7 +478,24 @@ export const BONDING_ABI = [
     type: "function",
     name: "setGradThreshold",
     inputs: [
-      { name: "newThreshold", type: "uint256", internalType: "uint256" },
+      {
+        name: "newThreshold",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "setInitialRequiredPurchaseAmount",
+    inputs: [
+      {
+        name: "newAmount",
+        type: "uint256",
+        internalType: "uint256",
+      },
     ],
     outputs: [],
     stateMutability: "nonpayable",
@@ -242,37 +503,108 @@ export const BONDING_ABI = [
   {
     type: "function",
     name: "setInitialSupply",
-    inputs: [{ name: "newSupply", type: "uint256", internalType: "uint256" }],
+    inputs: [
+      {
+        name: "newSupply",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     outputs: [],
     stateMutability: "nonpayable",
   },
   {
     type: "function",
     name: "setMaxTx",
-    inputs: [{ name: "maxTx_", type: "uint256", internalType: "uint256" }],
+    inputs: [
+      {
+        name: "maxTx_",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "setSecurityFee",
+    inputs: [
+      {
+        name: "newSecurityFee",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
     outputs: [],
     stateMutability: "nonpayable",
   },
   {
     type: "function",
     name: "tokenInfo",
-    inputs: [{ name: "", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+    ],
     outputs: [
-      { name: "creator", type: "address", internalType: "address" },
-      { name: "token", type: "address", internalType: "address" },
-      { name: "pair", type: "address", internalType: "address" },
-      { name: "agentToken", type: "address", internalType: "address" },
+      {
+        name: "creator",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "token",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "pair",
+        type: "address",
+        internalType: "address",
+      },
+      {
+        name: "agentToken",
+        type: "address",
+        internalType: "address",
+      },
       {
         name: "data",
         type: "tuple",
         internalType: "struct Bonding.Data",
         components: [
-          { name: "token", type: "address", internalType: "address" },
-          { name: "name", type: "string", internalType: "string" },
-          { name: "_name", type: "string", internalType: "string" },
-          { name: "ticker", type: "string", internalType: "string" },
-          { name: "supply", type: "uint256", internalType: "uint256" },
-          { name: "price", type: "uint256", internalType: "uint256" },
+          {
+            name: "token",
+            type: "address",
+            internalType: "address",
+          },
+          {
+            name: "name",
+            type: "string",
+            internalType: "string",
+          },
+          {
+            name: "_name",
+            type: "string",
+            internalType: "string",
+          },
+          {
+            name: "ticker",
+            type: "string",
+            internalType: "string",
+          },
+          {
+            name: "supply",
+            type: "uint256",
+            internalType: "uint256",
+          },
+          {
+            name: "price",
+            type: "uint256",
+            internalType: "uint256",
+          },
           {
             name: "marketCap",
             type: "uint256",
@@ -283,7 +615,11 @@ export const BONDING_ABI = [
             type: "uint256",
             internalType: "uint256",
           },
-          { name: "volume", type: "uint256", internalType: "uint256" },
+          {
+            name: "volume",
+            type: "uint256",
+            internalType: "uint256",
+          },
           {
             name: "volume24H",
             type: "uint256",
@@ -301,28 +637,83 @@ export const BONDING_ABI = [
           },
         ],
       },
-      { name: "description", type: "string", internalType: "string" },
-      { name: "image", type: "string", internalType: "string" },
-      { name: "twitter", type: "string", internalType: "string" },
-      { name: "telegram", type: "string", internalType: "string" },
-      { name: "youtube", type: "string", internalType: "string" },
-      { name: "website", type: "string", internalType: "string" },
-      { name: "trading", type: "bool", internalType: "bool" },
-      { name: "tradingOnUniswap", type: "bool", internalType: "bool" },
+      {
+        name: "description",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "image",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "twitter",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "telegram",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "youtube",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "website",
+        type: "string",
+        internalType: "string",
+      },
+      {
+        name: "trading",
+        type: "bool",
+        internalType: "bool",
+      },
+      {
+        name: "tradingOnUniswap",
+        type: "bool",
+        internalType: "bool",
+      },
+      {
+        name: "launchTimestamp",
+        type: "uint256",
+        internalType: "uint256",
+      },
     ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "tokenInfos",
-    inputs: [{ name: "", type: "uint256", internalType: "uint256" }],
-    outputs: [{ name: "", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "",
+        type: "uint256",
+        internalType: "uint256",
+      },
+    ],
+    outputs: [
+      {
+        name: "",
+        type: "address",
+        internalType: "address",
+      },
+    ],
     stateMutability: "view",
   },
   {
     type: "function",
     name: "transferOwnership",
-    inputs: [{ name: "newOwner", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "newOwner",
+        type: "address",
+        internalType: "address",
+      },
+    ],
     outputs: [],
     stateMutability: "nonpayable",
   },
@@ -335,7 +726,11 @@ export const BONDING_ABI = [
         type: "address",
         internalType: "address",
       },
-      { name: "accounts", type: "address[]", internalType: "address[]" },
+      {
+        name: "accounts",
+        type: "address[]",
+        internalType: "address[]",
+      },
     ],
     outputs: [],
     stateMutability: "nonpayable",
@@ -444,31 +839,77 @@ export const BONDING_ABI = [
   {
     type: "error",
     name: "AddressEmptyCode",
-    inputs: [{ name: "target", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "target",
+        type: "address",
+        internalType: "address",
+      },
+    ],
   },
   {
     type: "error",
     name: "AddressInsufficientBalance",
-    inputs: [{ name: "account", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "account",
+        type: "address",
+        internalType: "address",
+      },
+    ],
   },
-  { type: "error", name: "FailedInnerCall", inputs: [] },
-  { type: "error", name: "InvalidInitialization", inputs: [] },
-  { type: "error", name: "NotInitializing", inputs: [] },
+  {
+    type: "error",
+    name: "FailedInnerCall",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "InvalidInitialization",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "NotInitializing",
+    inputs: [],
+  },
   {
     type: "error",
     name: "OwnableInvalidOwner",
-    inputs: [{ name: "owner", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "owner",
+        type: "address",
+        internalType: "address",
+      },
+    ],
   },
   {
     type: "error",
     name: "OwnableUnauthorizedAccount",
-    inputs: [{ name: "account", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "account",
+        type: "address",
+        internalType: "address",
+      },
+    ],
   },
-  { type: "error", name: "ReentrancyGuardReentrantCall", inputs: [] },
+  {
+    type: "error",
+    name: "ReentrancyGuardReentrantCall",
+    inputs: [],
+  },
   {
     type: "error",
     name: "SafeERC20FailedOperation",
-    inputs: [{ name: "token", type: "address", internalType: "address" }],
+    inputs: [
+      {
+        name: "token",
+        type: "address",
+        internalType: "address",
+      },
+    ],
   },
 ];
 
