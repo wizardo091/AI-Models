@@ -23,7 +23,6 @@ console.log("NODE_ENV:", process.env.NODE_ENV);
 console.log("__dirname:", __dirname);
 console.log("Resolved .env path:", envPath);
 console.log("RPC_URL:", process.env.RPC_URL);
-console.log("BASE_MAINNET_RPC_URL:", process.env.BASE_MAINNET_RPC_URL);
 console.log("BASESCAN_API_KEY:", process.env.BASESCAN_API_KEY);
 console.log("BONDING_CONTRACT_ADDRESS:", process.env.BONDING_CONTRACT_ADDRESS);
 console.log("FFACTORY_CONTRACT_ADDRESS", process.env.FFACTORY_CONTRACT_ADDRESS);

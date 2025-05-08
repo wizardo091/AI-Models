@@ -336,7 +336,6 @@ class TokenService {
         this.providerLastInitializedTime = Date.now();
         logger.info("Provider initialized successfully");
       } catch (error: any) {
-        console.log(error.message);
         logger.error("Failed to initialize provider", {
           error:
             error instanceof Error
@@ -411,7 +410,7 @@ class TokenService {
         blockNumber,
       };
     } catch (error) {
-      console.error("Error fetching events:", error);
+      logger.error("Error fetching events:", error);
       return null;
     }
   }
