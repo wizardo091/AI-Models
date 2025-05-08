@@ -89,10 +89,7 @@ contract Bonding is
     mapping(bytes32 => bool) private isTickerUsed;
     mapping(bytes32 => bool) private isUrlUsed;
     mapping(bytes32 => string) private urlToTicker;
-    mapping(address => bool) public isWhitelistedInWave1;
-    mapping(address => bool) public isWhitelistedInWave2;
     uint256 public initialRequiredPurchaseAmount;
-    bool public whitelistEnabled;
     uint256 public securityFee;
 
     event Launched(address indexed token, address indexed pair, uint);
@@ -132,22 +129,6 @@ contract Bonding is
         gradThreshold = gradThreshold_;
     }
 
-    function _createUserProfile(address _user) internal returns (bool) {
-        address[] memory _tokens;
-
-        Profile memory _profile = Profile({user: _user, tokens: _tokens});
-
-        profile[_user] = _profile;
-
-        profiles.push(_user);
-
-        return true;
-    }
-
-    function _checkIfProfileExists(address _user) internal view returns (bool) {
-        return profile[_user].user == _user;
-    }
-
     function _approval(
         address _spender,
         address _token,
@@ -158,41 +139,31 @@ contract Bonding is
         return true;
     }
 
-    function setInitialSupply(uint256 newSupply) public onlyOwner {
+    function setInitialSupply(uint256 newSupply) external onlyOwner {
         initialSupply = newSupply;
     }
 
-    function setGradThreshold(uint256 newThreshold) public onlyOwner {
+    function setGradThreshold(uint256 newThreshold) external onlyOwner {
         gradThreshold = newThreshold;
     }
 
-    function setFee(uint256 newFee, address newFeeTo) public onlyOwner {
+    function setFee(uint256 newFee, address newFeeTo) external onlyOwner {
         fee = newFee;
         _feeTo = newFeeTo;
     }
 
-    function setMaxTx(uint256 maxTx_) public onlyOwner {
+    function setMaxTx(uint256 maxTx_) external onlyOwner {
         maxTx = maxTx_;
     }
 
-    function setAssetRate(uint256 newRate) public onlyOwner {
+    function setAssetRate(uint256 newRate) external onlyOwner {
         require(newRate > 0, "Rate err");
 
         assetRate = newRate;
     }
 
-    function setDeployParams(DeployParams memory params) public onlyOwner {
+    function setDeployParams(DeployParams memory params) external onlyOwner {
         _deployParams = params;
-    }
-
-    function getUserTokens(
-        address account
-    ) public view returns (address[] memory) {
-        require(_checkIfProfileExists(account), "User Profile dose not exist.");
-
-        Profile memory _profile = profile[account];
-
-        return _profile.tokens;
     }
 
     function launch(
@@ -200,7 +171,7 @@ contract Bonding is
         string memory _ticker,
         string memory url, // hugging face link
         uint256 purchaseAmount
-    ) public nonReentrant returns (address, address, uint) {
+    ) external nonReentrant returns (address, address, uint) {
         bytes32 tickerHash = keccak256(abi.encode(_ticker));
         bytes32 urlHash = keccak256(abi.encode(url));
         require(!isTickerUsed[tickerHash], "Ticker is already used");
@@ -273,22 +244,6 @@ contract Bonding is
         tokenInfo[address(token)] = tmpToken;
         tokenInfos.push(address(token));
 
-        bool exists = _checkIfProfileExists(msg.sender);
-
-        if (exists) {
-            Profile storage _profile = profile[msg.sender];
-
-            _profile.tokens.push(address(token));
-        } else {
-            bool created = _createUserProfile(msg.sender);
-
-            if (created) {
-                Profile storage _profile = profile[msg.sender];
-
-                _profile.tokens.push(address(token));
-            }
-        }
-
         uint n = tokenInfos.length;
 
         emit Launched(address(token), _pair, n);
@@ -304,12 +259,8 @@ contract Bonding is
     function sell(
         uint256 amountIn,
         address tokenAddress
-    ) public returns (bool) {
+    ) external returns (bool) {
         require(tokenInfo[tokenAddress].trading, "Token not trading");
-
-        if (!_isAllowedToTrade(tokenInfo[tokenAddress].launchTimestamp, msg.sender)) {
-            revert("Not allowed to trade");
-        }
 
         address pairAddress = factory.getPair(
             tokenAddress,
@@ -361,12 +312,8 @@ contract Bonding is
     function buy(
         uint256 amountIn,
         address tokenAddress
-    ) public payable returns (bool) {
+    ) external payable returns (bool) {
         require(tokenInfo[tokenAddress].trading, "Token not trading");
-
-        if (!_isAllowedToTrade(tokenInfo[tokenAddress].launchTimestamp, msg.sender)) {
-            revert("Not allowed to trade");
-        }
 
         address pairAddress = factory.getPair(
             tokenAddress,
@@ -504,70 +451,25 @@ contract Bonding is
         }
     }
 
-    function _isAllowedToTrade(uint256 launchTimestamp, address account) private view returns (bool) {
-        // if whitelist is disabled, everyone can trade
-        if (!whitelistEnabled) {
-            return true;
-        }
-        uint256 timeElapsed = block.timestamp - launchTimestamp;
-        // if 30 minutes have passed, everyone can trade
-        if (timeElapsed > 30 minutes) {
-            return true;
-        }
-        // if 15 minutes have passed, whitelisted users on wave 1 and wave 2 can trade
-        if (timeElapsed > 15 minutes && (isWhitelistedInWave1[account] || isWhitelistedInWave2[account])) {
-            return true;
-        }
-        // if 15 minutes have not passed, only whitelisted users on wave 1 can trade
-        if (timeElapsed < 15 minutes && isWhitelistedInWave1[account]) {
-            return true;
-        }
-        return false;
-    }
-
-    function setInitialRequiredPurchaseAmount(uint256 newAmount) public onlyOwner {
+    function setInitialRequiredPurchaseAmount(uint256 newAmount) external onlyOwner {
         initialRequiredPurchaseAmount = newAmount;
     }
 
-    function setWhitelistEnabled(bool enabled) public onlyOwner {
-        whitelistEnabled = enabled;
-    }
-
-    function addToWhitelist(uint256 wave, address[] calldata accounts) public onlyOwner {
-        for (uint i = 0; i < accounts.length; i++) {
-            if (wave == 1) {
-                isWhitelistedInWave1[accounts[i]] = true;
-            } else if (wave == 2) {
-                isWhitelistedInWave2[accounts[i]] = true;
-            }
-        }
-    }
-
-    function removeFromWhitelist(uint256 wave, address[] calldata accounts) public onlyOwner {
-        for (uint i = 0; i < accounts.length; i++) {
-            if (wave == 1) {
-                isWhitelistedInWave1[accounts[i]] = false;
-            } else if (wave == 2) {
-                isWhitelistedInWave2[accounts[i]] = false;
-            }
-        }
-    }
-
-    function setSecurityFee(uint256 newSecurityFee) public onlyOwner {
+    function setSecurityFee(uint256 newSecurityFee) external onlyOwner {
         securityFee = newSecurityFee;
     }
 
-    function checkIfTickerIsUsed(string memory ticker) public view returns (bool) {
+    function checkIfTickerIsUsed(string memory ticker) external view returns (bool) {
         bytes32 tickerHash = keccak256(abi.encode(ticker));
         return isTickerUsed[tickerHash];
     }
 
-    function checkIfUrlIsUsed(string memory url) public view returns (bool) {
+    function checkIfUrlIsUsed(string memory url) external view returns (bool) {
         bytes32 urlHash = keccak256(abi.encode(url));
         return isUrlUsed[urlHash];
     }
 
-    function getTickerFromUrl(string memory url) public view returns (string memory) {
+    function getTickerFromUrl(string memory url) external view returns (string memory) {
         bytes32 urlHash = keccak256(abi.encode(url));
         return urlToTicker[urlHash];
     }
