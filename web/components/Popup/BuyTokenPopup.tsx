@@ -166,7 +166,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       message: "",
     }));
 
-    // Calculate Paca Token Amount approve to Bonding contract
+    // Calculate total Paca token amount to approve: purchase amount + fee defined in the Bonding contract
     const fee = (await readContract(config, {
       address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
       abi: Bonding.abi,
@@ -175,32 +175,48 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     const approveAmount = parseEther(formData.paca.toString()) + fee;
 
     // Approve PacaAI token to Bonding Contract
-    const approveTx = await writeContract(config, {
-      address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
-      abi: PacaAI.abi,
-      functionName: "approve",
-      args: [ENVS.BONDING_CONTRACT_ADDRESS, approveAmount],
-    });
+    try {
+      const approveTx = await writeContract(config, {
+        address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+        abi: PacaAI.abi,
+        functionName: "approve",
+        args: [ENVS.BONDING_CONTRACT_ADDRESS, approveAmount],
+      });
 
-    console.log("Approval transaction sent:", approveTx);
-    console.log("Waiting for approval confirmation...");
-    const receipt = await publicClient.waitForTransactionReceipt({
-      hash: approveTx,
-    });
-    console.log("Approval confirmed:", receipt);
+      console.log("Approval transaction sent:", approveTx);
+      console.log("Waiting for approval confirmation...");
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash: approveTx,
+      });
+      console.log("Approval confirmed:", receipt);
+    } catch (error) {
+      console.error("Error in approval transaction:", error);
+      throw error;
+    }
 
-    // Launch Agent
-    await writeContract(config, {
-      address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-      abi: Bonding.abi,
-      functionName: "launch",
-      args: [
-        modelData.modelName,
-        modelData.ticker,
-        modelData.huggingFaceLink,
-        parseEther(formData.paca.toString()),
-      ],
-    });
+    // Launch Token
+    try {
+      const launchTx = await writeContract(config, {
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        abi: Bonding.abi,
+        functionName: "launch",
+        args: [
+          modelData.modelName,
+          modelData.ticker,
+          modelData.huggingFaceLink,
+          parseEther(formData.paca.toString()),
+        ],
+      });
+      console.log("Launch transaction sent:", launchTx);
+      console.log("Waiting for launch confirmation...");
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash: launchTx,
+      });
+      console.log("Launch confirmed:", receipt);
+    } catch (error) {
+      console.error("Error in launch transaction:", error);
+      throw error;
+    }
   };
 
   useEffect(() => {
