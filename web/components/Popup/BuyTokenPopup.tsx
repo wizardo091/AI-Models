@@ -2,25 +2,14 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useAccount } from "wagmi";
-import { writeContract } from "@wagmi/core";
-import { config } from "@/app/client-layout";
+import { writeContract, readContract } from "@wagmi/core";
+import { config, publicClient } from "@/app/client-layout";
 import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 import { parseEther, formatEther } from "viem";
-
-// Define a minimal ERC20 ABI for the balanceOf function
-const ERC20_ABI = [
-  {
-    inputs: [{ name: "account", type: "address" }],
-    name: "balanceOf",
-    outputs: [{ name: "", type: "uint256" }],
-    stateMutability: "view",
-    type: "function",
-  },
-] as const;
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -38,7 +27,6 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   modelData,
 }) => {
   const account = useAccount();
-  // const { writeContract } = useWriteContract();
 
   const popupRef = useRef<HTMLDivElement>(null);
   const [formData, setFormData] = useState({
@@ -177,29 +165,58 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       ...prev,
       message: "",
     }));
-    // Approve PacaAI token to Bonding Contract
-    await writeContract(config, {
-      address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
-      abi: PacaAI.abi,
-      functionName: "approve",
-      args: [
-        ENVS.BONDING_CONTRACT_ADDRESS,
-        parseEther(formData.paca.toString()),
-      ],
-    });
 
-    // Launch Agent
-    await writeContract(config, {
+    // Calculate total Paca token amount to approve: purchase amount + fee defined in the Bonding contract
+    const fee = (await readContract(config, {
       address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
       abi: Bonding.abi,
-      functionName: "launch",
-      args: [
-        modelData.modelName,
-        modelData.ticker,
-        modelData.huggingFaceLink,
-        parseEther(formData.paca.toString()),
-      ],
-    });
+      functionName: "fee",
+    })) as bigint;
+    const approveAmount = parseEther(formData.paca.toString()) + fee;
+
+    // Approve PacaAI token to Bonding Contract
+    try {
+      const approveTx = await writeContract(config, {
+        address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+        abi: PacaAI.abi,
+        functionName: "approve",
+        args: [ENVS.BONDING_CONTRACT_ADDRESS, approveAmount],
+      });
+
+      console.log("Approval transaction sent:", approveTx);
+      console.log("Waiting for approval confirmation...");
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash: approveTx,
+      });
+      console.log("Approval confirmed:", receipt);
+    } catch (error) {
+      console.error("Error in approval transaction:", error);
+      throw error;
+    }
+
+    // Launch Token
+    try {
+      const launchTx = await writeContract(config, {
+        address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        abi: Bonding.abi,
+        functionName: "launch",
+        args: [
+          modelData.modelName,
+          modelData.ticker,
+          modelData.huggingFaceLink,
+          parseEther(formData.paca.toString()),
+        ],
+      });
+      console.log("Launch transaction sent:", launchTx);
+      console.log("Waiting for launch confirmation...");
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash: launchTx,
+      });
+      console.log("Launch confirmed:", receipt);
+    } catch (error) {
+      console.error("Error in launch transaction:", error);
+      throw error;
+    }
   };
 
   useEffect(() => {

@@ -1,29 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import PrimaryButton from "@/components/PrimaryButton";
-import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
 import { DataTableModelDetail } from "@/components/data-table-model-detail";
 import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
-import { createConfig, http, useReadContract } from "wagmi";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
-import { ModelData } from "@/app/types/ModelDataType";
-import { Clipboard, ClipboardCheck } from "lucide-react";
-import { createPublicClient, http as viemHttp } from "viem";
-import { base } from "wagmi/chains";
 import { Abi } from "viem";
 import axios from "axios";
 import { IModel } from "@/lib/interface";
-
-export const config = createConfig({
-  chains: [base] as const,
-  transports: {
-    [base.id]: http(ENVS.BASE_RPC_URL),
-  },
-});
+import { publicClient } from "@/app/client-layout";
 
 type TokenDetail = {
   Price: number;
@@ -95,12 +82,6 @@ export default function Home({
         let id = 0;
         while (true) {
           try {
-            // Create a viem public client for contract reads
-            const publicClient = createPublicClient({
-              chain: base,
-              transport: viemHttp(ENVS.BASE_RPC_URL),
-            });
-
             // Get token address for this index
             const tokenAddress = (await publicClient.readContract({
               address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,

@@ -1,3 +1,5 @@
+import { BigNumber } from "ethers";
+
 export interface TokenInfo {
   Token: string;
   MarketCap: string;
@@ -25,8 +27,33 @@ export interface ITokenContractInfo {
   website: string;
 }
 
-export interface GraduatedEvent {
+export interface ContractTokenInfo {
+  creator: string;
   token: string;
   agentToken: string;
-  blockNumber: number;
+  pair: string;
+  data: {
+    token: string;
+    name: string;
+    _name: string;
+    ticker: string;
+    supply: BigNumber;
+    price: BigNumber;
+    marketCap: BigNumber;
+    liquidity: BigNumber;
+    volume: BigNumber;
+    volume24H: BigNumber;
+    prevPrice: BigNumber;
+    lastUpdated: BigNumber;
+  };
+  description: string;
+  cores: number[];
+  image: string;
+  twitter: string;
+  telegram: string;
+  youtube: string;
+  website: string;
+  trading: boolean;
+  tradingOnUniswap: boolean;
+  launchTimestamp: BigNumber;
 }

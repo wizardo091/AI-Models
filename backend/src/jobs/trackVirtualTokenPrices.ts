@@ -1,8 +1,4 @@
-import { ethers } from "ethers";
 import logger from "../config/logger";
-import priceHistoryService from "../services/priceHistory.service";
-import { BONDING_ABI } from "../abi";
-import { calculatePrice } from "../abi/bonding";
 
 /**
  * Job that periodically tracks prices of all virtual tokens
@@ -11,12 +7,14 @@ import { calculatePrice } from "../abi/bonding";
 export async function trackVirtualTokenPrices() {
   try {
     logger.info("Starting virtual token price tracking job");
-    
+
     // For now, just log that the job ran successfully
-    logger.info("Job executed successfully, token tracking temporarily skipped for debugging");
-    
+    logger.info(
+      "Job executed successfully, token tracking temporarily skipped for debugging"
+    );
+
     return;
-    
+
     // Original job code commented out for debugging
     /*
     const bondingContractAddress = process.env.BONDING_CONTRACT_ADDRESS;
@@ -99,9 +97,9 @@ export async function trackVirtualTokenPrices() {
 export function scheduleVirtualTokenPriceTracking() {
   // Run immediately
   trackVirtualTokenPrices();
-  
+
   // Then schedule to run every 5 minutes
   setInterval(trackVirtualTokenPrices, 5 * 60 * 1000);
-  
+
   logger.info("Virtual token price tracking scheduled");
-} 
+}

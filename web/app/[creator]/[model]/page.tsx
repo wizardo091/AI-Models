@@ -11,7 +11,7 @@ import HowWorksPopup from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 
 import { writeContract, readContract } from "@wagmi/core";
-import { config, configContract, publicClient } from "@/app/client-layout";
+import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import Bonding from "@/abi/Bonding.json";
 import FRouter from "@/abi/FRouter.json";
@@ -1203,7 +1203,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       if (isBuyMode) {
         // Check current allowance first
         try {
-          const currentAllowance = (await readContract(configContract, {
+          const currentAllowance = (await readContract(config, {
             address: tokens[selectedToken].address,
             abi: FERC20.abi as Abi,
             functionName: "allowance",
@@ -1217,7 +1217,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           if (currentAllowance < amountInBigInt) {
             setIsApproving(true);
             try {
-              const approveTx = await writeContract(configContract, {
+              const approveTx = await writeContract(config, {
                 address: tokens[selectedToken].address,
                 abi: FERC20.abi as Abi,
                 functionName: "approve",
@@ -1252,7 +1252,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           }
 
           // Now proceed with the swap
-          const swapTx = await writeContract(configContract, {
+          const swapTx = await writeContract(config, {
             address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
             abi: FRouter.abi as Abi,
             functionName: "buy",

@@ -3,8 +3,9 @@ import axios from "axios";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import { Bar, UdfHistoryResponse } from "../types/tradingview";
-import { BONDING_ABI, FPAIR_ABI } from "../abi";
-import { ContractTokenInfo } from "../abi/bonding";
+import { ContractTokenInfo } from "../types/token";
+import BONDING_ABI from "../abi/Bonding.json";
+import FPAIR_ABI from "../abi/FPair.json";
 
 // Add timeout for axios requests
 const axiosInstance = axios.create({
@@ -41,7 +42,7 @@ class PriceHistoryService {
       if (bondingContractAddress && this.provider) {
         this.bondingContract = new ethers.Contract(
           bondingContractAddress,
-          BONDING_ABI,
+          BONDING_ABI.abi,
           this.provider
         );
         logger.info("Bonding contract initialized");
@@ -362,7 +363,7 @@ class PriceHistoryService {
 
       const pairContract = new ethers.Contract(
         tokenInfo.pair,
-        FPAIR_ABI,
+        FPAIR_ABI.abi,
         this.provider
       );
 

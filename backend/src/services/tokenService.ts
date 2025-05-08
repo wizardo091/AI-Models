@@ -1,15 +1,11 @@
 import { ethers } from "ethers";
 import axios from "axios";
-import { TokenInfo, GraduatedEvent } from "../types/token";
-import { ContractTokenInfo } from "../abi/bonding";
+import { TokenInfo, ContractTokenInfo } from "../types/token";
 import logger from "../config/logger";
-import {
-  BONDING_ABI,
-  FERC20_ABI,
-  FFACTORY_ABI,
-  FPAIR_ABI,
-  FROUTER_ABI,
-} from "../abi";
+import BONDING_ABI from "../abi/Bonding.json";
+import FERC20_ABI from "../abi/FERC20.json";
+import FFACTORY_ABI from "../abi/FFactory.json";
+import FPAIR_ABI from "../abi/FPair.json";
 
 // Add timeout for axios requests
 const axiosInstance = axios.create({
@@ -340,7 +336,6 @@ class TokenService {
         this.providerLastInitializedTime = Date.now();
         logger.info("Provider initialized successfully");
       } catch (error: any) {
-        console.log(error.message);
         logger.error("Failed to initialize provider", {
           error:
             error instanceof Error
@@ -375,7 +370,7 @@ class TokenService {
       }
       this.contract = new ethers.Contract(
         process.env.BONDING_CONTRACT_ADDRESS,
-        BONDING_ABI,
+        BONDING_ABI.abi,
         this.provider
       );
       logger.info("Contract initialized successfully");
@@ -385,38 +380,56 @@ class TokenService {
     }
   }
 
+  // Return the block number of the Graduated event; return 0 if not found
   private async getGraduatedEventForToken(
     tokenAddress: string
-  ): Promise<GraduatedEvent | null> {
+  ): Promise<number> {
     try {
-      if (!this.contract) {
-        this.initializeContract();
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
+      const apiKey = process.env.BASESCAN_API_KEY;
+
+      if (!apiKey) {
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated block number"
+        );
+        return 0;
       }
 
-      if (!this.contract) {
-        logger.error("Contract initialization failed during token discovery");
-        return null;
+      const topicForGraduatedEvent = ethers.utils.id(
+        "Graduated(address,address)"
+      );
+
+      const response = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "logs",
+          action: "getLogs",
+          address: process.env.BONDING_CONTRACT_ADDRESS,
+          topic0: topicForGraduatedEvent,
+          topic0_1_opr: "and",
+          topic1: ethers.utils.hexZeroPad(tokenAddress, 32),
+          apikey: apiKey,
+        },
+      });
+
+      if (response.data?.status === "1") {
+        const blockNumber = parseInt(response.data?.result[0].blockNumber);
+
+        logger.info(
+          `Found graduation event for ${tokenAddress} at block ${response.data?.result[0].blockNumber}`
+        );
+        return blockNumber;
+      } else {
+        logger.warn(
+          `Unexpected response from Etherscan V2 API while fetching graduated event for ${tokenAddress}: ${JSON.stringify(
+            response.data.message
+          )}`
+        );
+        return 0;
       }
-
-      const filter = this.contract.filters.Graduated(tokenAddress);
-
-      const logs = await this.contract.queryFilter(filter);
-
-      if (logs.length === 0) {
-        logger.info(`No Graduated event found for token: ${tokenAddress}`);
-        return null;
-      }
-
-      const { args, blockNumber } = logs[0];
-
-      return {
-        token: args?.token,
-        agentToken: args?.agentToken,
-        blockNumber,
-      };
     } catch (error) {
-      console.error("Error fetching events:", error);
-      return null;
+      logger.error("Error fetching events:", error);
+      return 0;
     }
   }
 
@@ -500,7 +513,7 @@ class TokenService {
         holderCount = response.data.result;
       } else if (response.data?.status === "0") {
         logger.warn(
-          `Unexpected response from Etherscan V2 API: ${JSON.stringify(
+          `Unexpected response from Etherscan V2 API while fetching holder count for ${tokenAddress}: ${JSON.stringify(
             response.data.message
           )}`
         );
@@ -515,34 +528,178 @@ class TokenService {
     }
   }
 
+  // Retrieve the block number closest to the provided timestamp by finding the block mined just before the specified time
+  private async getBlockNumber(timestamp: number): Promise<number> {
+    try {
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
+      const apiKey = process.env.BASESCAN_API_KEY;
+
+      // Check if the API key is available, if not, fall back to a generated count
+      if (!apiKey) {
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated count"
+        );
+        return 0;
+      }
+
+      // Fetch the block number closest to the provided timestamp
+      const response = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "block",
+          action: "getblocknobytime",
+          timestamp: timestamp,
+          closest: "before", // Find the block mined before the specified time
+          apikey: apiKey,
+        },
+      });
+
+      let blockNumber = 0;
+
+      // Check for successful response and extract the block number
+      if (response.data?.status === "1") {
+        blockNumber = response.data.result;
+      } else if (response.data?.status === "0") {
+        // Handle unexpected response from the API
+        logger.warn(
+          `Unexpected response from Etherscan V2 API while fetching block number at ${timestamp}: ${JSON.stringify(
+            response.data.message
+          )}`
+        );
+        return 0;
+      }
+
+      logger.info(`Fetched block number at ${timestamp}: ${blockNumber}`);
+      return blockNumber;
+    } catch (error) {
+      // Log error if the API request fails
+      logger.error(`Error getting block number at ${timestamp}:`, error);
+      return 0;
+    }
+  }
+
+  // Retrieve the token price at a specific timestamp
+  private async getTokenPrice(
+    tokenAddress: string,
+    pairAddress: string,
+    timestamp: number
+  ): Promise<number> {
+    try {
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
+      const apiKey = process.env.BASESCAN_API_KEY;
+
+      if (!apiKey) {
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated token price"
+        );
+        return 0;
+      }
+
+      let price = 0;
+      const topicForMintEvent = ethers.utils.id("Mint(uint256,uint256)");
+      const topicForUpdatedReservesEvent = ethers.utils.id(
+        "UpdatedReserves(uint256,uint256)"
+      );
+
+      // Retrieve the Mint Event Log
+      const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "logs",
+          action: "getLogs",
+          address: pairAddress,
+          topic0: topicForMintEvent,
+          apikey: apiKey,
+        },
+      });
+      const mintEvent = mintEventResponse.data?.result[0];
+
+      // Parse the reserves from the Mint event to calculate the initial price
+      const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+        ["uint256", "uint256"],
+        mintEvent.data
+      );
+      price = reserve1 / reserve0; // Initial token price from the Mint event
+
+      const fromBlockNumber = parseInt(mintEvent.blockNumber);
+      const toBlockNumber = await this.getBlockNumber(timestamp);
+
+      // If the provided timestamp is earlier than or equal to the block number of the Mint event, return the initial token price
+      if (toBlockNumber <= fromBlockNumber) {
+        return price;
+      }
+
+      // Retrieve the UpdatedReserves events logs within the block range
+      const updatedReservesEventResponse = await axiosInstance.get(
+        etherscanV2Url,
+        {
+          params: {
+            chainid: 8453, // Base Mainnet
+            module: "logs",
+            action: "getLogs",
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+            address: pairAddress,
+            topic0: topicForUpdatedReservesEvent,
+            apikey: apiKey,
+          },
+        }
+      );
+
+      const updatedReservesEvents = updatedReservesEventResponse.data?.result;
+
+      // Find the closest UpdatedReserves event before the provided timestamp (latest event before the block)
+      const closestEvent = updatedReservesEvents
+        .reverse()
+        .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
+
+      // If a closest event is found, update the token price based on the latest reserves
+      if (closestEvent) {
+        const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+          ["uint256", "uint256"],
+          closestEvent.data
+        );
+        price = reserve1 / reserve0;
+      }
+
+      return price;
+    } catch (error) {
+      logger.error(
+        `Error fetching price for ${tokenAddress} at ${timestamp}:`,
+        error
+      );
+      return 0;
+    }
+  }
+
   private async formatTokenInfo(
     contractTokenInfo: ContractTokenInfo,
     modelData: any,
     holderCount: string
   ): Promise<TokenInfo> {
     try {
-      const graduatedEvent = await this.getGraduatedEventForToken(
+      const graduatedBlockNumber = await this.getGraduatedEventForToken(
         contractTokenInfo.token
       );
-      const priceChange = contractTokenInfo.data.prevPrice
-        .sub(contractTokenInfo.data.price)
-        .mul(ethers.BigNumber.from(10).pow(4))
-        .div(contractTokenInfo.data.prevPrice);
+
+      const prevPrice = await this.getTokenPrice(
+        contractTokenInfo.token,
+        contractTokenInfo.pair,
+        Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
+      );
+      const currentPrice = 1 / contractTokenInfo.data.price.toNumber();
+      const priceChange = (currentPrice / prevPrice - 1) * 100;
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-      const priceFloat = parseFloat(contractTokenInfo.data.price.toString());
-      const priceInPaca = (1 / priceFloat).toFixed(9).replace(/\.?0+$/, ""); // Trim trailing zeros
-      const priceInUSD = (pacaInUSD / priceFloat)
-        .toFixed(9)
-        .replace(/\.?0+$/, ""); // Trim trailing zeros
+      const priceInUSD = pacaInUSD * currentPrice;
 
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name || "Unknown Token",
         MarketCap: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.marketCap)
         ),
-        hrChg24: `${(Number(priceChange.toString()) / 100).toFixed(2)}%`,
+        hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
           ethers.utils.formatEther(contractTokenInfo.data.liquidity)
@@ -551,9 +708,9 @@ class TokenService {
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website,
         isGraduated: contractTokenInfo.tradingOnUniswap,
-        graduationTime: graduatedEvent?.blockNumber ?? 0, // Block number when the graduation event was emitted
-        priceInPaca: priceInPaca,
-        priceInUSD: priceInUSD,
+        graduationTime: graduatedBlockNumber, // Block number at which the Graduated event was emitted
+        priceInPaca: currentPrice.toString(),
+        priceInUSD: priceInUSD.toString(),
         verifiedAt: Date.now(),
         warningMessage: undefined,
       };
@@ -769,72 +926,6 @@ class TokenService {
     }
   }
 
-  // Helper method to update missing tokens
-  private async updateMissingTokens(missingAddresses: string[]) {
-    if (!this.cachedTokens || missingAddresses.length === 0) {
-      return;
-    }
-
-    logger.info(`Updating ${missingAddresses.length} missing tokens`);
-
-    // Process tokens in batches
-    const BATCH_SIZE = 3;
-    for (let i = 0; i < missingAddresses.length; i += BATCH_SIZE) {
-      const batch = missingAddresses.slice(i, i + BATCH_SIZE);
-
-      // Process batch in parallel
-      const batchPromises = batch.map(async (tokenAddress) => {
-        try {
-          // Fetch token details
-          const token = await this.fetchTokenDetails(tokenAddress);
-
-          if (token) {
-            // Add to cache
-            this.cachedTokens!.push(token);
-            return true;
-          }
-          return false;
-        } catch (error) {
-          logger.error(`Error updating missing token ${tokenAddress}:`, error);
-          return false;
-        }
-      });
-
-      // Wait for batch to complete
-      await Promise.all(batchPromises);
-
-      // Save updated cache after each batch
-      this.lastFetchTime = Date.now();
-      this.updateCachedTokens(this.cachedTokens!);
-
-      // Add a small delay between batches
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-
-    logger.info("Missing tokens update completed");
-  }
-
-  private async updateTokenAddresses(currentIndex: number) {
-    try {
-      // Update the last processed index
-      this.lastProcessedIndex = currentIndex;
-
-      logger.info(`Updated token addresses cache, last index: ${currentIndex}`);
-    } catch (error) {
-      logger.error("Error updating token addresses:", error);
-    }
-  }
-
-  private async updateCachedTokens(tokens: TokenInfo[]) {
-    try {
-      this.cachedTokens = tokens;
-      this.lastFetchTime = Date.now();
-      logger.info(`Updated cached tokens, count: ${tokens.length}`);
-    } catch (error) {
-      logger.error("Error updating cached tokens:", error);
-    }
-  }
-
   // Method to get token holders
   async getTokenHolders(
     tokenAddress: string,
@@ -928,7 +1019,7 @@ class TokenService {
 
       const factoryContract = new ethers.Contract(
         process.env.FFACTORY_CONTRACT_ADDRESS,
-        FFACTORY_ABI,
+        FFACTORY_ABI.abi,
         this.provider
       );
 
@@ -939,13 +1030,13 @@ class TokenService {
 
       const pairContract = new ethers.Contract(
         pairAddress,
-        FPAIR_ABI,
+        FPAIR_ABI.abi,
         this.provider
       );
 
       const tokenContract = new ethers.Contract(
         tokenAddress,
-        FERC20_ABI,
+        FERC20_ABI.abi,
         this.provider
       );
 
