@@ -2,30 +2,24 @@
 
 import { useState, useEffect } from "react";
 import "@rainbow-me/rainbowkit/styles.css";
-import { RainbowKitProvider, useConnectModal } from "@rainbow-me/rainbowkit";
+import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider, createConfig, http } from "wagmi";
 import { createPublicClient } from "viem";
 import { useAccount } from "wagmi";
 import { base } from "wagmi/chains";
-import { ENVS } from "../configuration";
 import { EmailOptInPopup } from "@/components/Popup/EmailOptInPopup";
 
 export const config = createConfig({
   chains: [base] as const,
   transports: {
-    [base.id]: http(ENVS.BASE_RPC_URL),
+    [base.id]: http(),
   },
 });
-export const configContract = createConfig({
-  chains: [base] as const,
-  transports: {
-    [base.id]: http(base.rpcUrls.default.http[0]),
-  },
-});
+
 export const publicClient = createPublicClient({
   chain: base,
-  transport: http(ENVS.BASE_RPC_URL),
+  transport: http(),
 });
 
 // Email opt-in handler component
