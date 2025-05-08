@@ -37,11 +37,10 @@ contract UpgradeBonding is Script {
             address(bondingImplementation),
             ""
         );
-        uint256 securityFee = 0; // TODO: change this amount
+        uint256 securityFee = 0.1 ether; // TODO: change this amount
         assert(securityFee > 0);
         Bonding(bondingProxy).setSecurityFee(securityFee);
-        Bonding(bondingProxy).setInitialRequiredPurchaseAmount(10 ether);
-        Bonding(bondingProxy).setWhitelistEnabled(true);
+        Bonding(bondingProxy).setInitialRequiredPurchaseAmount(0);
 
         vm.stopBroadcast();
     }
