@@ -1,15 +1,11 @@
 import { ethers } from "ethers";
 import axios from "axios";
-import { TokenInfo, GraduatedEvent } from "../types/token";
-import { ContractTokenInfo } from "../abi/bonding";
+import { TokenInfo, GraduatedEvent, ContractTokenInfo } from "../types/token";
 import logger from "../config/logger";
-import {
-  BONDING_ABI,
-  FERC20_ABI,
-  FFACTORY_ABI,
-  FPAIR_ABI,
-  FROUTER_ABI,
-} from "../abi";
+import BONDING_ABI from "../abi/Bonding.json";
+import FERC20_ABI from "../abi/FERC20.json";
+import FFACTORY_ABI from "../abi/FFactory.json";
+import FPAIR_ABI from "../abi/FPair.json";
 
 // Add timeout for axios requests
 const axiosInstance = axios.create({
@@ -375,7 +371,7 @@ class TokenService {
       }
       this.contract = new ethers.Contract(
         process.env.BONDING_CONTRACT_ADDRESS,
-        BONDING_ABI,
+        BONDING_ABI.abi,
         this.provider
       );
       logger.info("Contract initialized successfully");
@@ -928,7 +924,7 @@ class TokenService {
 
       const factoryContract = new ethers.Contract(
         process.env.FFACTORY_CONTRACT_ADDRESS,
-        FFACTORY_ABI,
+        FFACTORY_ABI.abi,
         this.provider
       );
 
@@ -939,13 +935,13 @@ class TokenService {
 
       const pairContract = new ethers.Contract(
         pairAddress,
-        FPAIR_ABI,
+        FPAIR_ABI.abi,
         this.provider
       );
 
       const tokenContract = new ethers.Contract(
         tokenAddress,
-        FERC20_ABI,
+        FERC20_ABI.abi,
         this.provider
       );
 
