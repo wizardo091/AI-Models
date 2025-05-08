@@ -98,7 +98,7 @@ export default function Home({
             // Create a viem public client for contract reads
             const publicClient = createPublicClient({
               chain: base,
-              transport: viemHttp(ENVS.BASE_RPC_URL),
+              transport: viemHttp(base.rpcUrls.default.http[0]),
             });
 
             // Get token address for this index
