@@ -415,19 +415,37 @@ export default function CreatorModelPage({
 
         try {
           // Get balances for all tokens through API
-          const fetchBalance = async (tokenAddr: string) => {
-            const response = await fetch(
-              `/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`
-            );
-            if (!response.ok) {
-              console.error(
-                `Error fetching balance for ${tokenAddr}:`,
-                await response.text()
-              );
-              return "0";
+          const fetchBalance = async (tokenAddr: string, retries = 3): Promise<string> => {
+            for (let attempt = 0; attempt < retries; attempt++) {
+              try {
+                const response = await fetch(
+                  `/api/token-balance?tokenAddress=${tokenAddr}&userAddress=${userAddress}`
+                );
+                if (response.status === 429) {
+                  // Rate limited, retry after delay
+                  await new Promise(res => setTimeout(res, 500 * (attempt + 1)));
+                  continue;
+                }
+                if (!response.ok) {
+                  console.error(
+                    `Error fetching balance for ${tokenAddr}:`,
+                    await response.text()
+                  );
+                  return "0";
+                }
+                const data = await response.json();
+                return formatUnits(data.value, data.decimals);
+              } catch (err) {
+                // Network or other error, retry
+                if (attempt < retries - 1) {
+                  await new Promise(res => setTimeout(res, 500 * (attempt + 1)));
+                } else {
+                  console.error(`Failed to fetch balance for ${tokenAddr} after retries:`, err);
+                  return "0";
+                }
+              }
             }
-            const data = await response.json();
-            return formatUnits(data.value, data.decimals);
+            return "0";
           };
 
           // Fetch all balances in parallel
