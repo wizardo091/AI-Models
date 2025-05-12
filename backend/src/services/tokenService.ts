@@ -595,7 +595,6 @@ class TokenService {
         return 0;
       }
 
-      let price = 0;
       const topicForMintEvent = ethers.utils.id("Mint(uint256,uint256)");
       const topicForUpdatedReservesEvent = ethers.utils.id(
         "UpdatedReserves(uint256,uint256)"
@@ -619,7 +618,7 @@ class TokenService {
         ["uint256", "uint256"],
         mintEvent.data
       );
-      price = reserve1 / reserve0; // Initial token price from the Mint event
+      let price = reserve1 / reserve0; // Initial token price from the Mint event
 
       const fromBlockNumber = parseInt(mintEvent.blockNumber);
       const toBlockNumber = await this.getBlockNumber(timestamp);
@@ -661,7 +660,6 @@ class TokenService {
         );
         price = reserve1 / reserve0;
       }
-
       return price;
     } catch (error) {
       logger.error(
@@ -689,6 +687,13 @@ class TokenService {
       );
       const currentPrice = 1 / contractTokenInfo.data.price.toNumber();
       const priceChange = (currentPrice / prevPrice - 1) * 100;
+      console.log(
+        contractTokenInfo.token,
+        currentPrice,
+        prevPrice,
+        priceChange,
+        `${parseFloat(priceChange.toFixed(2))}%`
+      );
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
