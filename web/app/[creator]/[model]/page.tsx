@@ -23,6 +23,7 @@ import { IModel } from "@/lib/interface";
 import axios from "axios";
 import { useAccount, useBalance } from "wagmi";
 import { formatUnits } from "viem";
+import toast, { Toaster } from "react-hot-toast";
 
 type TokenDetail = {
   Price: number;
@@ -615,6 +616,10 @@ export default function CreatorModelPage({
                               navigator.clipboard.writeText(
                                 tokenAddress as string
                               );
+                              toast.success("Copied Token Address", {
+                                style: { background: '#22c55e', color: '#fff' },
+                                duration: 3000,
+                              });
                             }}
                             className="hover:bg-white/10 rounded p-0.5"
                           >
@@ -669,12 +674,12 @@ export default function CreatorModelPage({
                     {/* Progress Bar */}
                     <div className="flex items-center gap-2 w-[600px] mt-4">
                       <span className="text-sm text-[#666666]">
-                        {singularityProgressBarValue}%
+                        {Math.min(singularityProgressBarValue, 100)}%
                       </span>
                       <div className="flex-grow bg-[#484848] h-2 rounded-full">
                         <div
                           className="bg-[#019701] h-2 rounded-full"
-                          style={{ width: `${singularityProgressBarValue}%` }}
+                          style={{ width: `${Math.min(singularityProgressBarValue, 100)}%` }}
                         />
                       </div>
                       <span className="text-sm text-[#666666]">100%</span>
@@ -695,19 +700,22 @@ export default function CreatorModelPage({
                             }
                           />
                         </svg>
-                        <svg
-                          width="20"
-                          height="20"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="M13 9H11V7H13M13 17H11V11H13M12 2C10.6868 2 9.38642 2.25866 8.17317 2.7612C6.95991 3.26375 5.85752 4.00035 4.92893 4.92893C3.05357 6.8043 2 9.34784 2 12C2 14.6522 3.05357 17.1957 4.92893 19.0711C5.85752 19.9997 6.95991 20.7362 8.17317 21.2388C9.38642 21.7413 10.6868 22 12 22C14.6522 22 17.1957 20.9464 19.0711 19.0711C20.9464 17.1957 22 14.6522 22 12C22 10.6868 21.7413 9.38642 21.2388 8.17317C20.7362 6.95991 19.9997 5.85752 19.0711 4.92893C18.1425 4.00035 17.0401 3.26375 15.8268 2.7612C14.6136 2.25866 13.3132 2 12 2Z"
-                            fill="white"
-                            fillOpacity="0.5"
-                          />
-                        </svg>
+                        <div className="relative group">
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="cursor-pointer"
+                          >
+                            <circle cx="12" cy="12" r="10" fill="#484848" />
+                            <text x="12" y="16" textAnchor="middle" fontSize="14" fill="#fff">i</text>
+                          </svg>
+                          <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                            Once a model reaches 100% by raising enough PACA, it will have a Liquidity Pool created automatically on Uniswap, the Model creator will also be refunded their holding fee at this point
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -999,6 +1007,7 @@ export default function CreatorModelPage({
         {/* Popups and Footer */}
         <HowWorksPopup />
         <Footer />
+        <Toaster position="bottom-right" />
       </div>
     </main>
   );
@@ -1733,7 +1742,7 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => (
 
       <div className="flex flex-row w-full items-center justify-start gap-2 mt-4">
         <a
-          href={`https://sepolia.basescan.org/address/${tokenAddress}`}
+          href={`https://basescan.org/address/${tokenAddress}`}
           target="_blank"
           rel="noopener noreferrer"
           className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
@@ -1752,7 +1761,7 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => (
           rel="noopener noreferrer"
           className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
         >
-          Company
+          Developer
         </a>
       </div>
     </div>
