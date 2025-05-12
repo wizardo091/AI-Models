@@ -15,6 +15,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 import { ENVS } from "@/configuration";
+import toast, { Toaster } from "react-hot-toast";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -100,6 +101,10 @@ const columns: ColumnDef<Item>[] = [
                           navigator.clipboard.writeText(
                             row.getValue("contractAddress") as string
                           );
+                          toast.success("Copied Token Address", {
+                            style: { background: '#22c55e', color: '#fff' },
+                            duration: 3000,
+                          });
                         }}
                         className="p-1 rounded-md hover:bg-white/10"
                         title="Copy address"
@@ -218,7 +223,7 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
-        {(() => {
+        ${(() => {
           const value = Number(row.getValue("priceInUSD"));
           const fixed = value.toFixed(20).replace(/\.?0+$/, "");
           const parts = fixed.split(".");
@@ -237,7 +242,6 @@ const columns: ColumnDef<Item>[] = [
           }
           return fixed;
         })()}
-        {/* ${row.getValue("priceInUSD")} */}
       </div>
     ),
   },
@@ -260,6 +264,20 @@ const columns: ColumnDef<Item>[] = [
         {row.getValue("MarketCap")}
       </div>
     ),
+    sortingFn: (rowA, rowB) => {
+      const getMarketCapValue = (value: string) => {
+        const num = parseFloat(value.replace(/[^0-9.]/g, ""));
+        if (value.includes("K")) return num * 1000;
+        if (value.includes("M")) return num * 1000000;
+        if (value.includes("B")) return num * 1000000000;
+        return num;
+      };
+
+      const valueA = getMarketCapValue(rowA.getValue("MarketCap"));
+      const valueB = getMarketCapValue(rowB.getValue("MarketCap"));
+      
+      return valueA - valueB;
+    }
   },
   {
     accessorKey: "isGraduated",
@@ -644,6 +662,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
 
   return (
     <div className="w-full">
+      <Toaster position="bottom-right" />
       <div className="rounded-md">
         <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
           {/* Left Buttons */}
