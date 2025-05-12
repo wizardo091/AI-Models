@@ -14,7 +14,7 @@ import { writeContract, readContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import Bonding from "@/abi/Bonding.json";
-import FRouter from "@/abi/FRouter.json";
+import PacaAI from "@/abi/PacaAI.json";
 
 import { ENVS } from "@/configuration";
 import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
@@ -415,7 +415,10 @@ export default function CreatorModelPage({
 
         try {
           // Get balances for all tokens through API
-          const fetchBalance = async (tokenAddr: string, retries = 3): Promise<string> => {
+          const fetchBalance = async (
+            tokenAddr: string,
+            retries = 3
+          ): Promise<string> => {
             for (let attempt = 0; attempt < retries; attempt++) {
               try {
                 const response = await fetch(
@@ -423,7 +426,9 @@ export default function CreatorModelPage({
                 );
                 if (response.status === 429) {
                   // Rate limited, retry after delay
-                  await new Promise(res => setTimeout(res, 500 * (attempt + 1)));
+                  await new Promise((res) =>
+                    setTimeout(res, 500 * (attempt + 1))
+                  );
                   continue;
                 }
                 if (!response.ok) {
@@ -438,9 +443,14 @@ export default function CreatorModelPage({
               } catch (err) {
                 // Network or other error, retry
                 if (attempt < retries - 1) {
-                  await new Promise(res => setTimeout(res, 500 * (attempt + 1)));
+                  await new Promise((res) =>
+                    setTimeout(res, 500 * (attempt + 1))
+                  );
                 } else {
-                  console.error(`Failed to fetch balance for ${tokenAddr} after retries:`, err);
+                  console.error(
+                    `Failed to fetch balance for ${tokenAddr} after retries:`,
+                    err
+                  );
                   return "0";
                 }
               }
@@ -1219,11 +1229,11 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       const amountInBigInt = parseEther(fromAmount);
 
       if (isBuyMode) {
-        // Check current allowance first
+        // Check current PacaAI allowance first
         try {
           const currentAllowance = (await readContract(config, {
-            address: tokens[selectedToken].address,
-            abi: FERC20.abi as Abi,
+            address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
+            abi: PacaAI.abi as Abi,
             functionName: "allowance",
             args: [
               userAddress as Address,
@@ -1236,8 +1246,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             setIsApproving(true);
             try {
               const approveTx = await writeContract(config, {
-                address: tokens[selectedToken].address,
-                abi: FERC20.abi as Abi,
+                address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
+                abi: PacaAI.abi as Abi,
                 functionName: "approve",
                 args: [ENVS.ROUTER_CONTRACT_ADDRESS as Address, amountInBigInt],
               });
@@ -1271,14 +1281,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
           // Now proceed with the swap
           const swapTx = await writeContract(config, {
-            address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-            abi: FRouter.abi as Abi,
+            address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
+            abi: Bonding.abi as Abi,
             functionName: "buy",
-            args: [
-              amountInBigInt,
-              tokenAddress as Address,
-              userAddress as Address,
-            ],
+            args: [amountInBigInt, tokenAddress as Address],
           });
 
           console.log("Swap transaction sent:", swapTx);
@@ -1310,7 +1316,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           throw error;
         }
       } else {
-        // For selling, approve MODEL token directly to Bonding contract
+        // For selling, approve MODEL token directly to Router contract
         try {
           const currentAllowance = (await readContract(config, {
             address: tokenAddress as Address,
@@ -1318,7 +1324,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             functionName: "allowance",
             args: [
               userAddress as Address,
-              ENVS.BONDING_CONTRACT_ADDRESS as Address,
+              ENVS.ROUTER_CONTRACT_ADDRESS as Address,
             ],
           })) as bigint;
 
@@ -1329,10 +1335,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 address: tokenAddress as Address,
                 abi: FERC20.abi as Abi,
                 functionName: "approve",
-                args: [
-                  ENVS.BONDING_CONTRACT_ADDRESS as Address,
-                  amountInBigInt,
-                ],
+                args: [ENVS.ROUTER_CONTRACT_ADDRESS as Address, amountInBigInt],
               });
 
               console.log("Approval transaction sent:", approveTx);
