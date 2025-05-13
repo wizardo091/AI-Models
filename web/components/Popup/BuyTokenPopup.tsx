@@ -10,6 +10,7 @@ import PacaAI from "@/abi/PacaAI.json";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
 import { parseEther, formatEther } from "viem";
+import { toast } from "react-hot-toast";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -19,12 +20,14 @@ interface HowWorksPopupProps {
     ticker: string;
     huggingFaceLink: string;
   };
+  onSuccess?: () => void;
 }
 
 const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   isOpen,
   onClose,
   modelData,
+  onSuccess,
 }) => {
   const account = useAccount();
 
@@ -122,7 +125,6 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   });
 
   const handleSubmit = async () => {
-    console.log(formData);
     const errors: string[] = [];
 
     // Check if wallet is connected
@@ -176,6 +178,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
 
     // Approve PacaAI token to Bonding Contract
     try {
+      toast.loading("Approving PACA tokens...", { id: "approve" });
       const approveTx = await writeContract(config, {
         address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
         abi: PacaAI.abi,
@@ -189,13 +192,16 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
         hash: approveTx,
       });
       console.log("Approval confirmed:", receipt);
+      toast.success("PACA tokens approved successfully!", { id: "approve" });
     } catch (error) {
       console.error("Error in approval transaction:", error);
+      toast.error(`Approval failed: ${error instanceof Error ? error.message : "Unknown error"}`, { id: "approve" });
       throw error;
     }
 
     // Launch Token
     try {
+      toast.loading("Creating AI Model Token...", { id: "launch" });
       const launchTx = await writeContract(config, {
         address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
         abi: Bonding.abi,
@@ -213,8 +219,14 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
         hash: launchTx,
       });
       console.log("Launch confirmed:", receipt);
+      toast.success("AI Model Token created successfully!", { id: "launch" });
+      onClose(); // Close the current popup
+      if (onSuccess) {
+        onSuccess(); // Close the parent popup
+      }
     } catch (error) {
       console.error("Error in launch transaction:", error);
+      toast.error(`Token creation failed: ${error instanceof Error ? error.message : "Unknown error"}`, { id: "launch" });
       throw error;
     }
   };
