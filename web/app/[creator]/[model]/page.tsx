@@ -1253,6 +1253,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           // Only request approval if needed
           if (currentAllowance < amountInBigInt) {
             setIsApproving(true);
+            toast.loading("Approving tokens...", { id: "approve" });
             try {
               const approveTx = await writeContract(config, {
                 address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
@@ -1273,22 +1274,26 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 });
                 console.log("Approval confirmed:", receipt);
                 setIsApproving(false);
+                toast.success("Tokens approved successfully!", { id: "approve" });
               } catch (error) {
                 console.error(
                   "Error waiting for approval confirmation:",
                   error
                 );
                 setIsApproving(false);
+                toast.error("Token approval failed", { id: "approve" });
                 throw error;
               }
             } catch (error) {
               console.error("Error in approval transaction:", error);
               setIsApproving(false);
+              toast.error("Token approval failed", { id: "approve" });
               throw error;
             }
           }
 
           // Now proceed with the swap
+          toast.loading(`Swapping ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}...`, { id: "swap" });
           const swapTx = await writeContract(config, {
             address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
             abi: Bonding.abi as Abi,
@@ -1313,15 +1318,18 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             setToAmount("");
             setUsdEquivalent("0.00");
             setOutputUsdEquivalent("0.00");
+            toast.success(`Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`, { id: "swap" });
           } catch (error) {
             console.error("Error waiting for swap confirmation:", error);
             setIsSwapping(false);
+            toast.error("Swap transaction failed", { id: "swap" });
             throw error;
           }
         } catch (error) {
           console.error("Error in buy process:", error);
           setIsApproving(false);
           setIsSwapping(false);
+          toast.error("Transaction failed", { id: "swap" });
           throw error;
         }
       } else {
@@ -1339,6 +1347,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
           if (currentAllowance < amountInBigInt) {
             setIsApproving(true);
+            toast.loading("Approving tokens...", { id: "approve" });
             try {
               const approveTx = await writeContract(config, {
                 address: tokenAddress as Address,
@@ -1356,22 +1365,26 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 });
                 console.log("Approval confirmed:", receipt);
                 setIsApproving(false);
+                toast.success("Tokens approved successfully!", { id: "approve" });
               } catch (error) {
                 console.error(
                   "Error waiting for approval confirmation:",
                   error
                 );
                 setIsApproving(false);
+                toast.error("Token approval failed", { id: "approve" });
                 throw error;
               }
             } catch (error) {
               console.error("Error in approval transaction:", error);
               setIsApproving(false);
+              toast.error("Token approval failed", { id: "approve" });
               throw error;
             }
           }
 
           // Now proceed with the sell
+          toast.loading(`Swapping ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}...`, { id: "swap" });
           const sellTx = await writeContract(config, {
             address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
             abi: Bonding.abi as Abi,
@@ -1396,15 +1409,18 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             setToAmount("");
             setUsdEquivalent("0.00");
             setOutputUsdEquivalent("0.00");
+            toast.success(`Successfully swapped ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}!`, { id: "swap" });
           } catch (error) {
             console.error("Error waiting for sell confirmation:", error);
             setIsSwapping(false);
+            toast.error("Swap transaction failed", { id: "swap" });
             throw error;
           }
         } catch (error) {
           console.error("Error in sell process:", error);
           setIsApproving(false);
           setIsSwapping(false);
+          toast.error("Transaction failed", { id: "swap" });
           throw error;
         }
       }
@@ -1412,6 +1428,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       console.error("Error in swap process:", error);
       setIsApproving(false);
       setIsSwapping(false);
+      toast.error("Transaction failed", { id: "swap" });
       throw error;
     }
   }, [
@@ -1425,6 +1442,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     updateTokenBalances,
     setUsdEquivalent,
     setOutputUsdEquivalent,
+    modelData,
+    toAmount,
   ]);
 
   return (
