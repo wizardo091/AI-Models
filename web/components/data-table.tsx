@@ -295,15 +295,22 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => {
       const isGraduated = row.getValue("isGraduated") as boolean;
-
+      const fillColor = isGraduated ? "#019701" : "#666666";
       return (
-        <div className="text-[21px] font-bold font-Ubuntu">
-          {isGraduated ? (
-            <img src="/singularity-check.svg" className="w-auto h-[50px]" />
-          ) : (
-            <div className="text-[21px] font-bold font-Ubuntu">No</div>
-          )}
-        </div>
+        <span className="inline-flex items-center">
+          <svg
+            width="50"
+            height="50"
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+              fill={fillColor}
+            />
+          </svg>
+        </span>
       );
     },
   },

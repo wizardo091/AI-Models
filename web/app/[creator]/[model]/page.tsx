@@ -678,50 +678,52 @@ export default function CreatorModelPage({
 
                     {/* Progress Bar */}
                     <div className="flex items-center gap-2 w-[600px] mt-4">
-                      <span className="text-sm text-[#666666]">
-                        {Math.floor(singularityProgressBarValue * 100) / 100}%
-                      </span>
-                      <div className="flex-grow bg-[#484848] h-2 rounded-full">
-                        <div
-                          className="bg-[#019701] h-2 rounded-full"
-                          style={{ width: `${Math.floor(singularityProgressBarValue * 100) / 100}%` }}
-                        />
-                      </div>
-                      <span className="text-sm text-[#666666]">100%</span>
-                      <div className="flex items-center gap-2">
-                        <svg
-                          width="20"
-                          height="20"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
-                            fill={
-                              Math.floor(singularityProgressBarValue * 100) / 100 >= 100
-                                ? "#019701"
-                                : "#666666"
-                            }
-                          />
-                        </svg>
-                        <div className="relative group">
-                          <svg
-                            width="20"
-                            height="20"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                            className="cursor-pointer"
-                          >
-                            <circle cx="12" cy="12" r="10" fill="#484848" />
-                            <text x="12" y="16" textAnchor="middle" fontSize="14" fill="#fff">i</text>
-                          </svg>
-                          <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
-                            Once a model reaches 100% by raising enough PACA, it will have a Liquidity Pool created automatically on Uniswap, the Model creator will also be refunded their holding fee at this point
+                      {(() => {
+                        // Round down to 2 decimals, clamp to 100
+                        const raw = singularityProgressBarValue;
+                        const floored = Math.floor(raw * 100) / 100;
+                        const display = Math.min(floored, 100);
+                        return <>
+                          <span className="text-sm text-[#666666]">{display}%</span>
+                          <div className="flex-grow bg-[#484848] h-2 rounded-full">
+                            <div
+                              className="bg-[#019701] h-2 rounded-full"
+                              style={{ width: `${display}%` }}
+                            />
                           </div>
-                        </div>
-                      </div>
+                          <span className="text-sm text-[#666666]">100%</span>
+                          <div className="flex items-center gap-2">
+                            <svg
+                              width="20"
+                              height="20"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                                fill={display >= 100 ? "#019701" : "#666666"}
+                              />
+                            </svg>
+                            <div className="relative group">
+                              <svg
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="cursor-pointer"
+                              >
+                                <circle cx="12" cy="12" r="10" fill="#484848" />
+                                <text x="12" y="16" textAnchor="middle" fontSize="14" fill="#fff">i</text>
+                              </svg>
+                              <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                                Once a model reaches 100% by raising enough PACA, it will have a Liquidity Pool created automatically on Uniswap, the Model creator will also be refunded their holding fee at this point
+                              </div>
+                            </div>
+                          </div>
+                        </>;
+                      })()}
                     </div>
                   </div>
                 </div>
