@@ -660,13 +660,18 @@ export default function CreatorModelPage({
                               className="w-5 h-5"
                             />
                           </span>
-                          <span className="opacity-50">
+                          <a
+                            href={`https://huggingface.co/${creator}/${model}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="opacity-50 hover:opacity-100 transition-opacity"
+                          >
                             <img
                               src="/huggingface.svg"
                               alt="Hugging Face"
                               className="w-5 h-5"
                             />
-                          </span>
+                          </a>
                         </div>
                       </div>
                     </div>
@@ -674,12 +679,12 @@ export default function CreatorModelPage({
                     {/* Progress Bar */}
                     <div className="flex items-center gap-2 w-[600px] mt-4">
                       <span className="text-sm text-[#666666]">
-                        {Math.min(singularityProgressBarValue, 100)}%
+                        {Math.floor(singularityProgressBarValue * 100) / 100}%
                       </span>
                       <div className="flex-grow bg-[#484848] h-2 rounded-full">
                         <div
                           className="bg-[#019701] h-2 rounded-full"
-                          style={{ width: `${Math.min(singularityProgressBarValue, 100)}%` }}
+                          style={{ width: `${Math.floor(singularityProgressBarValue * 100) / 100}%` }}
                         />
                       </div>
                       <span className="text-sm text-[#666666]">100%</span>
@@ -694,7 +699,7 @@ export default function CreatorModelPage({
                           <path
                             d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
                             fill={
-                              singularityProgressBarValue >= 100
+                              Math.floor(singularityProgressBarValue * 100) / 100 >= 100
                                 ? "#019701"
                                 : "#666666"
                             }
