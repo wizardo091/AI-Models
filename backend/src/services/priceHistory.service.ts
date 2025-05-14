@@ -6,6 +6,7 @@ import { Bar, UdfHistoryResponse } from "../types/tradingview";
 import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
 import FPAIR_ABI from "../abi/FPair.json";
+import { monitorMemory } from "../utils/memoryMonitor";
 
 // Add timeout for axios requests
 const axiosInstance = axios.create({
@@ -21,16 +22,66 @@ interface PriceHistoryPoint {
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const BACKGROUND_UPDATE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 
+// Performance/memory optimization parameters
+const MAX_EVENTS_PER_BATCH = 500; // Process events in batches to avoid memory spikes
+const CLEANUP_INTERVAL_MS = 60 * 1000; // 1 minute
+const MAX_TIME_RANGE_DAYS = 365; // Limit time range to reduce memory usage
+
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
   private bondingContract: ethers.Contract | null = null;
   private cachedTokens: Set<string> = new Set();
   private updatePromises: Map<string, Promise<void>> = new Map();
   private lastUpdated: Map<string, number> = new Map();
+  private cleanupTimer: NodeJS.Timeout | null = null;
 
   constructor() {
     this.initializeProvider();
     this.startBackgroundUpdater();
+    this.startCleanupTimer();
+  }
+
+  /**
+   * Start a timer to periodically clean up resources
+   */
+  private startCleanupTimer(): void {
+    this.cleanupTimer = setInterval(() => {
+      try {
+        // Log memory usage
+        monitorMemory("PriceHistoryService cleanup");
+
+        // Clear any stale promises
+        const now = Date.now();
+        for (const [tokenAddress, lastUpdate] of this.lastUpdated.entries()) {
+          if (now - lastUpdate > CACHE_TTL_MS * 3) {
+            // If a token hasn't been accessed in 3x the TTL, remove it from cache
+            this.cachedTokens.delete(tokenAddress);
+            this.lastUpdated.delete(tokenAddress);
+            logger.info(`Removed stale token ${tokenAddress} from cache`);
+          }
+        }
+
+        // Suggest garbage collection
+        if (global.gc) {
+          global.gc();
+        }
+      } catch (error) {
+        logger.error("Error in cleanup timer:", error);
+      }
+    }, CLEANUP_INTERVAL_MS);
+  }
+
+  /**
+   * Clean up resources on service shutdown
+   */
+  public cleanup(): void {
+    if (this.cleanupTimer) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = null;
+    }
+    this.cachedTokens.clear();
+    this.updatePromises.clear();
+    this.lastUpdated.clear();
   }
 
   private initializeProvider(): void {
@@ -62,16 +113,27 @@ class PriceHistoryService {
   private startBackgroundUpdater(): void {
     setInterval(async () => {
       try {
-        for (const tokenAddress of this.cachedTokens) {
+        // Log memory before update
+        monitorMemory("PriceHistoryService background update start");
+
+        // Process tokens in sequence to avoid memory spikes
+        const tokenAddresses = Array.from(this.cachedTokens);
+        for (const tokenAddress of tokenAddresses) {
           // Only update if not currently updating and enough time has passed
           const lastUpdate = this.lastUpdated.get(tokenAddress) || 0;
           if (
             !this.updatePromises.has(tokenAddress) &&
             Date.now() - lastUpdate > CACHE_TTL_MS
           ) {
-            this.updateTokenCache(tokenAddress);
+            await this.updateTokenCache(tokenAddress);
+
+            // Add a small delay between tokens to allow GC to work
+            await new Promise((resolve) => setTimeout(resolve, 100));
           }
         }
+
+        // Log memory after update
+        monitorMemory("PriceHistoryService background update end");
       } catch (error) {
         logger.error("Error in background updater:", error);
       }
@@ -98,6 +160,11 @@ class PriceHistoryService {
       logger.error(`Error updating cache for ${tokenAddress}:`, error);
     } finally {
       this.updatePromises.delete(tokenAddress);
+
+      // Suggest garbage collection after updating cache
+      if (global.gc) {
+        global.gc();
+      }
     }
   }
 
@@ -109,8 +176,22 @@ class PriceHistoryService {
       // Get current time
       const now = Math.floor(Date.now() / 1000);
 
-      // Get historical events
-      const allEvents = await this.fetchHistoricalEvents(tokenAddress, 0, now);
+      // Limit time range to reduce memory usage
+      const oneYearAgo = now - 60 * 60 * 24 * MAX_TIME_RANGE_DAYS;
+      const from = oneYearAgo;
+
+      // Monitor memory at start
+      monitorMemory(`fetchAndStoreLatestData for ${tokenAddress} - start`);
+
+      // Get historical events in chunks to avoid memory spikes
+      logger.info(
+        `Fetching historical events for ${tokenAddress} from ${from} to ${now}`
+      );
+      const allEvents = await this.fetchHistoricalEventsChunked(
+        tokenAddress,
+        from,
+        now
+      );
 
       if (allEvents.length === 0) {
         logger.warn(`No historical events found for ${tokenAddress}`);
@@ -118,7 +199,10 @@ class PriceHistoryService {
       }
 
       // Process events to calculate prices
-      const priceHistory = await this.processEventsToPrice(
+      logger.info(
+        `Processing ${allEvents.length} events to calculate prices for ${tokenAddress}`
+      );
+      const priceHistory = await this.processEventsToPriceChunked(
         tokenAddress,
         allEvents
       );
@@ -130,23 +214,172 @@ class PriceHistoryService {
         const resolutionInSeconds = this.getResolutionInSeconds(resolution);
         const bars = this.generateBarsFromPriceHistory(
           priceHistory,
-          0,
+          from,
           now,
           resolutionInSeconds
         );
 
         // Save to database
         await this.saveBarsToDatabase(tokenAddress, resolution, bars);
+
+        // Allow GC between resolution processing
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
 
       // Add token to cached tokens set
       this.cachedTokens.add(tokenAddress);
+
+      // Monitor memory at end
+      monitorMemory(`fetchAndStoreLatestData for ${tokenAddress} - end`);
     } catch (error) {
       logger.error(
         `Error fetching and storing data for ${tokenAddress}:`,
         error
       );
       throw error;
+    }
+  }
+
+  /**
+   * Fetch historical events in chunks to avoid memory spikes
+   */
+  private async fetchHistoricalEventsChunked(
+    tokenAddress: string,
+    from: number,
+    to: number
+  ): Promise<{ event: ethers.Event; timestamp: number }[]> {
+    try {
+      // Calculate optimal chunk size based on time range
+      const totalDays = (to - from) / (60 * 60 * 24);
+      const chunkSizeDays = Math.min(
+        30,
+        Math.max(1, Math.ceil(totalDays / 12))
+      );
+      const chunkSizeSeconds = chunkSizeDays * 24 * 60 * 60;
+
+      logger.info(
+        `Fetching events in chunks of ${chunkSizeDays} days for ${tokenAddress}`
+      );
+
+      let allEvents: { event: ethers.Event; timestamp: number }[] = [];
+
+      for (
+        let chunkStart = from;
+        chunkStart < to;
+        chunkStart += chunkSizeSeconds
+      ) {
+        const chunkEnd = Math.min(to, chunkStart + chunkSizeSeconds);
+        logger.info(
+          `Fetching chunk from ${new Date(
+            chunkStart * 1000
+          ).toISOString()} to ${new Date(chunkEnd * 1000).toISOString()}`
+        );
+
+        const chunkEvents = await this.fetchHistoricalEvents(
+          tokenAddress,
+          chunkStart,
+          chunkEnd
+        );
+        allEvents = allEvents.concat(chunkEvents);
+
+        // Allow GC between chunks
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        // Log memory after each chunk
+        monitorMemory(`After fetching events chunk for ${tokenAddress}`);
+      }
+
+      // Sort all events by timestamp
+      return allEvents.sort((a, b) => a.timestamp - b.timestamp);
+    } catch (error) {
+      logger.error(
+        `Error fetching historical events in chunks for ${tokenAddress}:`,
+        error
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Process events to price history in chunks
+   */
+  private async processEventsToPriceChunked(
+    tokenAddress: string,
+    events: { event: ethers.Event; timestamp: number }[]
+  ): Promise<PriceHistoryPoint[]> {
+    try {
+      if (events.length === 0) {
+        return [];
+      }
+
+      const priceHistory: PriceHistoryPoint[] = [];
+
+      // Find the mint event to get initial reserves
+      const mintEvent = events.find((e) => e.event.event === "Mint");
+      if (!mintEvent) {
+        return priceHistory;
+      }
+
+      let [reserve0, reserve1] = mintEvent.event.args! as [
+        BigNumber,
+        BigNumber
+      ];
+
+      // Calculate initial price
+      const initialReserve0Float = parseFloat(
+        ethers.utils.formatEther(reserve0)
+      );
+      const initialReserve1Float = parseFloat(
+        ethers.utils.formatEther(reserve1)
+      );
+      const initialPrice = initialReserve1Float / initialReserve0Float;
+
+      // Add initial price point
+      priceHistory.push({
+        timestamp: mintEvent.timestamp,
+        price: initialPrice,
+      });
+
+      // Process swaps in batches
+      const swapEvents = events.filter((e) => e.event.event === "Swap");
+      const batchSize = MAX_EVENTS_PER_BATCH;
+
+      for (let i = 0; i < swapEvents.length; i += batchSize) {
+        const batch = swapEvents.slice(i, i + batchSize);
+        logger.info(
+          `Processing batch ${i / batchSize + 1}/${Math.ceil(
+            swapEvents.length / batchSize
+          )} (${batch.length} events)`
+        );
+
+        // Apply all swaps in this batch
+        for (const e of batch) {
+          const [amount0In, amount0Out, amount1In, amount1Out] = e.event
+            .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
+
+          // Update reserves
+          reserve0 = reserve0.add(amount0In).sub(amount0Out);
+          reserve1 = reserve1.add(amount1In).sub(amount1Out);
+
+          // Calculate price
+          const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
+          const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
+          const price = reserve1Float / reserve0Float;
+
+          priceHistory.push({
+            timestamp: e.timestamp,
+            price,
+          });
+        }
+
+        // Allow GC between batches
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+
+      return priceHistory;
+    } catch (error) {
+      logger.error(`Error processing events for ${tokenAddress}:`, error);
+      return [];
     }
   }
 
@@ -184,6 +417,10 @@ class PriceHistoryService {
           updatedAt: new Date(),
         },
         { upsert: true }
+      );
+
+      logger.info(
+        `Saved ${pricePoints.length} bars for ${tokenAddress} at resolution ${resolution}`
       );
     } catch (error) {
       logger.error(`Error saving bars to database for ${tokenAddress}:`, error);
@@ -415,7 +652,6 @@ class PriceHistoryService {
     );
 
     try {
-      // Check if we need to initialize this token's cache
       if (!this.cachedTokens.has(tokenAddress)) {
         this.cachedTokens.add(tokenAddress);
         // Don't wait for the cache to be built for the first request
@@ -429,7 +665,6 @@ class PriceHistoryService {
         to,
         resolution
       );
-
       if (cachedData && cachedData.pricePoints.length > 0) {
         logger.info(
           `Using cached data for ${tokenAddress} at resolution ${resolution}`
@@ -472,27 +707,30 @@ class PriceHistoryService {
         to,
         resolution
       );
-
-      // Convert the bars to UDF response format
-      const times = bars.map((bar) => bar.time);
-      const opens = bars.map((bar) => bar.open);
-      const highs = bars.map((bar) => bar.high);
-      const lows = bars.map((bar) => bar.low);
-      const closes = bars.map((bar) => bar.close);
-
       // If this was a successful fetch but we don't have cache,
       // update the cache in the background
       if (bars.length > 0 && !cachedData) {
         this.updateTokenCache(tokenAddress);
+
+        const times = bars.map((bar: any) => bar.time);
+        const opens = bars.map((bar: any) => bar.open);
+        const highs = bars.map((bar: any) => bar.high);
+        const lows = bars.map((bar: any) => bar.low);
+        const closes = bars.map((bar: any) => bar.close);
+
+        return {
+          s: "ok",
+          t: times,
+          o: opens,
+          h: highs,
+          l: lows,
+          c: closes,
+        };
       }
 
+      // Add default return for empty bars
       return {
-        s: "ok",
-        t: times,
-        o: opens,
-        h: highs,
-        l: lows,
-        c: closes,
+        s: "no_data",
       };
     } catch (error) {
       logger.error(`Error getting history for ${tokenAddress}:`, error);

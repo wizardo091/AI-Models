@@ -39,22 +39,22 @@ import helmet from "helmet";
 
 // Import our price tracking job
 import { scheduleVirtualTokenPriceTracking } from "./jobs/trackVirtualTokenPrices";
-// Import our price cache updater job
-import priceCacheUpdater from "./jobs/updatePriceCache.job";
+// Import our price history scheduler initializer
+import { initializePriceHistoryScheduler } from "./jobs/initScheduler";
+// Import memory monitoring
+import { monitorMemory, startMemoryMonitoring } from "./utils/memoryMonitor";
 
-// import { init, update } from './utils/estimate';
-// import archimedesService from "./services/hercleus/archimedes.service";
-// import lifiService from "./services/lifiswap.service";
+// Add memory check at startup
+monitorMemory("Server startup");
 
-// import hercluesStrategyService from "./services/hercleus/strategy.service";
-// import hercluesVaultService from "./services/hercleus/vault.service";
-// import hercluesControllerService from "./services/hercleus/controller.service";
-
-// import theseusStrategyService from "./services/theseus/strategy.service";
-// import theseusVaultService from "./services/theseus/vault.service";
-
-// import { ARBITRUM, FANTOM, POLYGON } from './constants/chains';
-// import { TheseusTokenData, hercleusTokenData } from './constants/contract';
+// Configure Node.js to handle memory-related issues better
+if (process.env.NODE_ENV === "production") {
+  // Increase Node.js memory limit if needed
+  // Note: This requires adding --max-old-space-size=4096 to Node.js startup command
+  logger.info(
+    `Node.js memory limits: ${process.env.NODE_OPTIONS || "default"}`
+  );
+}
 
 const app = express();
 const PORT =
@@ -78,14 +78,23 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json()); // Enable JSON parsing
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "1mb" })); // Limit payload size to 1MB
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(requestLogger); // Add request logging
 app.use(helmet());
 
-// Health check endpoint
+// Health check endpoint with memory info
 app.get("/health", (req, res) => {
-  res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
+  const memoryUsage = process.memoryUsage();
+  res.status(200).json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    memory: {
+      rss: Math.round(memoryUsage.rss / 1024 / 1024) + "MB",
+      heapTotal: Math.round(memoryUsage.heapTotal / 1024 / 1024) + "MB",
+      heapUsed: Math.round(memoryUsage.heapUsed / 1024 / 1024) + "MB",
+    },
+  });
 });
 
 // Routes
@@ -111,6 +120,9 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   }
 });
 
+// Memory monitoring interval
+let memoryMonitoringInterval: NodeJS.Timeout | null = null;
+
 // MongoDB connection handling
 const connectDB = async () => {
   try {
@@ -135,17 +147,29 @@ const connectDB = async () => {
       uri: uri.replace(/\/\/[^:]+:[^@]+@/, "//[REDACTED]@"), // Redact credentials from URI
     });
 
+    // Start memory monitoring
+    memoryMonitoringInterval = startMemoryMonitoring(5 * 60 * 1000); // Check every 5 minutes
+
     // Start virtual token price tracking job
     if (process.env.BONDING_CONTRACT_ADDRESS) {
       scheduleVirtualTokenPriceTracking();
       logger.info("Started virtual token price tracking job");
 
-      // Start price cache updater job after MongoDB is connected
-      priceCacheUpdater.start();
-      logger.info("Started price cache updater job");
+      // Initialize price history scheduler with a delay to allow server to stabilize
+      setTimeout(async () => {
+        try {
+          await initializePriceHistoryScheduler();
+          logger.info("Price history scheduler initialized");
+        } catch (error) {
+          logger.error(
+            "Failed to initialize price history scheduler:",
+            error instanceof Error ? error.message : String(error)
+          );
+        }
+      }, 30000); // 30 second delay
     } else {
       logger.warn(
-        "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking"
+        "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking and price history scheduler"
       );
     }
   } catch (err: any) {
@@ -165,7 +189,7 @@ const connectDB = async () => {
 if (process.env.NODE_ENV !== "test") {
   connectDB();
 
-  let server;
+  let server: any;
 
   // Always use HTTP server
   server = http.createServer(app);
@@ -182,6 +206,9 @@ if (process.env.NODE_ENV !== "test") {
       family: typeof addr === "string" ? null : addr?.family,
       url: `http://localhost:${PORT}`,
     });
+
+    // Log memory usage after server start
+    monitorMemory("Server started");
   });
 
   server.on("listening", () => {
@@ -194,7 +221,7 @@ if (process.env.NODE_ENV !== "test") {
   });
 
   // Handle server errors
-  server.on("error", (error) => {
+  server.on("error", (error: any) => {
     logger.error("Server error:", {
       error: {
         message: error.message,
@@ -206,9 +233,23 @@ if (process.env.NODE_ENV !== "test") {
   // Handle graceful shutdown
   const gracefulShutdown = () => {
     logger.info("Received shutdown signal, closing server gracefully...");
+
+    // Stop memory monitoring if active
+    if (memoryMonitoringInterval) {
+      clearInterval(memoryMonitoringInterval);
+      logger.info("Memory monitoring stopped");
+    }
+
     server.close(() => {
       logger.info("Server closed");
-      process.exit(0);
+
+      // Log final memory usage
+      monitorMemory("Final memory usage before exit");
+
+      // Wait a bit for logs to flush
+      setTimeout(() => {
+        process.exit(0);
+      }, 1000);
     });
 
     // Force close after 30 seconds if graceful shutdown fails
@@ -225,35 +266,29 @@ if (process.env.NODE_ENV !== "test") {
   process.on("SIGINT", gracefulShutdown);
 }
 
-// archimedesService.archimedes();
-// archimedesService.sendRequests();
-// init();
-// setInterval(async () => {
-//   await update();
-// }, INTERVAL_PERIOD)
+// Handle uncaught exceptions and unhandled rejections
+process.on("uncaughtException", (error) => {
+  logger.error("Uncaught Exception:", {
+    error: {
+      message: error.message,
+      stack: error.stack,
+    },
+  });
+  monitorMemory("Uncaught Exception Memory State");
 
-///////////////////////////////////////// Hercleus Functions /////////////////////////////////////////
+  // Exit with error in production, but stay alive in development
+  if (process.env.NODE_ENV === "production") {
+    process.exit(1);
+  }
+});
 
-// hercluesControllerService.updateHercleus();
-// hercluesControllerService.settleHercleus();
-// hercluesStrategyService.rebalance([POLYGON]);
-// hercluesStrategyService.claimAllRewards();
-// hercluesStrategyService.swapAllRewards();
-
-// lifiService.hercleusLifiSwap(ARBITRUM, FANTOM, hercleusTokenData[ARBITRUM]["USDC.e"].address, hercleusTokenData[FANTOM].USDC.address, BigInt(10000));
-// hercluesVaultService.claimReward(ARBITRUM);
-// hercluesVaultService.swapReward(ARBITRUM, 1);
-// hercluesVaultService.unstakeAsset(ARBITRUM, hercleusTokenData[ARBITRUM]["USDC.e"].address, BigInt(10000));
-
-///////////////////////////////////////// Theseus  Functions /////////////////////////////////////////
-
-// theseusStrategyService.stakeToken(1, 1, TheseusTokenData[ARBITRUM].WBTC.address, BigInt(10000));
-// theseusStrategyService.stakeTokens(1, 1, [TheseusTokenData[ARBITRUM].WBTC.address, TheseusTokenData[ARBITRUM].USDC.address], [BigInt(10000), BigInt(10000)]);
-// theseusStrategyService.unstakeTokens(1, 1, BigInt(10000));
-// theseusVaultService.withdrawProtocolFee(TheseusTokenData[ARBITRUM].USDC.address);
-
-// lifiService.theseusLifiSwap(TheseusTokenData[ARBITRUM].SOL.address, TheseusTokenData[ARBITRUM].USDC.address, BigInt(100000));
-// theseusVaultService.swapAsset(TheseusTokenData[ARBITRUM].SOL.address, TheseusTokenData[ARBITRUM].USDC.address, BigInt(100000));
+process.on("unhandledRejection", (reason, promise) => {
+  logger.error("Unhandled Promise Rejection:", {
+    reason: reason instanceof Error ? reason.message : String(reason),
+    stack: reason instanceof Error ? reason.stack : undefined,
+  });
+  monitorMemory("Unhandled Rejection Memory State");
+});
 
 // Export for testing
 export default app;

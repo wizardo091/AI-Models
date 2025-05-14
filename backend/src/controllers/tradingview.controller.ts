@@ -2,7 +2,8 @@ import { Request, Response } from "express";
 import priceHistoryService from "../services/priceHistory.service";
 import logger from "../config/logger";
 import { SymbolInfo, UdfConfiguration } from "../types/tradingview";
-import priceCacheUpdater from "../jobs/updatePriceCache.job";
+import { UpdateHistory } from "../utils/HistoryUpdate";
+import PriceHistory from "../models/PriceHistory";
 
 class TradingViewController {
   constructor() {
@@ -90,7 +91,7 @@ class TradingViewController {
   public async getHistory(req: Request, res: Response) {
     try {
       const { from, to, resolution, tokenAddress } = req.query;
-
+      console.log(req.query, "req.query");
       // Ensure we have all required parameters
       if (!from || !to || !resolution || !tokenAddress) {
         logger.warn("Missing required parameters for UDF history endpoint");
@@ -105,15 +106,19 @@ class TradingViewController {
       try {
         // Get price history from service
         logger.info(`Processing token ${tokenAddress}`);
-        const history = await priceHistoryService.getHistoryFromCache(
-          tokenAddress as string,
-          fromTimestamp,
-          toTimestamp,
-          resolution as string
-        );
-
+        // const history = await priceHistoryService.getHistoryFromCache(
+        //   tokenAddress as string,
+        //   fromTimestamp,
+        //   toTimestamp,
+        //   resolution as string
+        // );
+        const cachedHistory = await PriceHistory.findOne({
+          tokenAddress,
+          resolution,
+        });
+        console.log(cachedHistory, "cachedHistory");
         // Return the history directly as it's already in the correct format
-        return res.status(200).json(history);
+        return res.status(200).json(cachedHistory);
       } catch (error: any) {
         logger.error("Error getting history:", {
           error: {
@@ -191,7 +196,7 @@ class TradingViewController {
       }
 
       // Start the update in the background - don't await it
-      const updatePromise = priceCacheUpdater.forceUpdateToken(tokenAddress);
+      const updatePromise = UpdateHistory(tokenAddress);
 
       // Respond immediately to the client
       res.status(202).json({

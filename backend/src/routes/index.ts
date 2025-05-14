@@ -6,6 +6,7 @@ import { ApiError } from "../types/error";
 import tradingviewRoutes from "./tradingview.routes";
 import tokenRoutes from "./tokenRoutes";
 import portfolioRoutes from "./portfolioRoutes";
+import priceHistoryRoutes from "./priceHistory.routes";
 import logger from "../config/logger";
 
 const router = express.Router();
@@ -36,6 +37,10 @@ router.use("/tokens", tokenRoutes);
 
 logger.info("Registering portfolio routes at /portfolio");
 router.use("/portfolio", portfolioRoutes);
+
+// Price history routes
+logger.info("Registering price history routes at /price-history");
+router.use("/price-history", priceHistoryRoutes);
 
 // Add route for /models endpoint that redirects to huggingface/models
 router.get("/models", (req, res) => {
