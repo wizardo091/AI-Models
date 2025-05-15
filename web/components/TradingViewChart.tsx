@@ -140,7 +140,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
                 },
               });
 
-              const data = response.data;
+              const data = response.data?.historyData;
 
               const bars = [];
 

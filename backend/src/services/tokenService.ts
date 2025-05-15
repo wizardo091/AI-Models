@@ -612,7 +612,9 @@ class TokenService {
         },
       });
       const mintEvent = mintEventResponse.data?.result[0];
-
+      if (!mintEvent) {
+        return 0;
+      }
       // Parse the reserves from the Mint event to calculate the initial price
       const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
         ["uint256", "uint256"],
@@ -646,7 +648,10 @@ class TokenService {
       );
 
       const updatedReservesEvents = updatedReservesEventResponse.data?.result;
-
+      console.log(updatedReservesEvents, "updatedReservesEvents");
+      if (!updatedReservesEvents) {
+        return price;
+      }
       // Find the closest UpdatedReserves event before the provided timestamp (latest event before the block)
       const closestEvent = updatedReservesEvents
         .reverse()
@@ -662,6 +667,7 @@ class TokenService {
       }
       return price;
     } catch (error) {
+      console.log(error, "error");
       logger.error(
         `Error fetching price for ${tokenAddress} at ${timestamp}:`,
         error

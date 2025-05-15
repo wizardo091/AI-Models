@@ -4,6 +4,10 @@ import logger from "../config/logger";
 import Token from "../models/TokenList";
 
 import { TokenInfo } from "../types/token";
+import priceHistoryService from "../services/priceHistory.service";
+import PriceHistory, { IPriceHistory } from "../models/PriceHistory";
+
+import { UpdateHistory } from "../utils/HistoryUpdate";
 
 // Cache configuration
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
@@ -58,6 +62,32 @@ let lastFetchTime: number = 0;
             setDefaultsOnInsert: true,
           }
         );
+        // Check if token exists in PriceHistory collection and add if not present
+        try {
+          const existsInPriceHistory = await PriceHistory.findOne({
+            tokenAddress: token.contractAddress,
+          });
+
+          if (!existsInPriceHistory && token.contractAddress) {
+            logger.info(
+              `Adding token ${token.contractAddress} to PriceHistory collection`
+            );
+
+            // Create a minimal entry in PriceHistory collection
+            await PriceHistory.create({
+              tokenAddress: token.contractAddress,
+              historyData: [],
+              resolution: "1",
+            });
+          }
+        } catch (priceHistoryError) {
+          console.log(priceHistoryError, "priceHistoryError");
+          logger.error(
+            `Error updating PriceHistory for token ${token.contractAddress}:`,
+            priceHistoryError
+          );
+          // Continue with the next token even if this one fails
+        }
       }
 
       logger.info(`Updated/Inserted ${uniqueTokens.length} tokens in MongoDB`);

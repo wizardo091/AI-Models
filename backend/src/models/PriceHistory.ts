@@ -9,7 +9,7 @@ interface IPricePoint {
   volume: number;
 }
 
-interface IPriceHistory extends mongoose.Document {
+export interface IPriceHistory extends mongoose.Document {
   tokenAddress: string;
   isVirtual: boolean;
   resolution: string;
