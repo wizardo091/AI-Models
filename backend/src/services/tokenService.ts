@@ -648,7 +648,7 @@ class TokenService {
       );
 
       const updatedReservesEvents = updatedReservesEventResponse.data?.result;
-      console.log(updatedReservesEvents, "updatedReservesEvents");
+      // console.log(updatedReservesEvents, "updatedReservesEvents");
       if (!updatedReservesEvents) {
         return price;
       }
@@ -667,7 +667,6 @@ class TokenService {
       }
       return price;
     } catch (error) {
-      console.log(error, "error");
       logger.error(
         `Error fetching price for ${tokenAddress} at ${timestamp}:`,
         error
@@ -693,13 +692,13 @@ class TokenService {
       );
       const currentPrice = 1 / contractTokenInfo.data.price.toNumber();
       const priceChange = (currentPrice / prevPrice - 1) * 100;
-      console.log(
+      /*console.log(
         contractTokenInfo.token,
         currentPrice,
         prevPrice,
         priceChange,
         `${parseFloat(priceChange.toFixed(2))}%`
-      );
+      );*/
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
