@@ -151,7 +151,7 @@ const connectDB = async () => {
     memoryMonitoringInterval = startMemoryMonitoring(5 * 60 * 1000); // Check every 5 minutes
 
     // Start virtual token price tracking job
-    if (process.env.BONDING_CONTRACT_ADDRESS) {
+    /*if (process.env.BONDING_CONTRACT_ADDRESS) {
       scheduleVirtualTokenPriceTracking();
       logger.info("Started virtual token price tracking job");
 
@@ -171,7 +171,7 @@ const connectDB = async () => {
       logger.warn(
         "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking and price history scheduler"
       );
-    }
+    }*/
   } catch (err: any) {
     logger.error("MongoDB connection error:", {
       error: {

@@ -63,7 +63,7 @@ let lastFetchTime: number = 0;
           }
         );
         // Check if token exists in PriceHistory collection and add if not present
-        try {
+        /*try {
           const existsInPriceHistory = await PriceHistory.findOne({
             tokenAddress: token.contractAddress,
           });
@@ -87,7 +87,7 @@ let lastFetchTime: number = 0;
             priceHistoryError
           );
           // Continue with the next token even if this one fails
-        }
+        }*/
       }
 
       logger.info(`Updated/Inserted ${uniqueTokens.length} tokens in MongoDB`);
