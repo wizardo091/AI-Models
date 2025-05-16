@@ -1,17 +1,11 @@
 import { BigNumber, ethers } from "ethers";
-import axios from "axios";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import { Bar, UdfHistoryResponse } from "../types/tradingview";
 import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
-import FPAIR_ABI from "../abi/FPair.json";
 import { monitorMemory } from "../utils/memoryMonitor";
-
-// Add timeout for axios requests
-const axiosInstance = axios.create({
-  timeout: 10000, // 10 second timeout
-});
+import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
 
 interface PriceHistoryPoint {
   price: number;
@@ -583,49 +577,66 @@ class PriceHistoryService {
    */
   private async fetchHistoricalEvents(
     tokenAddress: string,
-    from: number,
-    to: number
+    fromTimestamp: number,
+    toTimestamp: number
   ): Promise<{ event: ethers.Event; timestamp: number }[]> {
     try {
-      if (!this.provider || !this.bondingContract) {
-        throw new Error("Provider or bonding contract not initialized");
-      }
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
+      const apiKey = process.env.BASESCAN_API_KEY;
 
-      // First, check if this is a known virtual token
-      const tokenInfo = await this.bondingContract.tokenInfo(tokenAddress);
-      if (!tokenInfo || !tokenInfo.token) {
-        logger.warn(`Token ${tokenAddress} not found in bonding contract`);
+      if (!apiKey) {
+        logger.warn(
+          "BaseScan API key is missing, falling back to generated token price"
+        );
         return [];
       }
 
-      const pairContract = new ethers.Contract(
-        tokenInfo.pair,
-        FPAIR_ABI.abi,
-        this.provider
+      // Get current token data
+      const tokenInfo = await this.getVirtualTokenData(tokenAddress);
+      if (!tokenInfo || !tokenInfo.data) {
+        logger.warn(`No token info found for ${tokenAddress}`);
+        return [];
+      }
+
+      const fromBlockNumber = await getBlockNumber(fromTimestamp);
+      const toBlockNumber = await getBlockNumber(toTimestamp);
+
+      const topicForUpdatedReservesEvent = ethers.utils.id(
+        "UpdatedReserves(uint256,uint256)"
       );
 
-      const mintFilter = pairContract.filters.Mint();
-      const swapFilter = pairContract.filters.Swap();
+      // Retrieve the UpdatedReserves events logs within the block range
+      const updatedReservesEventResponse = await axiosInstance.get(
+        etherscanV2Url,
+        {
+          params: {
+            chainid: 8453, // Base Mainnet
+            module: "logs",
+            action: "getLogs",
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+            address: tokenInfo.pair,
+            topic0: topicForUpdatedReservesEvent,
+            apikey: apiKey,
+          },
+        }
+      );
 
-      // Get all historical events
-      const events = await Promise.all([
-        pairContract.queryFilter(mintFilter),
-        pairContract.queryFilter(swapFilter),
-      ]);
-
-      // Flatten events
-      const allEvents = events.flat();
+      const updatedReservesEvents: ethers.Event[] =
+        updatedReservesEventResponse.data?.result;
 
       // For each event, get its block to determine timestamp
-      const eventPromises = allEvents.map(async (event) => {
-        const block = await this.provider!.getBlock(event.blockNumber);
-        return {
-          event,
-          timestamp: block.timestamp,
-        };
-      });
+      const updatedReservesEventPromises = updatedReservesEvents.map(
+        async (event) => {
+          const block = await this.provider!.getBlock(event.blockNumber);
+          return {
+            event,
+            timestamp: block.timestamp,
+          };
+        }
+      );
 
-      const timestampedEvents = await Promise.all(eventPromises);
+      const timestampedEvents = await Promise.all(updatedReservesEventPromises);
 
       // Sort events by timestamp
       return timestampedEvents.sort((a, b) => a.timestamp - b.timestamp);
@@ -643,16 +654,16 @@ class PriceHistoryService {
    */
   public async getHistory(
     tokenAddress: string,
-    from: number,
-    to: number,
+    fromTimestamp: number,
+    toTimestamp: number,
     resolution: string
   ): Promise<UdfHistoryResponse> {
     logger.info(
-      `Getting history for ${tokenAddress} from ${from} to ${to} at resolution ${resolution}`
+      `Getting history for ${tokenAddress} from ${fromTimestamp} to ${toTimestamp} at resolution ${resolution}`
     );
 
     try {
-      if (!this.cachedTokens.has(tokenAddress)) {
+      /*if (!this.cachedTokens.has(tokenAddress)) {
         this.cachedTokens.add(tokenAddress);
         // Don't wait for the cache to be built for the first request
         this.updateTokenCache(tokenAddress);
@@ -697,20 +708,20 @@ class PriceHistoryService {
             c: closes,
           };
         }
-      }
+      }*/
 
       // If we don't have cached data or it's not complete,
       // generate bars from blockchain data (fallback to old method)
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
-        from,
-        to,
+        fromTimestamp,
+        toTimestamp,
         resolution
       );
       // If this was a successful fetch but we don't have cache,
       // update the cache in the background
-      if (bars.length > 0 && !cachedData) {
-        this.updateTokenCache(tokenAddress);
+      if (bars.length > 0) {
+        // this.updateTokenCache(tokenAddress);
 
         const times = bars.map((bar: any) => bar.time);
         const opens = bars.map((bar: any) => bar.open);
@@ -774,122 +785,53 @@ class PriceHistoryService {
    */
   private async generateVirtualTokenBars(
     tokenAddress: string,
-    from: number,
-    to: number,
+    fromTimestamp: number,
+    toTimestamp: number,
     resolution: string
   ): Promise<Bar[]> {
     try {
-      // Get current token data
-      const tokenInfo = await this.getVirtualTokenData(tokenAddress);
-      if (!tokenInfo || !tokenInfo.data) {
-        logger.warn(`No token info found for ${tokenAddress}`);
-        return [];
-      }
-
       // Get all historical events including those before the time range
-      const allEvents = await this.fetchHistoricalEvents(tokenAddress, 0, to);
+      const allEvents = await this.fetchHistoricalEvents(
+        tokenAddress,
+        fromTimestamp,
+        toTimestamp
+      );
 
       if (allEvents.length === 0) {
         logger.warn(`No historical events found for ${tokenAddress}`);
         return [];
       }
 
-      // Find the most recent event before the time range
-      let lastEventBeforeRange = allEvents
-        .filter((e) => e.timestamp < from)
-        .pop();
-
-      // Filter events within our time range
-      const eventsInRange = allEvents.filter(
-        (e) => e.timestamp >= from && e.timestamp <= to
-      );
-
       // Initialize price tracking variables
       let lastPrice = 0;
       const priceHistory: PriceHistoryPoint[] = [];
 
-      // If we have an event before the range, calculate its price
-      if (lastEventBeforeRange) {
-        if (lastEventBeforeRange.event.event === "Mint") {
-          const [reserve0, reserve1] = lastEventBeforeRange.event.args! as [
-            BigNumber,
-            BigNumber
-          ];
-          const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-          const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
-          lastPrice = reserve1Float / reserve0Float;
-        } else if (lastEventBeforeRange.event.event === "Swap") {
-          // Find the mint event to get initial reserves
-          const mintEvent = allEvents.find((e) => e.event.event === "Mint")!;
-          let [reserve0, reserve1] = mintEvent.event.args! as [
-            BigNumber,
-            BigNumber
-          ];
-
-          // Apply all swaps up to our lastEventBeforeRange to get the correct price
-          for (const e of allEvents) {
-            if (e.timestamp > lastEventBeforeRange.timestamp) break;
-            if (e.event.event !== "Swap") continue;
-
-            const [amount0In, amount0Out, amount1In, amount1Out] = e.event
-              .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
-            reserve0 = reserve0.add(amount0In).sub(amount0Out);
-            reserve1 = reserve1.add(amount1In).sub(amount1Out);
-          }
-
-          const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-          const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
-          lastPrice = reserve1Float / reserve0Float;
-        }
-      }
-
-      // Process events in range
-      if (eventsInRange.length > 0) {
-        let [reserve0, reserve1] = [BigNumber.from(0), BigNumber.from(0)];
-
-        // Find the mint event to get initial reserves
-        const mintEvent = allEvents.find((e) => e.event.event === "Mint")!;
-        [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
-
-        // Apply all swaps up to and including our range
-        for (const e of allEvents) {
-          if (e.timestamp > to) break;
-          if (e.event.event !== "Swap") continue;
-
-          const [amount0In, amount0Out, amount1In, amount1Out] = e.event
-            .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
-          reserve0 = reserve0.add(amount0In).sub(amount0Out);
-          reserve1 = reserve1.add(amount1In).sub(amount1Out);
-
-          if (e.timestamp >= from) {
-            // Calculate price using proper decimal handling
-            const reserve0Float = parseFloat(
-              ethers.utils.formatEther(reserve0)
-            );
-            const reserve1Float = parseFloat(
-              ethers.utils.formatEther(reserve1)
-            );
-            const price = reserve1Float / reserve0Float;
-            priceHistory.push({
-              timestamp: e.timestamp,
-              price,
-            });
-            lastPrice = price;
-          }
-        }
+      for (const e of allEvents) {
+        const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+          ["uint256", "uint256"],
+          e.event.data
+        );
+        const price = reserve1 / reserve0;
+        priceHistory.push({
+          timestamp: e.timestamp,
+          price: price,
+        });
+        lastPrice = price;
       }
 
       // Calculate resolution in seconds
       const resolutionInSeconds = this.getResolutionInSeconds(resolution);
-      const barCount = Math.ceil((to - from) / resolutionInSeconds);
+      const barCount = Math.ceil(
+        (toTimestamp - fromTimestamp) / resolutionInSeconds
+      );
 
       // Process each time interval to create bars
       const bars: Bar[] = [];
 
       for (let i = 0; i < barCount; i++) {
         const barRange = {
-          start: from + i * resolutionInSeconds,
-          end: from + (i + 1) * resolutionInSeconds,
+          start: fromTimestamp + i * resolutionInSeconds,
+          end: fromTimestamp + (i + 1) * resolutionInSeconds,
         };
 
         // Filter Price History within a Bar range
