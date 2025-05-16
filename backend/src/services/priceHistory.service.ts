@@ -575,7 +575,7 @@ class PriceHistoryService {
    * Fetch historical events for the token to reconstruct price history
    * Also fetches the most recent event before the time range if it exists
    */
-  private async fetchHistoricalEvents(
+  public async fetchHistoricalEvents(
     tokenAddress: string,
     fromTimestamp: number,
     toTimestamp: number

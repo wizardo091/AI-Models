@@ -105,23 +105,29 @@ class TradingViewController {
 
       try {
         // Get price history from service
-        logger.info(`Processing token ${tokenAddress}`);
-        const history = await priceHistoryService.getHistory(
-          tokenAddress as string,
-          fromTimestamp,
-          toTimestamp,
-          resolution as string
-        );
 
-        /*const cachedHistory = await PriceHistory.findOne({
+        const cachedHistory = await PriceHistory.findOne({
           tokenAddress,
           resolution,
         });
         console.log(cachedHistory, "cachedHistory");
+        if (
+          cachedHistory?.historyData?.s === "no_data" ||
+          !cachedHistory ||
+          cachedHistory?.historyData?.length === 0
+        ) {
+          logger.info("Processing the history for the old way", tokenAddress);
+          const history = await priceHistoryService.getHistory(
+            tokenAddress as string,
+            fromTimestamp,
+            toTimestamp,
+            resolution as string
+          );
+          return res.status(200).json(history);
+        }
+        logger.info("Processing the history for the new way", tokenAddress);
         // Return the history directly as it's already in the correct format
-        return res.status(200).json(cachedHistory);*/
-
-        return res.status(200).json(history);
+        return res.status(200).json(cachedHistory);
       } catch (error: any) {
         logger.error("Error getting history:", {
           error: {
