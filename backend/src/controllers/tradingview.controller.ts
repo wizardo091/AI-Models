@@ -91,7 +91,7 @@ class TradingViewController {
   public async getHistory(req: Request, res: Response) {
     try {
       const { from, to, resolution, tokenAddress } = req.query;
-      console.log(req.query, "req.query");
+
       // Ensure we have all required parameters
       if (!from || !to || !resolution || !tokenAddress) {
         logger.warn("Missing required parameters for UDF history endpoint");
@@ -105,18 +105,31 @@ class TradingViewController {
 
       try {
         // Get price history from service
-        logger.info(`Processing token ${tokenAddress}`);
-        // const history = await priceHistoryService.getHistoryFromCache(
-        //   tokenAddress as string,
-        //   fromTimestamp,
-        //   toTimestamp,
-        //   resolution as string
-        // );
+
         const cachedHistory = await PriceHistory.findOne({
           tokenAddress,
           resolution,
         });
-        console.log(cachedHistory, "cachedHistory");
+        // console.log(cachedHistory, "cachedHistory");
+        if (
+          cachedHistory?.historyData?.s === "no_data" ||
+          !cachedHistory ||
+          cachedHistory?.historyData?.length === 0
+        ) {
+          logger.info("Processing the history for the old way", tokenAddress);
+          const history = await priceHistoryService.getHistory(
+            tokenAddress as string,
+            fromTimestamp,
+            toTimestamp,
+            resolution as string
+          );
+          await PriceHistory.findOneAndUpdate(
+            { tokenAddress, resolution },
+            { historyData: history }
+          );
+          return res.status(200).json(history);
+        }
+        logger.info("Processing the history for the new way", tokenAddress);
         // Return the history directly as it's already in the correct format
         return res.status(200).json(cachedHistory);
       } catch (error: any) {

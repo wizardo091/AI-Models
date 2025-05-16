@@ -152,8 +152,8 @@ const connectDB = async () => {
 
     // Start virtual token price tracking job
     if (process.env.BONDING_CONTRACT_ADDRESS) {
-      scheduleVirtualTokenPriceTracking();
-      logger.info("Started virtual token price tracking job");
+      // scheduleVirtualTokenPriceTracking();
+      // logger.info("Started virtual token price tracking job");
 
       // Initialize price history scheduler with a delay to allow server to stabilize
       setTimeout(async () => {
