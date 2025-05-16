@@ -91,7 +91,7 @@ class TradingViewController {
   public async getHistory(req: Request, res: Response) {
     try {
       const { from, to, resolution, tokenAddress } = req.query;
-      console.log(req.query, "req.query");
+
       // Ensure we have all required parameters
       if (!from || !to || !resolution || !tokenAddress) {
         logger.warn("Missing required parameters for UDF history endpoint");
