@@ -27,8 +27,14 @@ export async function POST(request: Request) {
     );
 
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText: any = await response.json();
       console.error("ActiveCampaign API error:", errorText);
+      if (errorText.errors[0].title) {
+        return NextResponse.json(
+          { error: errorText?.errors[0].title },
+          { status: response.status }
+        );
+      }
       return NextResponse.json(
         { error: "Failed to subscribe email" },
         { status: response.status }
