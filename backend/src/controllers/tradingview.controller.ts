@@ -110,7 +110,7 @@ class TradingViewController {
           tokenAddress,
           resolution,
         });
-        console.log(cachedHistory, "cachedHistory");
+        // console.log(cachedHistory, "cachedHistory");
         if (
           cachedHistory?.historyData?.s === "no_data" ||
           !cachedHistory ||
@@ -122,6 +122,10 @@ class TradingViewController {
             fromTimestamp,
             toTimestamp,
             resolution as string
+          );
+          await PriceHistory.findOneAndUpdate(
+            { tokenAddress, resolution },
+            { historyData: history }
           );
           return res.status(200).json(history);
         }
