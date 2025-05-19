@@ -524,7 +524,7 @@ class TokenService {
   }
 
   // Retrieve the token price at a specific timestamp
-  private async getTokenPrice(
+  public async getTokenPrice(
     tokenAddress: string,
     pairAddress: string,
     timestamp: number
