@@ -1,6 +1,45 @@
 import { NextResponse } from "next/server";
 import { ENVS } from "@/configuration";
 
+// Helper function to delay execution
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Helper function to make API call with retries
+async function fetchWithRetry(url: string, maxRetries: number = 3, initialDelay: number = 1000) {
+  let lastError: Error | null = null;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      // Check for rate limit error
+      if (data.message?.includes("rate limit") || data.message?.includes("Max rate limit reached")) {
+        const delayTime = initialDelay * Math.pow(2, attempt); // Exponential backoff
+        console.log(`Rate limit hit, retrying in ${delayTime}ms (attempt ${attempt + 1}/${maxRetries})`);
+        await delay(delayTime);
+        continue;
+      }
+      
+      // Check for other API errors
+      if (data.status !== "1" || !data.result) {
+        throw new Error(`Etherscan V2 API error: ${data.message || "Invalid response format"}`);
+      }
+      
+      return data;
+    } catch (error) {
+      lastError = error as Error;
+      if (attempt < maxRetries - 1) {
+        const delayTime = initialDelay * Math.pow(2, attempt);
+        console.log(`Request failed, retrying in ${delayTime}ms (attempt ${attempt + 1}/${maxRetries})`);
+        await delay(delayTime);
+      }
+    }
+  }
+  
+  throw lastError || new Error("All retry attempts failed");
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const tokenAddress = searchParams.get("tokenAddress");
@@ -33,18 +72,9 @@ export async function GET(request: Request) {
 
     console.log("Fetching from Etherscan V2:", balanceUrl.toString().replace(process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "", "[HIDDEN]"));
 
-    // Fetch token balance
-    const balanceResponse = await fetch(balanceUrl.toString());
-    if (!balanceResponse.ok) {
-      throw new Error(`Etherscan V2 API error: ${balanceResponse.statusText}`);
-    }
-
-    const balanceData = await balanceResponse.json();
+    // Fetch token balance with retry logic
+    const balanceData = await fetchWithRetry(balanceUrl.toString());
     console.log("Balance response:", balanceData);
-
-    if (balanceData.status !== "1" || !balanceData.result) {
-      throw new Error(`Etherscan V2 API error: ${balanceData.message || "Invalid response format"}`);
-    }
 
     // Get token info using Etherscan V2 API
     const tokenInfoUrl = new URL("https://api.etherscan.io/v2/api");
@@ -56,16 +86,12 @@ export async function GET(request: Request) {
 
     console.log("Fetching token info from Etherscan V2");
 
-    const tokenInfoResponse = await fetch(tokenInfoUrl.toString());
-    if (!tokenInfoResponse.ok) {
-      throw new Error(`Etherscan V2 API error: ${tokenInfoResponse.statusText}`);
-    }
-
-    const tokenInfoData = await tokenInfoResponse.json();
+    // Fetch token info with retry logic
+    const tokenInfoData = await fetchWithRetry(tokenInfoUrl.toString());
     console.log("Token info response:", tokenInfoData);
 
-    if (tokenInfoData.status !== "1" || !tokenInfoData.result || !Array.isArray(tokenInfoData.result) || !tokenInfoData.result[0]) {
-      throw new Error(`Etherscan V2 API error: ${tokenInfoData.message || "Invalid token info format"}`);
+    if (!Array.isArray(tokenInfoData.result) || !tokenInfoData.result[0]) {
+      throw new Error("Invalid token info format");
     }
 
     const tokenInfo = tokenInfoData.result[0];
@@ -98,12 +124,14 @@ export async function GET(request: Request) {
       userAddress
     });
 
+    // Return a more detailed error response
     return NextResponse.json(
       { 
         error: "Failed to fetch token balance", 
         details: (error as Error).message,
         tokenAddress,
-        userAddress 
+        userAddress,
+        timestamp: new Date().toISOString()
       },
       { status: 500 }
     );
