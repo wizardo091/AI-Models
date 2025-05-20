@@ -330,11 +330,11 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => {
       const change = row.getValue("hrChg24") as string;
-      const isPositive = parseFloat(change.replace("%", "")) > 0;
-
+      const value = parseFloat(change.replace("%", ""));
+      const isNegative = value < 0;
       return (
         <div
-          className={`text-[21px] font-bold font-Ubuntu ${isPositive ? "text-[#4CAF50]" : "text-[#FF5252]"}`}
+          className={`text-[21px] font-bold font-Ubuntu ${isNegative ? "text-[#FF5252]" : "text-[#4CAF50]"}`}
         >
           {change}
         </div>
