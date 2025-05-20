@@ -250,6 +250,11 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     };
   }, [isOpen, onClose]);
 
+  // Add these variables above the return statement
+  const modelCreationFee = 100;
+  const initialBuy = Number(formData.paca) || 0;
+  const total = modelCreationFee + initialBuy;
+
   if (!isOpen) return null;
 
   return (
@@ -332,8 +337,24 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
             </div>
             <div className="mt-4 flex justify-between border-opacity-20 border border-[#FFF] rounded-[8px] p-2 items-center flex-col  bg-[#0B0B0B] overflow-y-auto w-full">
               <div className="p-1 text-[21px] border-opacity-20 border-b border-[#FFF] font-Ubuntu font-bold gap-2 text-[#FFFFFF50]  flex flex-row items-center justify-between w-full">
-                <div>
+                <div className="flex items-center gap-2">
                   <span>Model Creation Fee</span>
+                  <div className="relative group">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="cursor-pointer"
+                    >
+                      <circle cx="12" cy="12" r="10" fill="#484848" />
+                      <text x="12" y="16" textAnchor="middle" fontSize="14" fill="#fff">i</text>
+                    </svg>
+                    <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                      This fee will be returned to you when the model reaches Singularity.
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <div className="flex flex-row items-center justify-center gap-2">
@@ -346,14 +367,14 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="p-1 text-[21px] font-Ubuntu font-bold gap-2 text-[#FFFFFF50] border-opacity-20 border-b border-[#FFF] flex flex-row items-start justify-between w-full">
+              <div className="p-1 text-[21px] font-Ubuntu font-bold gap-2 text-[21px] font-bold gap-2 text-[#FFFFFF50] border-opacity-20 border-b border-[#FFF] flex flex-row items-start justify-between w-full">
                 <div>
                   <span>Your Initial Buy</span>
                 </div>
                 <div>
                   <div className="flex flex-col items-end justify-center gap-2">
                     <div className="flex flex-row items-center justify-center gap-2">
-                      <span>100</span>
+                      <span>{initialBuy}</span>
                       <img
                         src="./AlpacaSmallLogo.svg"
                         alt="Deepseek"
@@ -378,7 +399,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
                 <div>
                   <div className="flex flex-col items-end justify-center gap-2">
                     <div className="flex flex-row items-center justify-center gap-2">
-                      <span>100</span>
+                      <span>{total}</span>
                       <img
                         src="./AlpacaSmallLogo.svg"
                         alt="Deepseek"
