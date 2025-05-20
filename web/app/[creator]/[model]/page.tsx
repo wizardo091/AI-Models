@@ -645,21 +645,7 @@ export default function CreatorModelPage({
                             </svg>
                           </button>
                         </div>
-                        <div className="flex gap-3">
-                          <span className="opacity-50">
-                            <img
-                              src="/web.svg"
-                              alt="Website"
-                              className="w-5 h-5"
-                            />
-                          </span>
-                          <span className="opacity-50">
-                            <img
-                              src="/x-icon-white.svg"
-                              alt="Twitter"
-                              className="w-5 h-5"
-                            />
-                          </span>
+                        <div>
                           <a
                             href={`https://huggingface.co/${creator}/${model}`}
                             target="_blank"
@@ -1805,19 +1791,24 @@ const DeveloperBox = ({ modelData, tokenAddress, style }: any) => (
         >
           BaseScan
         </a>
-        {/* <a
-          href={`/user/${modelData.id}`}
-          rel="noopener noreferrer"
-          className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
-        >
-          View Profile
-        </a> */}
         <a
           href={`/developers/${modelData.id}`}
           rel="noopener noreferrer"
           className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
         >
           Developer
+        </a>
+        <a
+          href={`https://huggingface.co/${modelData.author}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="opacity-50 hover:opacity-100 transition-opacity"
+        >
+          <img
+            src="/huggingface.svg"
+            alt="Hugging Face"
+            className="w-5 h-5"
+          />
         </a>
       </div>
     </div>
