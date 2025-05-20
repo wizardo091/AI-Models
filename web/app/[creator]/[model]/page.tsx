@@ -1749,8 +1749,8 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => (
 );
 
 const TokenMetric = ({ label, value, isPositive }: any) => (
-  <div className="flex flex-col items-start gap-1">
-    <span className="text-[#FFFFFF50] text-sm font-medium">{label}</span>
+  <div className="flex flex-col items-center text-center gap-1">
+    <span className="text-[#FFFFFF50] text-sm font-medium w-full">{label}</span>
     <span
       className={`text-base font-semibold ${
         label === "24h Chg"
