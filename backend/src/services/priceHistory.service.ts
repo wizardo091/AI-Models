@@ -1,4 +1,5 @@
 import { BigNumber, ethers } from "ethers";
+import tokenService from "./tokenService";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import { Bar, UdfHistoryResponse } from "../types/tradingview";
@@ -790,6 +791,13 @@ class PriceHistoryService {
     resolution: string
   ): Promise<Bar[]> {
     try {
+      // Get current token data
+      const tokenInfo = await this.getVirtualTokenData(tokenAddress);
+      if (!tokenInfo || !tokenInfo.data) {
+        logger.warn(`No token info found for ${tokenAddress}`);
+        return [];
+      }
+
       // Get all historical events including those before the time range
       const allEvents = await this.fetchHistoricalEvents(
         tokenAddress,
@@ -803,7 +811,11 @@ class PriceHistoryService {
       }
 
       // Initialize price tracking variables
-      let lastPrice = 0;
+      let lastPrice = await tokenService.getTokenPrice(
+        tokenInfo.token,
+        tokenInfo.pair,
+        fromTimestamp
+      );
       const priceHistory: PriceHistoryPoint[] = [];
 
       for (const e of allEvents) {
@@ -816,8 +828,9 @@ class PriceHistoryService {
           timestamp: e.timestamp,
           price: price,
         });
-        lastPrice = price;
       }
+
+      // console.log(`PriceHistory for ${tokenAddress}`, priceHistory);
 
       // Calculate resolution in seconds
       const resolutionInSeconds = this.getResolutionInSeconds(resolution);
