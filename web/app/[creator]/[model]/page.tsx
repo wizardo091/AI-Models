@@ -154,7 +154,7 @@ export default function CreatorModelPage({
   const [ticker, setTicker] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<
-    "biography" | "holders" | "models"
+    "biography"  | "transactions" | "holders" | "models"
   >("biography");
   const [modelData, setModelData] = useState<IModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -880,29 +880,26 @@ export default function CreatorModelPage({
             {/* Tabs Section */}
             <div className="flex flex-col mt-5 w-full">
               <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto">
-                {["biography", "holders", "models"].map((section) =>
-                  section === activeSection ? (
+                {[
+                  { id: "biography", label: "Biography" },
+                  { id: "transactions", label: "Transactions" },
+                  { id: "holders", label: `Holders (${holderCount})` },
+                  { id: "models", label: "Models" }
+                ].map((tab) =>
+                  tab.id === activeSection ? (
                     <PrimaryButton
-                      key={section}
-                      name={
-                        section === "holders"
-                          ? `Holders (${holderCount})`
-                          : section
-                      }
+                      key={tab.id}
+                      name={tab.label}
                     />
                   ) : (
                     <SecondaryButton
-                      key={section}
+                      key={tab.id}
                       onClick={() =>
                         setActiveSection(
-                          section as "biography" | "holders" | "models"
+                          tab.id as "biography"  | "transactions" | "holders" | "models"
                         )
                       }
-                      name={
-                        section === "holders"
-                          ? `Holders (${holderCount})`
-                          : section
-                      }
+                      name={tab.label}
                     />
                   )
                 )}
@@ -961,6 +958,11 @@ export default function CreatorModelPage({
                   </div>
                 )}
                 {activeSection === "models" && <DataTable />}
+                {activeSection === "transactions" && (
+                  <div className="flex items-center justify-center h-40">
+                    <span className="text-[#FFFFFF] text-xl font-medium">Coming Soon</span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
