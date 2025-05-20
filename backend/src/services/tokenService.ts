@@ -638,12 +638,25 @@ class TokenService {
         contractTokenInfo.token
       );
 
+      // Get reserves from the pair contract (match UDF logic)
+      const pairAddress = contractTokenInfo.pair;
+      let reserve0 = 0;
+      let reserve1 = 0;
+      if (this.provider && pairAddress) {
+        const pairContract = new ethers.Contract(pairAddress, FPAIR_ABI.abi, this.provider);
+        const reserves = await pairContract.getReserves();
+        reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
+        reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
+      }
+      let currentPrice = 0;
+      if (reserve0 > 0) {
+        currentPrice = reserve1 / reserve0;
+      }
       const prevPrice = await this.getTokenPrice(
         contractTokenInfo.token,
         contractTokenInfo.pair,
         Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
       );
-      const currentPrice = 1 / contractTokenInfo.data.price.toNumber();
       const priceChange = (currentPrice / prevPrice - 1) * 100;
       /*console.log(
         contractTokenInfo.token,
