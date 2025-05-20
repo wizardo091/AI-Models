@@ -982,8 +982,19 @@ export default function CreatorModelPage({
           {/* Right Column - Swap Section */}
           <div className="flex flex-col gap-4 w-full lg:w-3/12">
             {/* Swap Box */}
-            <div className="flex flex-col w-full bg-[#ffffff]/[0.06] backdrop-blur-[12px] items-start p-4 gap-3 justify-between border-[#fff] border-opacity-20 rounded-[8px] border">
-              <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl">
+            <div
+              className="flex flex-col w-full"
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                border: "2px solid #484848",
+                borderRadius: "8px",
+                padding: "30px",
+                gap: "20px",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
+            >
+              <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl text-center w-full block">
                 Swap
               </span>
               <div className="flex flex-col w-full items-center justify-between border-t border-[#FFFFFF50] border-opacity-20 rounded-[8px] gap-4 p-4">
@@ -1004,10 +1015,34 @@ export default function CreatorModelPage({
             </div>
 
             {/* Token Data Box */}
-            <TokenDataBox tokenDetail={tokenDetail} holderCount={holderCount} />
+            <TokenDataBox
+              tokenDetail={tokenDetail}
+              holderCount={holderCount}
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                border: "2px solid #484848",
+                borderRadius: "8px",
+                padding: "30px",
+                gap: "20px",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
+            />
 
             {/* Developer Box */}
-            <DeveloperBox modelData={modelData} tokenAddress={tokenAddress} />
+            <DeveloperBox
+              modelData={modelData}
+              tokenAddress={tokenAddress}
+              style={{
+                background: "rgba(255,255,255,0.04)",
+                border: "2px solid #484848",
+                borderRadius: "8px",
+                padding: "30px",
+                gap: "20px",
+                backdropFilter: "blur(12px)",
+                WebkitBackdropFilter: "blur(12px)",
+              }}
+            />
           </div>
         </div>
 
@@ -1674,11 +1709,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   );
 };
 
-const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
-  <div className="flex flex-col w-full bg-[#ffffff]/[0.06] backdrop-blur-[12px] p-4 gap-4">
-    <span className="text-[#FFFFFF] font-bold text-xl">Token Data</span>
-
-    <div className="grid grid-cols-3 gap-6 bg-[#151515] p-4 rounded-lg border border-[#FFFFFF20]">
+const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => (
+  <div className="flex flex-col w-full gap-4" style={style}>
+    <span className="text-[#FFFFFF] font-bold text-xl text-center w-full block">Token Data</span>
+    <div className="grid grid-cols-3 gap-6 bg-[#151515] p-4 rounded-lg border border-[#333]">
       {/* First Row */}
       <TokenMetric
         label="Price"
@@ -1697,7 +1731,6 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => (
         value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
         isPositive={tokenDetail?.hrChg24 >= 0}
       />
-
       {/* Second Row */}
       <TokenMetric
         label="TVL"
@@ -1744,12 +1777,10 @@ const TokenMetric = ({ label, value, isPositive }: any) => (
   </div>
 );
 
-const DeveloperBox = ({ modelData, tokenAddress }: any) => (
-  <div className="flex flex-col w-full p-4 gap-3 justify-between items-center border-[#fff] border-opacity-20 rounded-[8px] border">
-    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl">
-      Developer
-    </span>
-    <div className="flex flex-col border bg-[#151515] border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] w-full p-4">
+const DeveloperBox = ({ modelData, tokenAddress, style }: any) => (
+  <div className="flex flex-col w-full gap-3 justify-between items-center" style={style}>
+    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl text-center w-full block">Developer</span>
+    <div className="flex flex-col w-full bg-[#151515] border border-[#333] rounded-lg p-4">
       <div className="flex flex-row items-center justify-start gap-2">
         <img
           src={modelData.authorData.avatarUrl}
@@ -1765,7 +1796,6 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => (
           </span>
         </div>
       </div>
-
       <div className="flex flex-row w-full items-center justify-start gap-2 mt-4">
         <a
           href={`https://basescan.org/address/${tokenAddress}`}
