@@ -13,6 +13,14 @@ interface PriceHistoryPoint {
   timestamp: number;
 }
 
+interface SwapHistoryPoint {
+  amount0In: number;
+  amount0Out: number;
+  amount1In: number;
+  amount1Out: number;
+  timestamp: number;
+}
+
 // Cache configuration
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const BACKGROUND_UPDATE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
@@ -21,6 +29,13 @@ const BACKGROUND_UPDATE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_EVENTS_PER_BATCH = 500; // Process events in batches to avoid memory spikes
 const CLEANUP_INTERVAL_MS = 60 * 1000; // 1 minute
 const MAX_TIME_RANGE_DAYS = 365; // Limit time range to reduce memory usage
+
+const topicForSwapEvent = ethers.utils.id(
+  "Swap(uint256,uint256,uint256,uint256)"
+);
+const topicForUpdatedReservesEvent = ethers.utils.id(
+  "UpdatedReserves(uint256,uint256)"
+);
 
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
@@ -602,9 +617,20 @@ class PriceHistoryService {
       const fromBlockNumber = await getBlockNumber(fromTimestamp);
       const toBlockNumber = await getBlockNumber(toTimestamp);
 
-      const topicForUpdatedReservesEvent = ethers.utils.id(
-        "UpdatedReserves(uint256,uint256)"
-      );
+      // Retrieve the Swap events logs within the block range
+      const swapEventResponse = await axiosInstance.get(etherscanV2Url, {
+        params: {
+          chainid: 8453, // Base Mainnet
+          module: "logs",
+          action: "getLogs",
+          fromBlock: fromBlockNumber,
+          toBlock: toBlockNumber,
+          address: tokenInfo.pair,
+          topic0: topicForSwapEvent,
+          apikey: apiKey,
+        },
+      });
+      const swapEvents: ethers.Event[] = swapEventResponse.data?.result;
 
       // Retrieve the UpdatedReserves events logs within the block range
       const updatedReservesEventResponse = await axiosInstance.get(
@@ -622,11 +648,17 @@ class PriceHistoryService {
           },
         }
       );
-
       const updatedReservesEvents: ethers.Event[] =
         updatedReservesEventResponse.data?.result;
 
       // For each event, get its block to determine timestamp
+      const swapEventPromises = swapEvents.map(async (event) => {
+        const block = await this.provider!.getBlock(event.blockNumber);
+        return {
+          event,
+          timestamp: block.timestamp,
+        };
+      });
       const updatedReservesEventPromises = updatedReservesEvents.map(
         async (event) => {
           const block = await this.provider!.getBlock(event.blockNumber);
@@ -637,7 +669,10 @@ class PriceHistoryService {
         }
       );
 
-      const timestampedEvents = await Promise.all(updatedReservesEventPromises);
+      const timestampedEvents = await Promise.all([
+        ...swapEventPromises,
+        ...updatedReservesEventPromises,
+      ]);
 
       // Sort events by timestamp
       return timestampedEvents.sort((a, b) => a.timestamp - b.timestamp);
@@ -724,11 +759,12 @@ class PriceHistoryService {
       if (bars.length > 0) {
         // this.updateTokenCache(tokenAddress);
 
-        const times = bars.map((bar: any) => bar.time);
-        const opens = bars.map((bar: any) => bar.open);
-        const highs = bars.map((bar: any) => bar.high);
-        const lows = bars.map((bar: any) => bar.low);
-        const closes = bars.map((bar: any) => bar.close);
+        const times = bars.map((bar) => bar.time);
+        const opens = bars.map((bar) => bar.open);
+        const highs = bars.map((bar) => bar.high);
+        const lows = bars.map((bar) => bar.low);
+        const closes = bars.map((bar) => bar.close);
+        const volumes = bars.map((bar) => bar.volume || 0);
 
         return {
           s: "ok",
@@ -737,6 +773,7 @@ class PriceHistoryService {
           h: highs,
           l: lows,
           c: closes,
+          v: volumes,
         };
       }
 
@@ -817,20 +854,38 @@ class PriceHistoryService {
         fromTimestamp
       );
       const priceHistory: PriceHistoryPoint[] = [];
+      const swapHistory: SwapHistoryPoint[] = [];
 
       for (const e of allEvents) {
-        const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
-          ["uint256", "uint256"],
-          e.event.data
-        );
-        const price = reserve1 / reserve0;
-        priceHistory.push({
-          timestamp: e.timestamp,
-          price: price,
-        });
+        if (e.event.topics[0] === topicForUpdatedReservesEvent) {
+          const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+            ["uint256", "uint256"],
+            e.event.data
+          );
+          const price = reserve1 / reserve0;
+          priceHistory.push({
+            timestamp: e.timestamp,
+            price: price,
+          });
+        } else if (e.event.topics[0] === topicForSwapEvent) {
+          const [amount0In, amount0Out, amount1In, amount1Out] =
+            ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256", "uint256", "uint256"],
+              e.event.data
+            );
+
+          swapHistory.push({
+            amount0In: parseInt(ethers.utils.formatEther(amount0In)),
+            amount0Out: parseInt(ethers.utils.formatEther(amount0Out)),
+            amount1In: parseInt(ethers.utils.formatEther(amount1In)),
+            amount1Out: parseInt(ethers.utils.formatEther(amount1Out)),
+            timestamp: e.timestamp,
+          });
+        }
       }
 
       // console.log(`PriceHistory for ${tokenAddress}`, priceHistory);
+      // console.log(`SwapHistory for ${tokenAddress}`, swapHistory);
 
       // Calculate resolution in seconds
       const resolutionInSeconds = this.getResolutionInSeconds(resolution);
@@ -852,10 +907,16 @@ class PriceHistoryService {
           (a) => a.timestamp >= barRange.start && a.timestamp <= barRange.end
         );
 
+        // Filter Swap History within a Bar range
+        const intervalSwapHistory = swapHistory.filter(
+          (a) => a.timestamp >= barRange.start && a.timestamp <= barRange.end
+        );
+
         let open = lastPrice; // Default to last known price
         let high = lastPrice;
         let low = lastPrice;
         let close = lastPrice;
+        let volume = 0;
 
         // Process each event to calculate OHLCV
         if (intervalPriceHistory.length > 0) {
@@ -872,15 +933,21 @@ class PriceHistoryService {
 
           // Update last known price
           lastPrice = close;
+
+          // Update volume
+          for (const swapData of intervalSwapHistory) {
+            volume += swapData.amount1In + swapData.amount1Out;
+          }
         }
 
         // Create the bar
         bars.push({
           time: barRange.start,
-          open,
-          high,
-          low,
-          close,
+          open: open,
+          high: high,
+          low: low,
+          close: close,
+          volume: volume,
         });
       }
 
