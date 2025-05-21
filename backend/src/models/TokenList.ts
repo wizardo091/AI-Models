@@ -6,6 +6,7 @@ interface ITokenList extends mongoose.Document {
   hrChg24: string;
   imgurl: string;
   TVL: string;
+  volume24h: string;
   Holders: string;
   contractAddress: string;
   website: string;
@@ -24,6 +25,7 @@ const TokenListSchema = new mongoose.Schema<ITokenList>({
   hrChg24: { type: String, required: true },
   imgurl: { type: String, required: false },
   TVL: { type: String, required: true },
+  volume24h: { type: String, required: true },
   Holders: { type: String, required: true },
   contractAddress: { type: String, required: true, unique: true, index: true },
   website: { type: String, required: false },

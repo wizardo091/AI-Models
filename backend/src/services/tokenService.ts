@@ -683,12 +683,18 @@ class TokenService {
       // Caculate TVL
       const tvl = pacaInUSD * reserve1;
 
+      // Calculate Volume 24hr change
+      const volume24h =
+        parseFloat(ethers.utils.formatEther(contractTokenInfo.data.volume24H)) *
+        pacaInUSD;
+
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
         MarketCap: this.formatCurrencyValue(marketCap.toString()),
         hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(tvl.toString()),
+        volume24h: this.formatCurrencyValue(volume24h.toString()),
         Holders: holderCount,
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website,
@@ -897,6 +903,7 @@ class TokenService {
         hrChg24: "PENDING",
         imgurl: "",
         TVL: "PENDING",
+        volume24h: "PENDING",
         Holders: "PENDING",
         contractAddress: tokenAddress,
         website: "",

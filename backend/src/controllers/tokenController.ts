@@ -44,6 +44,7 @@ let lastFetchTime: number = 0;
               hrChg24: token.hrChg24,
               imgurl: token.imgurl,
               TVL: token.TVL,
+              volume24h: token.volume24h,
               Holders: token.Holders,
               contractAddress: token.contractAddress,
               website: token.website,
