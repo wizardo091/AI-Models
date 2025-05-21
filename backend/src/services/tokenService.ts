@@ -680,8 +680,8 @@ class TokenService {
       );
       const marketCap = supply * priceInUSD;
 
-      // Caculate TVl
-      const tvl = priceInUSD * reserve0 + pacaInUSD * reserve1;
+      // Caculate TVL
+      const tvl = pacaInUSD * reserve1;
 
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
