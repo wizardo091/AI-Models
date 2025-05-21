@@ -643,7 +643,11 @@ class TokenService {
       let reserve0 = 0;
       let reserve1 = 0;
       if (this.provider && pairAddress) {
-        const pairContract = new ethers.Contract(pairAddress, FPAIR_ABI.abi, this.provider);
+        const pairContract = new ethers.Contract(
+          pairAddress,
+          FPAIR_ABI.abi,
+          this.provider
+        );
         const reserves = await pairContract.getReserves();
         reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
         reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
@@ -670,11 +674,15 @@ class TokenService {
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
       const priceInUSD = pacaInUSD * currentPrice;
 
+      // Calculate Market Cap
+      const supply = parseInt(
+        ethers.utils.formatEther(contractTokenInfo.data.supply)
+      );
+      const marketCap = supply * priceInUSD;
+
       const tokenInfo: TokenInfo = {
-        Token: contractTokenInfo.data._name || "Unknown Token",
-        MarketCap: this.formatCurrencyValue(
-          ethers.utils.formatEther(contractTokenInfo.data.marketCap)
-        ),
+        Token: contractTokenInfo.data._name,
+        MarketCap: this.formatCurrencyValue(marketCap.toString()),
         hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(
