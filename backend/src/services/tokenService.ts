@@ -680,14 +680,15 @@ class TokenService {
       );
       const marketCap = supply * priceInUSD;
 
+      // Caculate TVl
+      const tvl = priceInUSD * reserve0 + pacaInUSD * reserve1;
+
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
         MarketCap: this.formatCurrencyValue(marketCap.toString()),
         hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
-        TVL: this.formatCurrencyValue(
-          ethers.utils.formatEther(contractTokenInfo.data.liquidity)
-        ),
+        TVL: this.formatCurrencyValue(tvl.toString()),
         Holders: holderCount,
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website,
