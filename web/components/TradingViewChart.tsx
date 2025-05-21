@@ -151,6 +151,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
                     high: data.h[i],
                     low: data.l[i],
                     close: data.c[i],
+                    volume: data.v[i],
                     time: data.t[i] * 1000, // convert to ms if needed
                   });
                 }
