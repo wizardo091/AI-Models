@@ -24,6 +24,7 @@ import axios from "axios";
 import { useAccount, useBalance } from "wagmi";
 import { formatUnits } from "viem";
 import toast, { Toaster } from "react-hot-toast";
+import { useMediaQuery } from "react-responsive";
 
 type TokenDetail = {
   Price: number;
@@ -154,7 +155,7 @@ export default function CreatorModelPage({
   const [ticker, setTicker] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<
-    "biography"  | "transactions" | "holders" | "models"
+    "biography" | "transactions" | "holders" | "models"
   >("biography");
   const [modelData, setModelData] = useState<IModel | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -173,6 +174,11 @@ export default function CreatorModelPage({
     WETH: "0",
     model: "0",
   });
+
+  // Responsive breakpoints
+  const isMobile = useMediaQuery({ maxWidth: 767 });
+  const isTablet = useMediaQuery({ minWidth: 768, maxWidth: 1023 });
+  const isDesktop = useMediaQuery({ minWidth: 1024 });
 
   const TradingViewChart = dynamic(
     () =>
@@ -564,49 +570,53 @@ export default function CreatorModelPage({
       <div className="absolute inset-0 z-0" style={{ pointerEvents: "none" }}>
         <Spline scene="https://prod.spline.design/lNb0tvYWsjwHIllK/scene.splinecode" />
       </div>
-
+      <Navbar />
       {/* Main Content Container */}
       <div
-        style={{ zoom: 0.8 }}
-        className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 mx-auto w-full"
+        className={`text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 ${
+          isMobile ? "mx-auto " : "mx-auto w-full"
+        }`}
+        style={{ zoom: isMobile ? 0 : 0.8 }}
       >
-        <Navbar />
-
         {/* Content Grid */}
-        <div className="flex flex-col lg:flex-row gap-4 mt-20 w-full">
+        <div
+          className={`flex flex-col lg:flex-row gap-4 w-full max-w-full ${
+            isMobile ? "mt-32 px-4 ml-10" : "mt-20"
+          }`}
+        >
           {/* Left Column */}
           <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12 bg-[#ffffff]/[0.06] backdrop-blur-[12px]">
-            {/* Header Section */}
+            {/* Header Section - Responsive Layout */}
             <div className="flex flex-col w-full bg-[#151515] p-4 rounded-lg">
-              <div className="flex items-stretch justify-between">
+              <div className="flex flex-col md:flex-row items-stretch justify-between gap-4">
                 {/* Left side with image and info */}
-                <div className="flex gap-6">
+                <div className="flex flex-col md:flex-row gap-4 md:gap-6">
                   {/* Image Column */}
-                  <div className="flex flex-col justify-center">
+                  <div className="flex justify-center md:justify-start">
                     <img
                       src={
                         modelData?.authorData?.avatarUrl ||
                         "/default-avatar.png"
                       }
-                      className="w-[96px] h-[96px] rounded-full bg-white"
+                      className={`${isMobile ? "w-[128px] h-[128px]" : "w-[80px] h-[80px] md:w-[96px] md:h-[96px]"} rounded-full bg-white`}
                       alt={modelData?.id || "Model"}
                     />
                   </div>
 
                   {/* Info Column */}
-                  <div className="flex flex-col">
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xl font-bold">
+                  <div className="flex flex-col items-center md:items-start">
+                    <div className="flex flex-col items-center md:items-start">
+                      <div className="flex flex-col md:flex-row items-center gap-2">
+                        <span className="text-xl md:text-2xl font-bold text-center md:text-left">
                           {modelData?.id || "Unknown Model"}
                         </span>
-                        <span className="text-[#FFFFFF80] text-2xl">
+                        <span className="text-[#FFFFFF80] text-xl md:text-2xl">
                           ${ticker}
                         </span>
                       </div>
-                      <div className="flex items-center gap-4 mt-2">
-                        <div className="flex items-center gap-2 text-[14px] font-regular text-[#fff] bg-[#252525] rounded-md px-3 py-1.5">
-                          <span className="truncate max-w-[120px]">
+                      <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 mt-2">
+                        <div className="flex items-center gap-2 text-xs md:text-[14px] font-regular text-[#fff] bg-[#252525] rounded-md px-2 py-1 md:px-3 md:py-1.5">
+                          <span className="truncate max-w-[80px] md:max-w-[120px]">
                             {(tokenAddress as string)?.slice(0, 6)}...
                             {(tokenAddress as string)?.slice(-4)}
                           </span>
@@ -617,7 +627,7 @@ export default function CreatorModelPage({
                                 tokenAddress as string
                               );
                               toast.success("Copied Token Address", {
-                                style: { background: '#22c55e', color: '#fff' },
+                                style: { background: "#22c55e", color: "#fff" },
                                 duration: 3000,
                               });
                             }}
@@ -655,70 +665,99 @@ export default function CreatorModelPage({
                             <img
                               src="/huggingface.svg"
                               alt="Hugging Face"
-                              className="w-5 h-5"
+                              className="w-4 h-4 md:w-5 md:h-5"
                             />
                           </a>
                         </div>
                       </div>
                     </div>
 
-                    {/* Progress Bar */}
-                    <div className="flex items-center gap-2 w-[600px] mt-4">
-                      {(() => {
-                        // Round down to 2 decimals, clamp to 100
-                        const raw = singularityProgressBarValue;
-                        const floored = Math.floor(raw * 100) / 100;
-                        const display = Math.min(floored, 100);
-                        return <>
-                          <span className="text-sm text-[#666666]">{display}%</span>
-                          <div className="flex-grow bg-[#484848] h-2 rounded-full">
-                            <div
-                              className="bg-[#019701] h-2 rounded-full"
-                              style={{ width: `${display}%` }}
-                            />
-                          </div>
-                          <span className="text-sm text-[#666666]">100%</span>
-                          <div className="flex items-center gap-2">
-                            <svg
-                              width="20"
-                              height="20"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              xmlns="http://www.w3.org/2000/svg"
-                            >
-                              <path
-                                d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
-                                fill={display >= 100 ? "#019701" : "#666666"}
-                              />
-                            </svg>
-                            <div className="relative group">
-                              <svg
-                                width="20"
-                                height="20"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                                className="cursor-pointer"
-                              >
-                                <circle cx="12" cy="12" r="10" fill="#484848" />
-                                <text x="12" y="16" textAnchor="middle" fontSize="14" fill="#fff">i</text>
-                              </svg>
-                              <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
-                                Once a model reaches 100% by raising enough PACA, it will have a Liquidity Pool created automatically on Uniswap, the Model creator will also be refunded their holding fee at this point
+                    {/* Progress Bar - Responsive */}
+                    <div className="flex flex-col w-full mt-4">
+                      <div className="flex items-center gap-2 w-full">
+                        {(() => {
+                          // Round down to 2 decimals, clamp to 100
+                          const raw = singularityProgressBarValue;
+                          const floored = Math.floor(raw * 100) / 100;
+                          const display = Math.min(floored, 100);
+                          return (
+                            <>
+                              <span className="text-xs md:text-sm text-[#666666]">
+                                {display}%
+                              </span>
+                              <div className="flex-grow bg-[#484848] h-2 rounded-full">
+                                <div
+                                  className="bg-[#019701] h-2 rounded-full"
+                                  style={{ width: `${display}%` }}
+                                />
                               </div>
-                            </div>
-                          </div>
-                        </>;
-                      })()}
+                              <span className="text-xs md:text-sm text-[#666666]">
+                                100%
+                              </span>
+                              <div className="flex items-center gap-1 md:gap-2">
+                                <svg
+                                  width="16"
+                                  height="16"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                                    fill={
+                                      display >= 100 ? "#019701" : "#666666"
+                                    }
+                                  />
+                                </svg>
+                                <div className="relative group">
+                                  <svg
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    className="cursor-pointer"
+                                  >
+                                    <circle
+                                      cx="12"
+                                      cy="12"
+                                      r="10"
+                                      fill="#484848"
+                                    />
+                                    <text
+                                      x="12"
+                                      y="16"
+                                      textAnchor="middle"
+                                      fontSize="12"
+                                      fill="#fff"
+                                    >
+                                      i
+                                    </text>
+                                  </svg>
+                                  <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-64 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                                    Once a model reaches 100% by raising enough
+                                    PACA, it will have a Liquidity Pool created
+                                    automatically on Uniswap, the Model creator
+                                    will also be refunded their holding fee at
+                                    this point
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          );
+                        })()}
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Right side - Prices */}
-                <div className="flex items-center gap-6">
-                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-6 py-5 min-w-[220px] flex flex-col justify-center">
-                    <div className="text-[#999999] text-lg">Price PACA</div>
-                    <div className="text-3xl font-semibold mt-1">
+                {/* Right side - Prices - Stack on mobile */}
+                <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6 mt-4 md:mt-0">
+                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-4 py-3 md:px-6 md:py-5 w-full md:min-w-[180px] lg:min-w-[220px] flex flex-col justify-center">
+                    <div className="text-[#999999] text-sm md:text-lg">
+                      Price PACA
+                    </div>
+                    <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
                       {(() => {
                         const value = Number(tokenDetail?.priceInPaca);
                         const fixed = value.toFixed(20).replace(/\.?0+$/, "");
@@ -740,9 +779,11 @@ export default function CreatorModelPage({
                       })()}{" "}
                     </div>
                   </div>
-                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-6 py-5 min-w-[220px] flex flex-col justify-center">
-                    <div className="text-[#999999] text-lg">Price USD</div>
-                    <div className="text-3xl font-semibold mt-1">
+                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-4 py-3 md:px-6 md:py-5 w-full md:min-w-[180px] lg:min-w-[220px] flex flex-col justify-center">
+                    <div className="text-[#999999] text-sm md:text-lg">
+                      Price USD
+                    </div>
+                    <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
                       $
                       {(() => {
                         const value = Number(tokenDetail?.Price);
@@ -773,7 +814,7 @@ export default function CreatorModelPage({
             <div className="flex flex-col w-full mt-4 mb-6">
               <div
                 className="w-full bg-[#151515] rounded-lg overflow-hidden"
-                style={{ height: "800px" }}
+                style={{ height: isMobile ? "400px" : "600px" }}
               >
                 {renderChart || (
                   <div className="w-full h-full flex items-center justify-center">
@@ -795,11 +836,13 @@ export default function CreatorModelPage({
             </span>
 
             <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
+              {/* Mobile layout - 2 columns */}
               <div className="grid grid-cols-2 gap-4 w-full md:hidden">
                 <div className="flex flex-col gap-2">
                   <MetricItem
                     label="Downloads"
                     value={modelData?.downloads?.toLocaleString() || "0"}
+                    mobile
                   />
                   <MetricItem
                     label="Last Modified"
@@ -815,28 +858,39 @@ export default function CreatorModelPage({
                           )
                         : "Unknown"
                     }
+                    mobile
                   />
                   <MetricItem
                     label="Likes"
                     value={modelData?.likes?.toLocaleString() || "0"}
+                    mobile
                   />
                   <MetricItem
                     label="Author"
                     value={modelData?.author || "Unknown"}
+                    mobile
                   />
                 </div>
                 <div className="flex flex-col gap-2">
-                  <MetricItem label="Id" value={modelData?.id || "Unknown"} />
+                  <MetricItem
+                    label="Id"
+                    value={modelData?.id || "Unknown"}
+                    mobile
+                  />
                   <MetricItem
                     label="Pipeline Tag"
                     value={modelData?.pipeline_tag || "N/A"}
+                    mobile
                   />
                   <MetricItem
                     label="Private"
                     value={modelData?.private ? "Yes" : "No"}
+                    mobile
                   />
                 </div>
               </div>
+
+              {/* Desktop layout - single row */}
               <div className="hidden md:flex md:flex-row md:justify-between md:w-full">
                 <MetricItem
                   label="Downloads"
@@ -879,27 +933,33 @@ export default function CreatorModelPage({
 
             {/* Tabs Section */}
             <div className="flex flex-col mt-5 w-full">
-              <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto">
+              <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto pb-2">
                 {[
                   { id: "biography", label: "Biography" },
                   { id: "transactions", label: "Transactions" },
                   { id: "holders", label: `Holders (${holderCount})` },
-                  { id: "models", label: "Models" }
+                  { id: "models", label: "Models" },
                 ].map((tab) =>
                   tab.id === activeSection ? (
                     <PrimaryButton
                       key={tab.id}
                       name={tab.label}
+                      className={isMobile ? "text-sm py-1.5 px-3" : ""}
                     />
                   ) : (
                     <SecondaryButton
                       key={tab.id}
                       onClick={() =>
                         setActiveSection(
-                          tab.id as "biography"  | "transactions" | "holders" | "models"
+                          tab.id as
+                            | "biography"
+                            | "transactions"
+                            | "holders"
+                            | "models"
                         )
                       }
                       name={tab.label}
+                      className={isMobile ? "text-sm py-1.5 px-3" : ""}
                     />
                   )
                 )}
@@ -927,8 +987,10 @@ export default function CreatorModelPage({
                       ) : (
                         holders.map((holder, index) => (
                           <div key={index} className="flex justify-between">
-                            <span>{holder.TokenHolderAddress}</span>
-                            <span className="text-[#FFFFFF50]">
+                            <span className="text-sm md:text-base truncate max-w-[120px] md:max-w-none">
+                              {holder.TokenHolderAddress}
+                            </span>
+                            <span className="text-[#FFFFFF50] text-sm md:text-base">
                               {formatEther(holder.TokenHolderQuantity)}
                             </span>
                           </div>
@@ -939,17 +1001,19 @@ export default function CreatorModelPage({
                         <button
                           onClick={goToPreviousPage}
                           disabled={page === 1 || holderLoading}
-                          className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
+                          className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
                         >
                           Previous
                         </button>
-                        <span>Page {page}</span>
+                        <span className="text-sm md:text-base">
+                          Page {page}
+                        </span>
                         <button
                           onClick={goToNextPage}
                           disabled={
                             offset * (page + 1) > holderCount || holderLoading
                           }
-                          className="px-4 py-2 bg-blue-500 text-white rounded disabled:opacity-50"
+                          className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
                         >
                           Next
                         </button>
@@ -960,14 +1024,16 @@ export default function CreatorModelPage({
                 {activeSection === "models" && <DataTable />}
                 {activeSection === "transactions" && (
                   <div className="flex items-center justify-center h-40">
-                    <span className="text-[#FFFFFF] text-xl font-medium">Coming Soon</span>
+                    <span className="text-[#FFFFFF] text-xl font-medium">
+                      Coming Soon
+                    </span>
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Right Column - Swap Section */}
+          {/* Right Column - Swap Section - Full width on mobile, fixed width on desktop */}
           <div className="flex flex-col gap-4 w-full lg:w-3/12">
             {/* Swap Box */}
             <div
@@ -976,7 +1042,7 @@ export default function CreatorModelPage({
                 background: "rgba(255,255,255,0.04)",
                 border: "2px solid #484848",
                 borderRadius: "8px",
-                padding: "30px",
+                padding: isMobile ? "20px" : "30px",
                 gap: "20px",
                 backdropFilter: "blur(12px)",
                 WebkitBackdropFilter: "blur(12px)",
@@ -1010,7 +1076,7 @@ export default function CreatorModelPage({
                 background: "rgba(255,255,255,0.04)",
                 border: "2px solid #484848",
                 borderRadius: "8px",
-                padding: "30px",
+                padding: isMobile ? "20px" : "30px",
                 gap: "20px",
                 backdropFilter: "blur(12px)",
                 WebkitBackdropFilter: "blur(12px)",
@@ -1025,7 +1091,7 @@ export default function CreatorModelPage({
                 background: "rgba(255,255,255,0.04)",
                 border: "2px solid #484848",
                 borderRadius: "8px",
-                padding: "30px",
+                padding: isMobile ? "20px" : "30px",
                 gap: "20px",
                 backdropFilter: "blur(12px)",
                 WebkitBackdropFilter: "blur(12px)",
@@ -1037,7 +1103,7 @@ export default function CreatorModelPage({
         {/* Popups and Footer */}
         <HowWorksPopup />
         <Footer />
-        <Toaster position="bottom-right" />
+        <Toaster position={isMobile ? "top-center" : "bottom-right"} />
       </div>
     </main>
   );
@@ -1047,17 +1113,25 @@ export default function CreatorModelPage({
 const MetricItem = ({
   label,
   value,
+  mobile = false,
 }: {
   label: string;
   value: string | number;
+  mobile?: boolean;
 }) => (
-  <div className="flex flex-col items-center md:items-start w-full md:w-auto my-2 md:my-0">
-    <div className="flex flex-row w-full items-end justify-center md:justify-start gap-2 font-bold text-Ubuntu text-lg md:text-xl">
-      <span className="text-[#FFFFFF50] font-regular text-sm md:text-base">
+  <div
+    className={`flex flex-col ${mobile ? "items-center" : "items-start"} w-full md:w-auto my-1 md:my-0`}
+  >
+    <div
+      className={`flex flex-row w-full items-end ${mobile ? "justify-center" : "justify-start"} gap-1 font-bold text-Ubuntu text-sm md:text-base`}
+    >
+      <span className="text-[#FFFFFF50] font-regular text-xs md:text-sm">
         {label}
       </span>
     </div>
-    <div className="flex flex-row w-full font-bold justify-center md:justify-start gap-2 font-Ubuntu text-sm md:text-base">
+    <div
+      className={`flex flex-row w-full font-bold ${mobile ? "justify-center" : "justify-start"} gap-1 font-Ubuntu text-xs md:text-sm`}
+    >
       {value}
     </div>
   </div>
@@ -1083,6 +1157,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const [showTokenDropdown, setShowTokenDropdown] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
+  const isMobile = useMediaQuery({ maxWidth: 767 });
 
   const tokens: TokenDetails = {
     PACA: {
@@ -1304,7 +1379,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 });
                 console.log("Approval confirmed:", receipt);
                 setIsApproving(false);
-                toast.success("Tokens approved successfully!", { id: "approve" });
+                toast.success("Tokens approved successfully!", {
+                  id: "approve",
+                });
               } catch (error) {
                 console.error(
                   "Error waiting for approval confirmation:",
@@ -1323,7 +1400,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           }
 
           // Now proceed with the swap
-          toast.loading(`Swapping ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}...`, { id: "swap" });
+          toast.loading(
+            `Swapping ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}...`,
+            { id: "swap" }
+          );
           const swapTx = await writeContract(config, {
             address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
             abi: Bonding.abi as Abi,
@@ -1348,7 +1428,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             setToAmount("");
             setUsdEquivalent("0.00");
             setOutputUsdEquivalent("0.00");
-            toast.success(`Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`, { id: "swap" });
+            toast.success(
+              `Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`,
+              { id: "swap" }
+            );
           } catch (error) {
             console.error("Error waiting for swap confirmation:", error);
             setIsSwapping(false);
@@ -1395,7 +1478,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 });
                 console.log("Approval confirmed:", receipt);
                 setIsApproving(false);
-                toast.success("Tokens approved successfully!", { id: "approve" });
+                toast.success("Tokens approved successfully!", {
+                  id: "approve",
+                });
               } catch (error) {
                 console.error(
                   "Error waiting for approval confirmation:",
@@ -1414,7 +1499,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           }
 
           // Now proceed with the sell
-          toast.loading(`Swapping ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}...`, { id: "swap" });
+          toast.loading(
+            `Swapping ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}...`,
+            { id: "swap" }
+          );
           const sellTx = await writeContract(config, {
             address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
             abi: Bonding.abi as Abi,
@@ -1439,7 +1527,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             setToAmount("");
             setUsdEquivalent("0.00");
             setOutputUsdEquivalent("0.00");
-            toast.success(`Successfully swapped ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}!`, { id: "swap" });
+            toast.success(
+              `Successfully swapped ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}!`,
+              { id: "swap" }
+            );
           } catch (error) {
             console.error("Error waiting for sell confirmation:", error);
             setIsSwapping(false);
@@ -1481,24 +1572,28 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       {/* From Token */}
       <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl p-4">
         <div className="flex items-center gap-2">
-          <span className="text-[#666666] text-sm">From</span>
-          <img src="/base-logo.svg" alt="Base" className="w-4 h-4" />
-          <span className="text-[#666666] text-sm">Base</span>
+          <span className="text-[#666666] text-xs md:text-sm">From</span>
+          <img
+            src="/base-logo.svg"
+            alt="Base"
+            className="w-3 h-3 md:w-4 md:h-4"
+          />
+          <span className="text-[#666666] text-xs md:text-sm">Base</span>
         </div>
 
         <div className="flex justify-between items-center">
           {isBuyMode ? (
             <div className="relative">
               <div
-                className="flex items-center gap-2 cursor-pointer hover:bg-[#252525] p-2 rounded-lg"
+                className="flex items-center gap-2 cursor-pointer hover:bg-[#252525] p-1 md:p-2 rounded-lg"
                 onClick={() => setShowTokenDropdown(!showTokenDropdown)}
               >
                 <img
                   src={tokens[selectedToken].icon}
-                  className="w-8 h-8 rounded-full"
+                  className="w-6 h-6 md:w-8 md:h-8 rounded-full"
                   alt={selectedToken}
                 />
-                <span className="text-white text-lg font-medium">
+                <span className="text-white text-base md:text-lg font-medium">
                   {selectedToken}
                 </span>
                 <svg
@@ -1532,7 +1627,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                     {(Object.keys(tokens) as Token[]).map((token) => (
                       <div
                         key={token}
-                        className="flex items-center gap-2 p-3 hover:bg-[#252525] cursor-pointer first:rounded-t-xl last:rounded-b-xl"
+                        className="flex items-center gap-2 p-2 md:p-3 hover:bg-[#252525] cursor-pointer first:rounded-t-xl last:rounded-b-xl"
                         onClick={() => {
                           setSelectedToken(token);
                           setShowTokenDropdown(false);
@@ -1542,10 +1637,12 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                       >
                         <img
                           src={tokens[token].icon}
-                          className="w-8 h-8 rounded-full"
+                          className="w-6 h-6 md:w-8 md:h-8 rounded-full"
                           alt={token}
                         />
-                        <span className="text-white text-lg">{token}</span>
+                        <span className="text-white text-base md:text-lg">
+                          {token}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -1556,10 +1653,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             <div className="flex items-center gap-2">
               <img
                 src={modelData.authorData.avatarUrl}
-                className="w-8 h-8 rounded-full"
+                className="w-6 h-6 md:w-8 md:h-8 rounded-full"
                 alt="Token"
               />
-              <span className="text-white text-lg font-medium">
+              <span className="text-white text-base md:text-lg font-medium">
                 {modelData.id}
               </span>
             </div>
@@ -1567,7 +1664,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           <input
             type="number"
             placeholder="0"
-            className="bg-transparent text-white text-2xl text-right w-[120px] focus:outline-none"
+            className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
             value={fromAmount}
             onChange={(e) => {
               const value = e.target.value;
@@ -1580,7 +1677,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         </div>
 
         <div className="flex justify-between items-center">
-          <span className="text-[#666666] text-sm">
+          <span className="text-[#666666] text-xs md:text-sm">
             Balance:{" "}
             {formatBalance(
               isBuyMode ? tokens[selectedToken].balance : tokenBalances.model,
@@ -1603,14 +1700,16 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 </div>
               </div>
             </div>
-            <span className="text-[#666666] text-sm">≈ ${usdEquivalent}</span>
+            <span className="text-[#666666] text-xs md:text-sm">
+              ≈ ${usdEquivalent}
+            </span>
           </div>
         </div>
       </div>
 
       {/* Swap Icon */}
       <div
-        className="relative h-10 w-full flex items-center justify-center cursor-pointer"
+        className="relative h-8 md:h-10 w-full flex items-center justify-center cursor-pointer"
         onClick={() => {
           setIsBuyMode(!isBuyMode);
           setFromAmount("");
@@ -1619,9 +1718,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           setOutputUsdEquivalent("0.00");
         }}
       >
-        <div className="absolute bg-[#0D0D0D] p-2 rounded-full">
-          <div className="bg-[#151515] p-2 rounded-full border border-[#333333] hover:bg-[#252525]">
-            <img src="/swap.svg" alt="Swap" className="w-5 h-5" />
+        <div className="absolute bg-[#0D0D0D] p-1 md:p-2 rounded-full">
+          <div className="bg-[#151515] p-1 md:p-2 rounded-full border border-[#333333] hover:bg-[#252525]">
+            <img src="/swap.svg" alt="Swap" className="w-4 h-4 md:w-5 md:h-5" />
           </div>
         </div>
       </div>
@@ -1629,9 +1728,13 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       {/* To Token */}
       <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl p-4">
         <div className="flex items-center gap-2">
-          <span className="text-[#666666] text-sm">To</span>
-          <img src="/base-logo.svg" alt="Base" className="w-4 h-4" />
-          <span className="text-[#666666] text-sm">Base</span>
+          <span className="text-[#666666] text-xs md:text-sm">To</span>
+          <img
+            src="/base-logo.svg"
+            alt="Base"
+            className="w-3 h-3 md:w-4 md:h-4"
+          />
+          <span className="text-[#666666] text-xs md:text-sm">Base</span>
         </div>
 
         <div className="flex justify-between items-center">
@@ -1642,24 +1745,24 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                   ? tokens[selectedToken].icon
                   : modelData.authorData.avatarUrl
               }
-              className="w-8 h-8 rounded-full"
+              className="w-6 h-6 md:w-8 md:h-8 rounded-full"
               alt="Token"
             />
-            <span className="text-white text-lg font-medium">
+            <span className="text-white text-base md:text-lg font-medium">
               {!isBuyMode ? selectedToken : modelData.id}
             </span>
           </div>
           <input
             type="number"
             placeholder="0"
-            className="bg-transparent text-white text-2xl text-right w-[120px] focus:outline-none"
+            className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
             value={toAmount}
             disabled
           />
         </div>
 
         <div className="flex justify-end">
-          <span className="text-[#666666] text-sm">
+          <span className="text-[#666666] text-xs md:text-sm">
             ≈ ${outputUsdEquivalent}
           </span>
         </div>
@@ -1679,6 +1782,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           }
           onClick={handleSwap}
           disabled={isApproving || isSwapping}
+          className={isMobile ? "text-sm py-1.5 px-3" : ""}
         />
       ) : (
         <div
@@ -1688,7 +1792,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               "linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)",
           }}
         >
-          <button className="w-full h-14 rounded-xl font-medium text-lg bg-[#151515] text-white hover:bg-opacity-90 transition-all">
+          <button className="w-full h-12 md:h-14 rounded-xl font-medium text-base md:text-lg bg-[#151515] text-white hover:bg-opacity-90 transition-all">
             Connect Wallet
           </button>
         </div>
@@ -1697,62 +1801,94 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   );
 };
 
-const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => (
-  <div className="flex flex-col w-full gap-4" style={style}>
-    <span className="text-[#FFFFFF] font-bold text-xl text-center w-full block">Token Data</span>
-    <div className="grid grid-cols-3 gap-6 bg-[#151515] p-4 rounded-lg border border-[#333]">
-      {/* First Row */}
-      <TokenMetric
-        label="Price"
-        value={tokenDetail?.Price ? formatTokenPrice(tokenDetail.Price) : "$0"}
-      />
-      <TokenMetric
-        label="Market Cap"
-        value={
-          tokenDetail?.MarketCap && !isNaN(tokenDetail.MarketCap)
-            ? formatMarketCap(tokenDetail.MarketCap)
-            : "$0"
-        }
-      />
-      <TokenMetric
-        label="24h Chg"
-        value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
-        isPositive={tokenDetail?.hrChg24 >= 0}
-      />
-      {/* Second Row */}
-      <TokenMetric
-        label="TVL"
-        value={
-          tokenDetail?.TVL && !isNaN(tokenDetail.TVL)
-            ? formatCurrency(tokenDetail.TVL)
-            : "$0"
-        }
-      />
-      <TokenMetric
-        label="Volume"
-        value={
-          tokenDetail?.Volume && !isNaN(tokenDetail.Volume)
-            ? formatCurrency(tokenDetail.Volume)
-            : "$0"
-        }
-      />
-      <TokenMetric
-        label="Holders"
-        value={
-          tokenDetail?.Holders?.toLocaleString("en-US") ||
-          holderCount?.toLocaleString("en-US") ||
-          "0"
-        }
-      />
+const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
+  const isMobile = useMediaQuery({ maxWidth: 767 });
+
+  return (
+    <div className="flex flex-col w-full gap-4" style={style}>
+      <span className="text-[#FFFFFF] font-bold text-lg md:text-xl text-center w-full block">
+        Token Data
+      </span>
+      <div
+        className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-3"} gap-4 md:gap-6 bg-[#151515] p-3 md:p-4 rounded-lg border border-[#333]`}
+      >
+        {/* First Row */}
+        <TokenMetric
+          label="Price"
+          value={
+            tokenDetail?.Price ? formatTokenPrice(tokenDetail.Price) : "$0"
+          }
+        />
+        <TokenMetric
+          label="Market Cap"
+          value={
+            tokenDetail?.MarketCap && !isNaN(tokenDetail.MarketCap)
+              ? formatMarketCap(tokenDetail.MarketCap)
+              : "$0"
+          }
+        />
+        {!isMobile && (
+          <TokenMetric
+            label="24h Chg"
+            value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
+            isPositive={tokenDetail?.hrChg24 >= 0}
+          />
+        )}
+        {/* Second Row */}
+        <TokenMetric
+          label="TVL"
+          value={
+            tokenDetail?.TVL && !isNaN(tokenDetail.TVL)
+              ? formatCurrency(tokenDetail.TVL)
+              : "$0"
+          }
+        />
+        <TokenMetric
+          label="Volume"
+          value={
+            tokenDetail?.Volume && !isNaN(tokenDetail.Volume)
+              ? formatCurrency(tokenDetail.Volume)
+              : "$0"
+          }
+        />
+        {isMobile ? (
+          <TokenMetric
+            label="24h Chg"
+            value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
+            isPositive={tokenDetail?.hrChg24 >= 0}
+          />
+        ) : (
+          <TokenMetric
+            label="Holders"
+            value={
+              tokenDetail?.Holders?.toLocaleString("en-US") ||
+              holderCount?.toLocaleString("en-US") ||
+              "0"
+            }
+          />
+        )}
+        {isMobile && (
+          <TokenMetric
+            label="Holders"
+            value={
+              tokenDetail?.Holders?.toLocaleString("en-US") ||
+              holderCount?.toLocaleString("en-US") ||
+              "0"
+            }
+          />
+        )}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const TokenMetric = ({ label, value, isPositive }: any) => (
   <div className="flex flex-col items-center text-center gap-1">
-    <span className="text-[#FFFFFF50] text-sm font-medium w-full">{label}</span>
+    <span className="text-[#FFFFFF50] text-xs md:text-sm font-medium w-full">
+      {label}
+    </span>
     <span
-      className={`text-base font-semibold ${
+      className={`text-sm md:text-base font-semibold ${
         label === "24h Chg"
           ? isPositive
             ? "text-[#6FCFB2]"
@@ -1765,57 +1901,66 @@ const TokenMetric = ({ label, value, isPositive }: any) => (
   </div>
 );
 
-const DeveloperBox = ({ modelData, tokenAddress, style }: any) => (
-  <div className="flex flex-col w-full gap-3 justify-between items-center" style={style}>
-    <span className="text-[#FFFFFF] font-bold text-lg md:text-xl text-center w-full block">Developer</span>
-    <div className="flex flex-col w-full bg-[#151515] border border-[#333] rounded-lg p-4">
-      <div className="flex flex-row items-center justify-start gap-2">
-        <img
-          src={modelData.authorData.avatarUrl}
-          className="w-8 h-8 md:w-10 md:h-10 rounded-full"
-          alt={modelData.author}
-        />
-        <div className="flex flex-col items-start justify-center">
-          <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-lg md:text-xl">
-            {modelData.author}
+const DeveloperBox = ({ modelData, tokenAddress, style }: any) => {
+  const isMobile = useMediaQuery({ maxWidth: 767 });
+
+  return (
+    <div
+      className="flex flex-col w-full gap-3 justify-between items-center"
+      style={style}
+    >
+      <span className="text-[#FFFFFF] font-bold text-base md:text-lg lg:text-xl text-center w-full block">
+        Developer
+      </span>
+      <div className="flex flex-col w-full bg-[#151515] border border-[#333] rounded-lg p-3 md:p-4">
+        <div className="flex flex-row items-center justify-start gap-2">
+          <img
+            src={modelData.authorData.avatarUrl}
+            className="w-8 h-8 md:w-10 md:h-10 rounded-full"
+            alt={modelData.author}
+          />
+          <div className="flex flex-col items-start justify-center">
+            <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-base md:text-lg">
+              {modelData.author}
+            </div>
+            <span className="text-[#FFFFFF50] text-xs md:text-sm">
+              {modelData.authorData.fullname}
+            </span>
           </div>
-          <span className="text-[#FFFFFF50] text-xs md:text-sm">
-            {modelData.authorData.fullname}
-          </span>
+        </div>
+        <div className="flex flex-row flex-wrap w-full items-center justify-start gap-2 mt-3 md:mt-4">
+          <a
+            href={`https://basescan.org/address/${tokenAddress}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-1 md:p-2 hover:bg-white/10"
+          >
+            BaseScan
+          </a>
+          <a
+            href={`/developers/${modelData.id}`}
+            rel="noopener noreferrer"
+            className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-1 md:p-2 hover:bg-white/10"
+          >
+            Developer
+          </a>
+          <a
+            href={`https://huggingface.co/${modelData.author}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="opacity-50 hover:opacity-100 transition-opacity"
+          >
+            <img
+              src="/huggingface.svg"
+              alt="Hugging Face"
+              className="w-4 h-4 md:w-5 md:h-5"
+            />
+          </a>
         </div>
       </div>
-      <div className="flex flex-row w-full items-center justify-start gap-2 mt-4">
-        <a
-          href={`https://basescan.org/address/${tokenAddress}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
-        >
-          BaseScan
-        </a>
-        <a
-          href={`/developers/${modelData.id}`}
-          rel="noopener noreferrer"
-          className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-2 hover:bg-white/10"
-        >
-          Developer
-        </a>
-        <a
-          href={`https://huggingface.co/${modelData.author}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="opacity-50 hover:opacity-100 transition-opacity"
-        >
-          <img
-            src="/huggingface.svg"
-            alt="Hugging Face"
-            className="w-5 h-5"
-          />
-        </a>
-      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const formatBalance = (balance: string, tokenSymbol: string) => {
   if (!balance) return `0 ${tokenSymbol}`;

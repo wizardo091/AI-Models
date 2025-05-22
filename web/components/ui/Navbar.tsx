@@ -60,7 +60,7 @@ export default function Navbar() {
               ALPACA NETWORK
             </div>
           </div>
-          <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-[600px] px-4">
+          <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-[600px] px-4 hidden md:block lg:block">
             <div
               className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-full"
               onClick={() => {
@@ -75,11 +75,21 @@ export default function Navbar() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Search..."
-                className="flex-1 p-0 hidden md:block lg:block placeholder:text-[#FFFFFF] border-none bg-transparent"
+                className="flex-1 p-0 placeholder:text-[#FFFFFF] border-none bg-transparent"
               />
               <div className="border-[#fff] rounded-[8px] text-[#ffffff35] font-bold border-opacity-20 border-[3px] p-1 px-3">
                 /
               </div>
+            </div>
+          </div>
+          <div className="md:hidden lg:hidden flex items-center justify-center">
+            <div
+              className="p-2 rounded-[8px] bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+              onClick={() => {
+                setIsOpen(true);
+              }}
+            >
+              <img src="/search.svg" className="w-6 h-6" />
             </div>
           </div>
           <div className="flex md:flex lg:flex flex-row justify-end items-center min-w-[200px]">
