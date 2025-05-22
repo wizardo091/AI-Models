@@ -565,7 +565,10 @@ export default function CreatorModelPage({
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center">
+    <main
+      className="flex min-h-screen flex-col items-center justify-center"
+      style={{ zoom: isMobile ? 0 : 0.8 }}
+    >
       {/* 3D Background */}
       <div className="absolute inset-0 z-0" style={{ pointerEvents: "none" }}>
         <Spline scene="https://prod.spline.design/lNb0tvYWsjwHIllK/scene.splinecode" />
@@ -576,12 +579,11 @@ export default function CreatorModelPage({
         className={`text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 ${
           isMobile ? "mx-auto " : "mx-auto w-full"
         }`}
-        style={{ zoom: isMobile ? 0 : 0.8 }}
       >
         {/* Content Grid */}
         <div
           className={`flex flex-col lg:flex-row gap-4 w-full max-w-full ${
-            isMobile ? "mt-32 px-4 ml-10" : "mt-20"
+            isMobile ? "mt-32 px-4 ml-10" : "mt-40"
           }`}
         >
           {/* Left Column */}
