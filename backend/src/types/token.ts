@@ -6,6 +6,7 @@ export interface TokenInfo {
   hrChg24: string;
   imgurl: string;
   TVL: string;
+  volume24h: string;
   Holders: string;
   contractAddress: string;
   website: string;
