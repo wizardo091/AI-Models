@@ -7,7 +7,7 @@ import SecondaryButton from "@/components/SecondaryButton";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
 import { DataTable } from "@/components/data-table";
-import HowWorksPopup from "@/components/Popup/HowWorksPopup";
+import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 
 import { writeContract, readContract } from "@wagmi/core";
@@ -25,6 +25,7 @@ import { useAccount, useBalance } from "wagmi";
 import { formatUnits } from "viem";
 import toast, { Toaster } from "react-hot-toast";
 import { useMediaQuery } from "react-responsive";
+import { useRouter } from "next/navigation";
 
 type TokenDetail = {
   Price: number;
@@ -148,6 +149,7 @@ export default function CreatorModelPage({
 }: {
   params: { creator: string; model: string };
 }) {
+  const router = useRouter();
   const { address: userAddress } = useAccount();
   const offset = 20;
   const [error, setError] = useState<string | null>(null);
@@ -174,6 +176,7 @@ export default function CreatorModelPage({
     WETH: "0",
     model: "0",
   });
+  const [isHowWorksOpen, setIsHowWorksOpen] = useState(false);
 
   // Responsive breakpoints
   const isMobile = useMediaQuery({ maxWidth: 767 });
@@ -1103,7 +1106,7 @@ export default function CreatorModelPage({
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup />
+        <HowWorksPopup isOpen={isHowWorksOpen} onClose={() => setIsHowWorksOpen(false)} router={router} />
         <Footer />
         <Toaster position={isMobile ? "top-center" : "bottom-right"} />
       </div>

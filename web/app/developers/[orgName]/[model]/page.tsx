@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Navbar from "@/components/ui/Navbar";
 import Footer from "@/components/ui/Footer";
 import { DataTableModelDetail } from "@/components/data-table-model-detail";
-import HowWorksPopup from "@/components/Popup/HowWorksPopup";
+import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
@@ -11,6 +11,7 @@ import { Abi } from "viem";
 import axios from "axios";
 import { IModel } from "@/lib/interface";
 import { publicClient } from "@/app/client-layout";
+import { useRouter } from "next/navigation";
 
 type TokenDetail = {
   Price: number;
@@ -49,6 +50,8 @@ export default function Home({
   const [modelData, setModelData] = useState<IModel>();
   const [tokenInfo, setTokenInfo] = useState<{ data: any } | null>(null);
 
+  const [isHowWorksOpen, setIsHowWorksOpen] = useState(false);
+
   const socialLinks = [
     { text: "0x1C4C...F463a3", icon: null },
     { text: "deepseek.ai", icon: "./web.svg" },
@@ -69,6 +72,8 @@ export default function Home({
     </div>
   );
   const hasFetchedRef = useRef(false);
+
+  const router = useRouter();
 
   // Get token address from model name
   useEffect(() => {
@@ -540,7 +545,7 @@ export default function Home({
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup />
+        <HowWorksPopup isOpen={isHowWorksOpen} onClose={() => setIsHowWorksOpen(false)} router={router} />
         <Footer />
       </div>
     </main>

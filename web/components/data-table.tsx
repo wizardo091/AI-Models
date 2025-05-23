@@ -31,6 +31,8 @@ import SecondaryButton from "./SecondaryButton";
 import PrimaryButton from "./PrimaryButton";
 import { HowWorksPopup } from "./Popup/HowWorksPopup";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
+import { useRouter } from "next/navigation";
+
 type Item = {
   Token: string;
   MarketCap: string;
@@ -398,6 +400,7 @@ type MarketCapFilter = {
   value: string;
 };
 export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
+  const router = useRouter();
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [sorting, setSorting] = useState<SortingState>([
     { id: "MarketCap", desc: true },
@@ -698,7 +701,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
             )}
           </div>
           {/* Popup - single instance for both first-time and manual triggering */}
-          <HowWorksPopup isOpen={isPopupOpen} onClose={handleClosePopup} />
+          <HowWorksPopup isOpen={isPopupOpen} onClose={handleClosePopup} router={router} />
           {/* Right Button */}
           <div className="flex flex-row gap-2">
             <SecondaryButton
