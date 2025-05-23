@@ -9,10 +9,12 @@ import { useRouter } from "next/navigation";
 interface HowWorksPopupProps {
   isOpen: boolean;
   onClose: () => void;
+  router: ReturnType<typeof useRouter>;
 }
 // Modify your export to include this functionality:
 const HowWorksPopupWithFirstTimeCheck = () => {
   const [showPopup, setShowPopup] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     // Check if popup has been shown before
@@ -30,9 +32,9 @@ const HowWorksPopupWithFirstTimeCheck = () => {
     setShowPopup(false);
   };
 
-  return <HowWorksPopup isOpen={showPopup} onClose={handleClose} />;
+  return <HowWorksPopup isOpen={showPopup} onClose={handleClose} router={router} />;
 };
-const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
+const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose, router }) => {
   const popupRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -59,7 +61,6 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-  const navigate = useRouter();
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-2 sm:pt-10 z-50 p-2 sm:p-4 overflow-y-auto">
       <div
@@ -137,7 +138,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
                   🦙 Step 3: Convergence
                 </p>
                 <p className="text-[14px] sm:text-[18px] md:text-[21px] font-Ubuntu">
-                  You’re free to buy or sell at any time before Singularity.
+                  You're free to buy or sell at any time before Singularity.
                 </p>
               </div>
             </div>
@@ -158,24 +159,27 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           <div className="p-2 sm:p-3 flex justify-between items-center flex-row bg-[#0B0B0B] w-full">
             <div className="flex flex-row items-center justify-center w-full">
               <div className="text-[14px] gap-4 flex flex-row items-center justify-center sm:text-[18px] md:text-[21px] font-Ubuntu font-regular text-center w-full">
-                <span
+                <a
+                  href="/privacy"
+                  target="_self"
                   className="cursor-pointer hover:underline"
-                  onClick={() => navigate.push("/privacy")}
                 >
                   Privacy Policy
-                </span>{" "}
-                <span
+                </a>{" "}
+                <a
+                  href="/about-fees"
+                  target="_self"
                   className="cursor-pointer hover:underline"
-                  onClick={() => navigate.push("/about-fees")}
                 >
                   About & Fees
-                </span>{" "}
-                <span
+                </a>{" "}
+                <a
+                  href="/terms"
+                  target="_self"
                   className="cursor-pointer hover:underline"
-                  onClick={() => navigate.push("/terms")}
                 >
                   Terms & Conditions
-                </span>
+                </a>
               </div>
             </div>
           </div>
@@ -190,11 +194,15 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 justify-center px-3 py-4">
-            <SecondaryButton
-              name="Read More"
-              onClick={() => navigate.push("/about")}
-              className="w-full sm:w-auto"
-            />
+            <a href="/about" target="_self" className="w-full sm:w-auto">
+              <SecondaryButton
+                name="Read More"
+                onClick={() => {
+                  onClose();
+                }}
+                className="w-full sm:w-auto"
+              />
+            </a>
             <PrimaryButton
               name="I'm Ready For Singularity"
               onClick={onClose}

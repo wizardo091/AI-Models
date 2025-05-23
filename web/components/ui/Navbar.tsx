@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { HowWorksPopup } from "../Popup/HowWorksPopup";
+import { createPortal } from "react-dom";
 
 import {
   NavigationMenu,
@@ -41,7 +43,14 @@ export default function Navbar() {
   ListItem.displayName = "ListItem";
   const [isOpen, setIsOpen] = useState(false);
   const [isOpenNewModel, setIsOpenNewModel] = useState(false);
-  const navigate = useRouter();
+  const [isHowWorksOpen, setIsHowWorksOpen] = useState(false);
+  const router = useRouter();
+
+  const handleOpenHowWorksFromNewModel = () => {
+    setIsOpenNewModel(false);
+    setTimeout(() => setIsHowWorksOpen(true), 200);
+  };
+
   return (
     <nav className={"fixed inset-x-0 top-0 z-50 shadow-sm text-white"}>
       <div className="w-full px-4 py-2">
@@ -52,7 +61,7 @@ export default function Navbar() {
           <div className="flex items-center min-w-[200px]">
             <div
               onClick={() => {
-                navigate.push("/");
+                router.push("/");
               }}
               className={`flex h-[35px] cursor-pointer flex-row items-center gap-3 md:h-[46px] lg:h-[46px] text-[14px] md:text-[18px] font-bold justify-start rounded-[8px]`}
             >
@@ -97,12 +106,12 @@ export default function Navbar() {
               <PrimaryButton
                 className=""
                 name="Developers"
-                onClick={() => navigate.push("/developers")}
+                onClick={() => router.push("/developers")}
               />
               <PrimaryButton
                 className=""
                 name="Portfolio"
-                onClick={() => navigate.push("/portfolio")}
+                onClick={() => router.push("/portfolio")}
               />
               <PrimaryButton
                 className=""
@@ -188,8 +197,17 @@ export default function Navbar() {
       <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
       <NewModel
         isOpen={isOpenNewModel}
-        onClose={() => setIsOpenNewModel(false)}
+        onClose={() => {
+          setIsOpenNewModel(false);
+          setIsHowWorksOpen(false);
+        }}
+        isHowWorksOpen={isHowWorksOpen}
+        setIsHowWorksOpen={setIsHowWorksOpen}
+        onOpenHowWorks={handleOpenHowWorksFromNewModel}
       />
+      {isHowWorksOpen && typeof window !== 'undefined' && createPortal(
+        <HowWorksPopup isOpen={isHowWorksOpen} onClose={() => setIsHowWorksOpen(false)} router={router} />, document.body
+      )}
     </nav>
   );
 }

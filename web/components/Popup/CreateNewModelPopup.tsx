@@ -5,16 +5,18 @@ import { Input } from "@/components/ui/input";
 import PrimaryButton from "../PrimaryButton";
 import BuyTokenPopup from "./BuyTokenPopup";
 import SecondaryButton from "../SecondaryButton";
+import { HowWorksPopup } from "./HowWorksPopup";
+import { createPortal } from "react-dom";
 
-interface HowWorksPopupProps {
+interface CreateNewModelPopupProps {
   isOpen: boolean;
   onClose: () => void;
+  isHowWorksOpen: boolean;
+  setIsHowWorksOpen: (open: boolean) => void;
+  onOpenHowWorks: () => void;
 }
 
-const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
-  isOpen,
-  onClose,
-}) => {
+const CreateNewModelPopup = ({ isOpen, onClose, isHowWorksOpen, setIsHowWorksOpen, onOpenHowWorks }: CreateNewModelPopupProps): JSX.Element | null => {
   const [isBuyTokenOpen, setIsBuyTokenOpen] = useState(false);
   const [isTickerOpen, setIsTickerOpen] = useState(false);
   const [openHuggingFaceDetails, setOpenHuggingFaceDetails] = useState(false);
@@ -220,6 +222,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
         !popupRef.current.contains(event.target as Node)
       ) {
         clearErrors();
+        setIsHowWorksOpen(false);
         onClose();
       }
     };
@@ -231,21 +234,22 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, setIsHowWorksOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center pt-10 z-50">
       <div
         ref={popupRef}
         className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[1050px] pt-1 backdrop-blur-lg relative mx-4 md:mx-6"
       >
-        <div className="flex items-center justify-between gap-2 border-opacity-20 p-2 md:p-4 border-b border-[#FFF] text-[21px] font-bold font-Ubuntu">
+        <div className="flex items-center justify-between gap-2 border-opacity-20 p-2 md:p-3 border-b border-[#FFF] text-[21px] font-bold font-Ubuntu">
           Create New AI Model Token
           <button
             onClick={() => {
               clearErrors();
+              setIsHowWorksOpen(false);
               onClose();
             }}
             className="text-white hover:text-gray-300"
@@ -268,9 +272,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-col  p-3 md:p-6">
-          <div className="p-3 md:p-4 lg:p-0 flex justify-between  items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
-            <div className="p-3 md:p-4 lg:p-0 mb-5 flex justify-between w-full items-center flex-row overflow-y-auto">
+        <div className="flex flex-col p-3 md:p-4">
+          <div className="p-3 md:p-3 lg:p-0 flex justify-between items-center flex-row bg-[#0B0B0B] overflow-y-auto w-full">
+            <div className="p-3 md:p-3 lg:p-0 mb-3 flex justify-between w-full items-center flex-row overflow-y-auto">
               <div className="flex flex-row gap-2">
                 {!isTickerOpen && (
                   <div className="flex flex-row items-center gap-3">
@@ -295,8 +299,10 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                 )}
               </div>
               <div className="flex flex-row gap-2">
-                Base Network
-                <img src="/base-logo.svg" alt="power" className="w-5 h-5" />
+                <PrimaryButton
+                  name="Learn How It Works"
+                  onClick={onOpenHowWorks}
+                />
               </div>
             </div>
           </div>
@@ -332,7 +338,9 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
             <div>
               <div className="mb-10">
                 <div className="flex flex-row justify-center items-center ">
-                  Hugging Face Profile Link *
+                  Link to Huggingface Model (
+                  <a href="https://huggingface.co/models" target="_blank" rel="noopener noreferrer" className="underline text-blue-400 hover:text-blue-600">Here</a>
+                  )
                 </div>
                 <Input
                   placeholder="Enter Hugging Face profile URL"
@@ -430,6 +438,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
                     name="Discard"
                     onClick={() => {
                       clearErrors();
+                      setIsHowWorksOpen(false);
                       onClose();
                     }}
                   />
@@ -446,6 +455,7 @@ const CreateNewModelPopup: React.FC<HowWorksPopupProps> = ({
             modelData={formData}
             onSuccess={() => {
               setIsBuyTokenOpen(false);
+              setIsHowWorksOpen(false);
               onClose();
             }}
           />
