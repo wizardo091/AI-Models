@@ -2,21 +2,30 @@
 
 import { useState, useEffect } from "react";
 import "@rainbow-me/rainbowkit/styles.css";
-import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
+import { RainbowKitProvider, getDefaultConfig } from "@rainbow-me/rainbowkit";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { WagmiProvider, createConfig, http } from "wagmi";
-import { createPublicClient } from "viem";
+import { WagmiProvider } from "wagmi";
+import { http } from "wagmi";
 import { useAccount } from "wagmi";
 import { base } from "wagmi/chains";
+import { createPublicClient } from "viem";
 import { EmailOptInPopup } from "@/components/Popup/EmailOptInPopup";
+import { ENVS } from "@/configuration";
 
-export const config = createConfig({
-  chains: [base] as const,
+// Get wallet connect project ID from environment variables
+const projectId = ENVS.WALLET_CONNECT_PROJECT_ID;
+
+// Use getDefaultConfig to simplify the configuration
+export const config = getDefaultConfig({
+  appName: "PACA Models",
+  projectId,
+  chains: [base],
   transports: {
     [base.id]: http(),
   },
 });
 
+// Create and export publicClient for other components to use
 export const publicClient = createPublicClient({
   chain: base,
   transport: http(),
