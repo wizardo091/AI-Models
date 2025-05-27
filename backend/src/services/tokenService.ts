@@ -685,8 +685,12 @@ class TokenService {
 
       // Calculate Volume 24hr change
       const volume24h =
-        parseFloat(ethers.utils.formatEther(contractTokenInfo.data.volume24H)) *
-        pacaInUSD;
+        Date.now() / 1000 <
+        contractTokenInfo.data.lastUpdated.toNumber() + 24 * 60 * 60
+          ? parseFloat(
+              ethers.utils.formatEther(contractTokenInfo.data.volume24H)
+            ) * pacaInUSD
+          : 0;
 
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
