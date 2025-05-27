@@ -7,7 +7,7 @@ import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
 import Spline from "@splinetool/react-spline";
 import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
-import { Abi } from "viem";
+import { Abi, zeroAddress } from "viem";
 import axios from "axios";
 import { IModel } from "@/lib/interface";
 import { publicClient } from "@/app/client-layout";
@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 
 type TokenDetail = {
   Price: number;
+  symbol: string;
   MarketCap: number;
   hrChg24: number;
   TVL: number;
@@ -84,43 +85,43 @@ export default function Home({
         const modelUrl = `https://huggingface.co/${params.orgName}/${params.model}`;
         console.log("Looking for website:", modelUrl);
 
-        let id = 0;
-        while (true) {
-          try {
-            // Get token address for this index
-            const tokenAddress = (await publicClient.readContract({
-              address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-              abi: Bonding.abi as Abi,
-              functionName: "tokenInfos",
-              args: [BigInt(id)],
-            })) as `0x${string}`;
+        try {
+          const response = await axios.get(
+            `${ENVS.API_URL}/tokens/tokenAddress/${params.orgName}/${params.model}`
+          );
+          const tokenAddressq = response.data.contractAddress;
+          console.log("✅ Found matching token:", tokenAddressq);
 
-            // Get token info for this address
-            const tokenInfo = (await publicClient.readContract({
-              address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-              abi: Bonding.abi as Abi,
-              functionName: "tokenInfo",
-              args: [tokenAddress],
-            })) as any[];
-
-            // Check if this token's website matches our model URL
-            const website = tokenInfo[10]; // website field from Token struct
-            console.log(`Token ${tokenAddress} website:`, website);
-
-            if (website.toLowerCase() === modelUrl.toLowerCase()) {
-              console.log("Found matching token:", tokenAddress);
-              setTokenAddress(tokenAddress);
-              setTicker(tokenInfo[4].ticker);
-              setTokenInfo({ data: tokenInfo });
-              break;
-            }
-
-            id++;
-          } catch (err) {
-            // If we get an error, we've likely reached the end of the token list
-            console.log("Reached end of token list or encountered error:", err);
-            break;
+          if (!tokenAddressq || tokenAddressq === zeroAddress) {
+            console.log("Invalid token address received");
+            return;
           }
+
+          // Fetch token data from API
+          const tokenResponse = await axios.get(`${ENVS.API_URL}/tokens`);
+          const matchingToken = tokenResponse.data.find(
+            (token: any) =>
+              token.contractAddress?.toLowerCase() ===
+              tokenAddressq.toLowerCase()
+          );
+
+          if (!matchingToken) {
+            console.log("No matching token found");
+          }
+          console.log("Found matching token data:", matchingToken);
+          setTokenInfo({ data: matchingToken });
+          // Check if this token's website matches our model URL
+          const website = matchingToken.website; // website field from Token struct
+          console.log(`Token ${tokenAddressq} website:`, website);
+
+          if (website.toLowerCase() === modelUrl.toLowerCase()) {
+            console.log("Found matching token:", tokenAddressq);
+            setTokenAddress(tokenAddressq);
+            setTicker(matchingToken.ticker);
+          }
+        } catch (err) {
+          // If we get an error, we've likely reached the end of the token list
+          console.log("Reached end of token list or encountered error:", err);
         }
       } catch (err) {
         console.error("Error getting token address:", err);
@@ -171,6 +172,7 @@ export default function Home({
               if (tokenData.success && tokenData.data) {
                 setTokenDetail({
                   Price: tokenData.data.price,
+                  symbol: tokenData.data.symbol,
                   MarketCap: tokenData.data.marketCap,
                   hrChg24: tokenData.data.priceChange24h,
                   TVL: tokenData.data.tvl,
@@ -278,10 +280,10 @@ export default function Home({
                 />
                 <div className="flex flex-col">
                   <div className="flex flex-row w-full items-end gap-2 font-bold text-Ubuntu text-[24px] md:text-[32px]">
-                    {tokenInfo?.data && tokenInfo.data[4]["name"]}
+                    {tokenInfo?.data && tokenInfo?.data?.Token}
                   </div>
                   <span className="text-[#FFFFFF50] text-[24px] md:text-[32px] font-bold">
-                    ${ticker || "N/A"}
+                    {tokenDetail?.symbol || "N/A"}
                   </span>
                   <div className="flex flex-wrap gap-2 font-Ubuntu text-[14px] md:text-[16px]">
                     <a
@@ -509,10 +511,10 @@ export default function Home({
               <div className="mt-4 md:mt-6 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
                 <div>
                   <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
-                    {tokenInfo?.data && tokenInfo.data[4]["name"]} Biography
+                    {tokenInfo?.data && tokenInfo?.data?.Token} Biography
                   </span>
                   <p className="text-[#FFFFFF] font-regular text-[16px] md:text-[21px]">
-                    {tokenInfo?.data && tokenInfo.data[5]}
+                    {tokenInfo?.data && tokenInfo?.data?.description}
                   </p>
                 </div>
 
@@ -545,7 +547,11 @@ export default function Home({
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup isOpen={isHowWorksOpen} onClose={() => setIsHowWorksOpen(false)} router={router} />
+        <HowWorksPopup
+          isOpen={isHowWorksOpen}
+          onClose={() => setIsHowWorksOpen(false)}
+          router={router}
+        />
         <Footer />
       </div>
     </main>
