@@ -349,6 +349,7 @@ const CreateNewModelPopup = ({
                 </div>
                 <Input
                   placeholder="$DEEP"
+                  disabled={true}
                   onChange={(e) => handleInputChange("ticker", e.target.value)}
                   value={formData.ticker}
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
