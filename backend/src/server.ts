@@ -43,6 +43,8 @@ import { scheduleVirtualTokenPriceTracking } from "./jobs/trackVirtualTokenPrice
 import { initializePriceHistoryScheduler } from "./jobs/initScheduler";
 // Import memory monitoring
 import { monitorMemory, startMemoryMonitoring } from "./utils/memoryMonitor";
+import { preloadAllPriceHistory } from "./jobs/preloadPriceHistory";
+import { startHourlyPriceHistoryUpdate } from "./jobs/hourlyPriceHistoryUpdate";
 
 // Add memory check at startup
 monitorMemory("Server startup");
@@ -172,6 +174,14 @@ const connectDB = async () => {
         "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking and price history scheduler"
       );
     }
+
+    // Preload all price history
+    await preloadAllPriceHistory();
+    logger.info("All price history preloaded");
+
+    // Start hourly price history update
+    startHourlyPriceHistoryUpdate();
+    logger.info("Hourly price history update started");
   } catch (err: any) {
     logger.error("MongoDB connection error:", {
       error: {
