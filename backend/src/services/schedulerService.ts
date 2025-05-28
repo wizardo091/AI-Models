@@ -319,6 +319,18 @@ class PriceHistorySchedulerService {
       throw error;
     }
   }
+
+  public async updateTokenHistoryForRange(
+    tokenAddress: string,
+    resolutions?: string[],
+    from?: number,
+    to?: number
+  ): Promise<void> {
+    const resList = resolutions || ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
+    for (const res of resList) {
+      await UpdateHistory(tokenAddress, res, from, to);
+    }
+  }
 }
 
 // Create singleton instance

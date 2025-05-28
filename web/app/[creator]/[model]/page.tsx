@@ -144,6 +144,50 @@ const createCache = () => {
 const usdCache = createCache();
 const outputCache = createCache();
 
+// Add custom hook for price history updates
+const usePriceHistoryUpdate = (tokenAddress: string | null) => {
+  const [isUpdating, setIsUpdating] = useState(false);
+
+  const updatePriceHistory = useCallback(async () => {
+    if (!tokenAddress || tokenAddress === zeroAddress) return;
+    setIsUpdating(true);
+    try {
+      const now = Math.floor(Date.now() / 1000);
+      const oneDayAgo = now - 24 * 60 * 60;
+      // Schedule the update
+      await fetch(`${ENVS.API_URL}/api/price-history/schedule/${tokenAddress}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: oneDayAgo,
+          to: now,
+          resolutions: ["60"]
+        }),
+      });
+      // Poll for update completion (max 10 attempts, 2s apart)
+      let attempts = 0;
+      let updated = false;
+      while (attempts < 10 && !updated) {
+        await new Promise(res => setTimeout(res, 2000));
+        const resp = await fetch(`${ENVS.API_URL}/udf/history?tokenAddress=${tokenAddress}&resolution=60&from=${oneDayAgo}&to=${now}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.t && data.t.length > 0) {
+            updated = true;
+          }
+        }
+        attempts++;
+      }
+    } catch (error) {
+      console.error('Error updating price history:', error);
+    } finally {
+      setIsUpdating(false);
+    }
+  }, [tokenAddress]);
+
+  return { updatePriceHistory, isUpdating };
+};
+
 export default function CreatorModelPage({
   params: { creator, model },
 }: {
@@ -543,6 +587,8 @@ export default function CreatorModelPage({
       }));
     }
   }, [tokenDetail]);
+
+  const { updatePriceHistory, isUpdating } = usePriceHistoryUpdate(tokenAddress);
 
   if (isLoading) {
     return (
@@ -1340,6 +1386,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     }
   }, [isConnected, userAddress, tokenAddress]);
 
+  // Get the updatePriceHistory function from the hook
+  const { updatePriceHistory } = usePriceHistoryUpdate(tokenAddress);
+
   // Handle swap execution
   const handleSwap = useCallback(async () => {
     if (!isConnected || !fromAmount || !tokenAddress) return;
@@ -1426,6 +1475,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             });
             console.log("Swap confirmed:", receipt);
             setIsSwapping(false);
+            // Update price history after successful swap
+            await updatePriceHistory();
             // Refresh balances after successful swap
             await updateTokenBalances();
             // Clear inputs after successful swap
@@ -1525,6 +1576,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             });
             console.log("Sell confirmed:", receipt);
             setIsSwapping(false);
+            // Update price history after successful swap
+            await updatePriceHistory();
             // Refresh balances after successful swap
             await updateTokenBalances();
             // Clear inputs after successful swap
@@ -1570,6 +1623,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     setOutputUsdEquivalent,
     modelData,
     toAmount,
+    updatePriceHistory,
   ]);
 
   return (

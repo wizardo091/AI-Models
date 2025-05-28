@@ -117,7 +117,14 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      const data = await response.json();
+      let data;
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        data = text ? JSON.parse(text) : {};
+      } else {
+        data = await response.text();
+      }
 
       return NextResponse.json(data, {
         status: response.status,
@@ -283,7 +290,14 @@ export async function POST(request: NextRequest) {
         );
       }
       
-      const data = await response.json();
+      let data;
+      const contentType = response.headers.get('content-type');
+      if (contentType && contentType.includes('application/json')) {
+        const text = await response.text();
+        data = text ? JSON.parse(text) : {};
+      } else {
+        data = await response.text();
+      }
       
       return NextResponse.json(data, {
         status: response.status,

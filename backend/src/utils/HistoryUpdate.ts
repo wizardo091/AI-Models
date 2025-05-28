@@ -4,7 +4,9 @@ import priceHistoryService from "../services/priceHistory.service";
 
 export const UpdateHistory = async (
   tokenAddress: string,
-  resolution?: string
+  resolution?: string,
+  fromOverride?: number,
+  toOverride?: number
 ): Promise<void> => {
   try {
     logger.info(
@@ -40,20 +42,19 @@ export const UpdateHistory = async (
 
         const timeRange = timeRanges[res as keyof typeof timeRanges];
 
-        // Adjust time range for long periods to reduce data size
-        let adjustedFrom = timeRange.from;
-        const adjustedTo = timeRange.to;
+        // Use override if provided
+        let adjustedFrom = fromOverride ?? timeRange.from;
+        const adjustedTo = toOverride ?? timeRange.to;
 
         // For longer timeframes, limit the data points to prevent memory issues
-        if (res === "D") {
-          // For daily resolution, get last 90 days instead of whole year
-          adjustedFrom = Math.max(adjustedFrom, now - 90 * 24 * 60 * 60);
-        } else if (res === "W") {
-          // For weekly resolution, get last 52 weeks instead of since 2019
-          adjustedFrom = Math.max(adjustedFrom, now - 52 * 7 * 24 * 60 * 60);
-        } else if (res === "M") {
-          // For monthly resolution, get last 24 months instead of since 1997
-          adjustedFrom = Math.max(adjustedFrom, now - 24 * 30 * 24 * 60 * 60);
+        if (!fromOverride) {
+          if (res === "D") {
+            adjustedFrom = Math.max(adjustedFrom, now - 90 * 24 * 60 * 60);
+          } else if (res === "W") {
+            adjustedFrom = Math.max(adjustedFrom, now - 52 * 7 * 24 * 60 * 60);
+          } else if (res === "M") {
+            adjustedFrom = Math.max(adjustedFrom, now - 24 * 30 * 24 * 60 * 60);
+          }
         }
 
         logger.info(

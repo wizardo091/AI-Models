@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import logger from "../config/logger";
 import schedulerService from "../services/schedulerService";
+import { priceHistoryUpdateQueue } from "../jobs/priceHistoryUpdateQueue";
 
 /**
  * Add a token to price history schedules
@@ -8,13 +9,19 @@ import schedulerService from "../services/schedulerService";
 export const addTokenToSchedule = async (req: Request, res: Response) => {
   try {
     const { tokenAddress } = req.params;
-    const { resolutions } = req.body;
+    const { resolutions, from, to } = req.body;
 
     if (!tokenAddress) {
       return res.status(400).json({
         status: "error",
         message: "Token address is required",
       });
+    }
+
+    // If from/to provided, do a direct update for that range
+    if (from && to) {
+      await priceHistoryUpdateQueue.add("update", { tokenAddress, resolutions, from, to });
+      return res.status(202).json({ status: "scheduled", message: "Price history update scheduled" });
     }
 
     await schedulerService.scheduleToken(tokenAddress, resolutions);
