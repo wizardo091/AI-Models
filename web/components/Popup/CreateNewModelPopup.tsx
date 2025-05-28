@@ -7,6 +7,7 @@ import BuyTokenPopup from "./BuyTokenPopup";
 import SecondaryButton from "../SecondaryButton";
 import { HowWorksPopup } from "./HowWorksPopup";
 import { createPortal } from "react-dom";
+import { ENVS } from "@/configuration";
 
 interface CreateNewModelPopupProps {
   isOpen: boolean;
@@ -16,7 +17,13 @@ interface CreateNewModelPopupProps {
   onOpenHowWorks: () => void;
 }
 
-const CreateNewModelPopup = ({ isOpen, onClose, isHowWorksOpen, setIsHowWorksOpen, onOpenHowWorks }: CreateNewModelPopupProps): JSX.Element | null => {
+const CreateNewModelPopup = ({
+  isOpen,
+  onClose,
+  isHowWorksOpen,
+  setIsHowWorksOpen,
+  onOpenHowWorks,
+}: CreateNewModelPopupProps): JSX.Element | null => {
   const [isBuyTokenOpen, setIsBuyTokenOpen] = useState(false);
   const [isTickerOpen, setIsTickerOpen] = useState(false);
   const [openHuggingFaceDetails, setOpenHuggingFaceDetails] = useState(false);
@@ -99,6 +106,34 @@ const CreateNewModelPopup = ({ isOpen, onClose, isHowWorksOpen, setIsHowWorksOpe
     const modelId = match[1];
 
     try {
+      // First, check if this model already exists in the token list
+      const tokensResponse = await fetch(`${ENVS.API_URL}/tokens`);
+      if (tokensResponse.ok) {
+        const tokensData = await tokensResponse.json();
+        const tokens = tokensData.value || tokensData;
+
+        if (Array.isArray(tokens)) {
+          // Check if any existing token has the same Hugging Face link
+          const existingToken = tokens.find((token: any) => {
+            // Normalize both URLs for comparison
+            const existingUrl = token.website?.toLowerCase().replace(/\/$/, "");
+            const newUrl = huggingFaceLink.toLowerCase().replace(/\/$/, "");
+            return existingUrl === newUrl;
+          });
+
+          if (existingToken) {
+            setErrors((prev) => ({
+              ...prev,
+              huggingFaceLink:
+                "A token for this model already exists. Please choose a different model.",
+            }));
+
+            return;
+          }
+        }
+      }
+
+      // If no duplicate found, proceed with fetching model data
       const response = await fetch(
         `/api/huggingface?modelId=${encodeURIComponent(modelId)}`
       );
@@ -314,6 +349,7 @@ const CreateNewModelPopup = ({ isOpen, onClose, isHowWorksOpen, setIsHowWorksOpe
                 </div>
                 <Input
                   placeholder="$DEEP"
+                  disabled={true}
                   onChange={(e) => handleInputChange("ticker", e.target.value)}
                   value={formData.ticker}
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
@@ -339,7 +375,14 @@ const CreateNewModelPopup = ({ isOpen, onClose, isHowWorksOpen, setIsHowWorksOpe
               <div className="mb-10">
                 <div className="flex flex-row justify-center items-center ">
                   Link to Huggingface Model (
-                  <a href="https://huggingface.co/models" target="_blank" rel="noopener noreferrer" className="underline text-blue-400 hover:text-blue-600">Here</a>
+                  <a
+                    href="https://huggingface.co/models"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline text-blue-400 hover:text-blue-600"
+                  >
+                    Here
+                  </a>
                   )
                 </div>
                 <Input
@@ -444,7 +487,11 @@ const CreateNewModelPopup = ({ isOpen, onClose, isHowWorksOpen, setIsHowWorksOpe
                   />
                 </div>
                 <div className="w-1/2 grid">
-                  <PrimaryButton name="Continue" onClick={handleSubmit} />
+                  <PrimaryButton
+                    disabled={!!errors.huggingFaceLink}
+                    name="Continue"
+                    onClick={handleSubmit}
+                  />
                 </div>
               </div>
             </div>
