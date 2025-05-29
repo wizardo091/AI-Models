@@ -6,6 +6,7 @@ import BONDING_ABI from "../abi/Bonding.json";
 import FERC20_ABI from "../abi/FERC20.json";
 import FFACTORY_ABI from "../abi/FFactory.json";
 import FPAIR_ABI from "../abi/FPair.json";
+import Token from "../models/Token";
 
 class TokenService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
@@ -1057,6 +1058,114 @@ class TokenService {
       return {
         progress: 0,
       };
+    }
+  }
+
+  // Method to create a new token and save to database
+  async createToken(tokenData: {
+    modelName: string;
+    ticker: string;
+    huggingFaceLink: string;
+    tokenAddress: string;
+    transactionHash: string;
+    creatorAddress: string;
+  }): Promise<any> {
+    try {
+      logger.info(
+        `Creating new token: ${tokenData.modelName} (${tokenData.ticker})`
+      );
+
+      // Check if token already exists
+      const existingToken = await Token.findOne({
+        tokenAddress: tokenData.tokenAddress,
+      });
+
+      if (existingToken) {
+        logger.info(
+          `Token ${tokenData.tokenAddress} already exists, updating...`
+        );
+
+        // Update existing token
+        existingToken.updatedAt = new Date();
+        // Recalculate tokenAge
+        if (existingToken.createdAt) {
+          const now = new Date();
+          const diffTime = Math.abs(
+            now.getTime() - existingToken.createdAt.getTime()
+          );
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+          existingToken.tokenAge = diffDays;
+        }
+
+        await existingToken.save();
+        return existingToken;
+      }
+
+      // Fetch model data from Hugging Face
+      const modelData = await this.fetchModelData(tokenData.huggingFaceLink);
+      console.log("Model data:", modelData);
+      // Create new token document
+      const newToken = new Token({
+        id: Date.now(), // Using timestamp as unique ID
+        name: tokenData.modelName,
+        status: "active",
+        tokenAddress: tokenData.tokenAddress,
+        description:
+          modelData?.description || `AI Model Token for ${tokenData.modelName}`,
+        lpAddress: "0x0000000000000000000000000000000000000000", // Default zero address
+        symbol: tokenData.ticker,
+        holderCount: 1, // Creator is the first holder
+        mcapInVirtual: 0, // Initial market cap
+        socials: {
+          x: modelData?.twitter || "https://twitter.com", // Default value
+          TWITTER: modelData?.twitter || "https://twitter.com", // Default value
+          VERIFIED_LINKS: {
+            TWITTER: modelData?.twitter || "https://twitter.com", // Default value
+          },
+        },
+        image: {
+          id: Date.now(),
+          url: modelData?.avatarUrl || "https://example.com/default-avatar.png", // Default image URL
+        },
+        tokenAge: 0, // Will be calculated by pre-save middleware
+      });
+
+      // Save to database
+      const savedToken = await newToken.save();
+
+      logger.info(
+        `Token ${tokenData.modelName} created successfully with ID: ${savedToken._id}`
+      );
+
+      return savedToken;
+    } catch (error) {
+      logger.error(`Error creating token ${tokenData.modelName}:`, error);
+      throw error;
+    }
+  }
+
+  // Method to update token age for all tokens
+  async updateAllTokenAges(): Promise<void> {
+    try {
+      logger.info("Updating token ages for all tokens...");
+
+      const tokens = await Token.find({});
+
+      for (const token of tokens) {
+        if (token.createdAt) {
+          const now = new Date();
+          const diffTime = Math.abs(now.getTime() - token.createdAt.getTime());
+          const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+          token.tokenAge = diffDays;
+          await token.save();
+        }
+      }
+
+      logger.info(`Updated token ages for ${tokens.length} tokens`);
+    } catch (error) {
+      logger.error("Error updating token ages:", error);
+      throw error;
     }
   }
 }

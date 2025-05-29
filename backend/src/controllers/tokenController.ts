@@ -54,6 +54,7 @@ let lastFetchTime: number = 0;
               priceInUSD: token.priceInUSD,
               verifiedAt: token.verifiedAt,
               warningMessage: token.warningMessage,
+              tokenAge: token.tokenAge,
               lastUpdated: new Date(),
             },
           },
@@ -214,6 +215,166 @@ export const getTokenAddress = async (req: Request, res: Response) => {
     logger.error("Failed to fetch token address:", error);
     return res.status(500).json({
       error: "Internal server error",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
+ * Create a new token and save to database
+ */
+export const createToken = async (req: Request, res: Response) => {
+  try {
+    const {
+      modelName,
+      ticker,
+      huggingFaceLink,
+      tokenAddress,
+      transactionHash,
+      creatorAddress,
+    } = req.body;
+
+    // Validate required fields
+    if (
+      !modelName ||
+      !ticker ||
+      !huggingFaceLink ||
+      !tokenAddress ||
+      !transactionHash ||
+      !creatorAddress
+    ) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        required: [
+          "modelName",
+          "ticker",
+          "huggingFaceLink",
+          "tokenAddress",
+          "transactionHash",
+          "creatorAddress",
+        ],
+      });
+    }
+
+    logger.info(
+      `Token creation request received for: ${modelName} (${ticker})`
+    );
+
+    // Create token using the service
+    const newToken = await tokenService.createToken({
+      modelName,
+      ticker,
+      huggingFaceLink,
+      tokenAddress,
+      transactionHash,
+      creatorAddress,
+    });
+
+    logger.info(`Token created successfully: ${newToken._id}`);
+
+    res.status(201).json({
+      success: true,
+      message: "Token created successfully",
+      data: newToken,
+    });
+  } catch (error) {
+    logger.error("Error in createToken controller:", error);
+    res.status(500).json({
+      error: "Failed to create token",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
+ * Update token ages for all tokens
+ */
+export const updateTokenAges = async (req: Request, res: Response) => {
+  try {
+    logger.info("Token age update request received");
+
+    await tokenService.updateAllTokenAges();
+
+    res.json({
+      success: true,
+      message: "Token ages updated successfully",
+    });
+  } catch (error) {
+    logger.error("Error in updateTokenAges controller:", error);
+    res.status(500).json({
+      error: "Failed to update token ages",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
+ * Webhook endpoint for token creation from frontend
+ */
+export const tokenCreationWebhook = async (req: Request, res: Response) => {
+  try {
+    const {
+      modelName,
+      ticker,
+      huggingFaceLink,
+      tokenAddress,
+      transactionHash,
+      creatorAddress,
+    } = req.body;
+
+    // Validate required fields
+    if (
+      !modelName ||
+      !ticker ||
+      !huggingFaceLink ||
+      !tokenAddress ||
+      !transactionHash ||
+      !creatorAddress
+    ) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        required: [
+          "modelName",
+          "ticker",
+          "huggingFaceLink",
+          "tokenAddress",
+          "transactionHash",
+          "creatorAddress",
+        ],
+      });
+    }
+
+    logger.info(
+      `Token creation webhook received for: ${modelName} (${ticker})`
+    );
+
+    // Create token using the service
+    const newToken = await tokenService.createToken({
+      modelName,
+      ticker,
+      huggingFaceLink,
+      tokenAddress,
+      transactionHash,
+      creatorAddress,
+    });
+
+    logger.info(`Token created successfully via webhook: ${newToken._id}`);
+
+    res.status(201).json({
+      success: true,
+      message: "Token created successfully",
+      data: {
+        id: newToken._id,
+        tokenAddress: newToken.tokenAddress,
+        name: newToken.name,
+        symbol: newToken.symbol,
+        tokenAge: newToken.tokenAge,
+      },
+    });
+  } catch (error) {
+    logger.error("Error in tokenCreationWebhook controller:", error);
+    res.status(500).json({
+      error: "Failed to create token",
       details: error instanceof Error ? error.message : String(error),
     });
   }

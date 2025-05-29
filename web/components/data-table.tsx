@@ -44,6 +44,7 @@ type Item = {
   website: string;
   Singularity?: string;
   isGraduated?: boolean;
+  tokenAge?: number; // Age in days
 };
 
 const columns: ColumnDef<Item>[] = [
@@ -104,7 +105,7 @@ const columns: ColumnDef<Item>[] = [
                             row.getValue("contractAddress") as string
                           );
                           toast.success("Copied Token Address", {
-                            style: { background: '#22c55e', color: '#fff' },
+                            style: { background: "#22c55e", color: "#fff" },
                             duration: 3000,
                           });
                         }}
@@ -225,7 +226,8 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
-        ${(() => {
+        $
+        {(() => {
           const value = Number(row.getValue("priceInUSD"));
           const fixed = value.toFixed(20).replace(/\.?0+$/, "");
           const parts = fixed.split(".");
@@ -277,9 +279,9 @@ const columns: ColumnDef<Item>[] = [
 
       const valueA = getMarketCapValue(rowA.getValue("MarketCap"));
       const valueB = getMarketCapValue(rowB.getValue("MarketCap"));
-      
+
       return valueA - valueB;
-    }
+    },
   },
   {
     accessorKey: "isGraduated",
@@ -394,6 +396,29 @@ const columns: ColumnDef<Item>[] = [
     cell: ({ row }) => null,
   },
   { accessorKey: "website", header: "Website", cell: ({ row }) => null },
+  {
+    accessorKey: "tokenAge",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Age
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const age = row.getValue("tokenAge") as number;
+      return (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {age !== undefined ? `${age}d` : "N/A"}
+        </div>
+      );
+    },
+  },
 ];
 type MarketCapFilter = {
   operator: "<" | ">" | "=";
@@ -701,7 +726,11 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
             )}
           </div>
           {/* Popup - single instance for both first-time and manual triggering */}
-          <HowWorksPopup isOpen={isPopupOpen} onClose={handleClosePopup} router={router} />
+          <HowWorksPopup
+            isOpen={isPopupOpen}
+            onClose={handleClosePopup}
+            router={router}
+          />
           {/* Right Button */}
           <div className="flex flex-row gap-2">
             <SecondaryButton
