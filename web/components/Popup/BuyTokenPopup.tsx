@@ -195,7 +195,10 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       toast.success("PACA tokens approved successfully!", { id: "approve" });
     } catch (error) {
       console.error("Error in approval transaction:", error);
-      toast.error(`Approval failed: ${error instanceof Error ? error.message : "Unknown error"}`, { id: "approve" });
+      toast.error(
+        `Approval failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        { id: "approve" }
+      );
       throw error;
     }
 
@@ -226,7 +229,10 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       }
     } catch (error) {
       console.error("Error in launch transaction:", error);
-      toast.error(`Token creation failed: ${error instanceof Error ? error.message : "Unknown error"}`, { id: "launch" });
+      toast.error(
+        `Token creation failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        { id: "launch" }
+      );
       throw error;
     }
   };
@@ -258,7 +264,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center -pt-10 -top-[50px]  z-50">
       <div
         ref={popupRef}
         className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[567px] pt-1 backdrop-blur-lg relative"
@@ -349,10 +355,19 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
                       className="cursor-pointer"
                     >
                       <circle cx="12" cy="12" r="10" fill="#484848" />
-                      <text x="12" y="16" textAnchor="middle" fontSize="14" fill="#fff">i</text>
+                      <text
+                        x="12"
+                        y="16"
+                        textAnchor="middle"
+                        fontSize="14"
+                        fill="#fff"
+                      >
+                        i
+                      </text>
                     </svg>
                     <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
-                      This fee will be returned to you when the model reaches Singularity.
+                      This fee will be returned to you when the model reaches
+                      Singularity.
                     </div>
                   </div>
                 </div>
