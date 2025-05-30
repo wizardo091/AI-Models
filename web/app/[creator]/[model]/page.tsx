@@ -155,21 +155,26 @@ const usePriceHistoryUpdate = (tokenAddress: string | null) => {
       const now = Math.floor(Date.now() / 1000);
       const oneDayAgo = now - 24 * 60 * 60;
       // Schedule the update
-      await fetch(`${ENVS.API_URL}/api/price-history/schedule/${tokenAddress}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: oneDayAgo,
-          to: now,
-          resolutions: ["60"]
-        }),
-      });
+      await fetch(
+        `${ENVS.API_URL}/api/price-history/schedule/${tokenAddress}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: oneDayAgo,
+            to: now,
+            resolutions: ["60"],
+          }),
+        }
+      );
       // Poll for update completion (max 10 attempts, 2s apart)
       let attempts = 0;
       let updated = false;
       while (attempts < 10 && !updated) {
-        await new Promise(res => setTimeout(res, 2000));
-        const resp = await fetch(`${ENVS.API_URL}/udf/history?tokenAddress=${tokenAddress}&resolution=60&from=${oneDayAgo}&to=${now}`);
+        await new Promise((res) => setTimeout(res, 2000));
+        const resp = await fetch(
+          `${ENVS.API_URL}/udf/history?tokenAddress=${tokenAddress}&resolution=60&from=${oneDayAgo}&to=${now}`
+        );
         if (resp.ok) {
           const data = await resp.json();
           if (data && data.t && data.t.length > 0) {
@@ -179,7 +184,7 @@ const usePriceHistoryUpdate = (tokenAddress: string | null) => {
         attempts++;
       }
     } catch (error) {
-      console.error('Error updating price history:', error);
+      console.error("Error updating price history:", error);
     } finally {
       setIsUpdating(false);
     }
@@ -588,7 +593,8 @@ export default function CreatorModelPage({
     }
   }, [tokenDetail]);
 
-  const { updatePriceHistory, isUpdating } = usePriceHistoryUpdate(tokenAddress);
+  const { updatePriceHistory, isUpdating } =
+    usePriceHistoryUpdate(tokenAddress);
 
   if (isLoading) {
     return (
@@ -616,7 +622,7 @@ export default function CreatorModelPage({
   return (
     <main
       className="flex min-h-screen flex-col items-center justify-center"
-      style={{ zoom: isMobile ? 0 : 0.8 }}
+      style={{ zoom: 0.8 }}
     >
       {/* 3D Background */}
       <div className="absolute inset-0 z-0" style={{ pointerEvents: "none" }}>
@@ -626,13 +632,13 @@ export default function CreatorModelPage({
       {/* Main Content Container */}
       <div
         className={`text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 ${
-          isMobile ? "mx-auto " : "mx-auto w-full"
+          isMobile ? "mx-auto w-[100%] overflow-hidden " : "mx-auto w-full"
         }`}
       >
         {/* Content Grid */}
         <div
           className={`flex flex-col lg:flex-row gap-4 w-full max-w-full ${
-            isMobile ? "mt-32 px-4 ml-10" : "mt-40"
+            isMobile ? "mt-32 px-4 " : "mt-40"
           }`}
         >
           {/* Left Column */}
@@ -1152,7 +1158,11 @@ export default function CreatorModelPage({
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup isOpen={isHowWorksOpen} onClose={() => setIsHowWorksOpen(false)} router={router} />
+        <HowWorksPopup
+          isOpen={isHowWorksOpen}
+          onClose={() => setIsHowWorksOpen(false)}
+          router={router}
+        />
         <Footer />
         <Toaster position={isMobile ? "top-center" : "bottom-right"} />
       </div>
