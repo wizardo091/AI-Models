@@ -1343,6 +1343,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   // Validate amount
   const validateAmount = useCallback(
     (value: string) => {
+      // Allow empty string or "0"
+      if (!value || value === "0") return true;
+      
       const numValue = Number(value);
       const maxBalance = isBuyMode
         ? Number(tokens[selectedToken].balance)
@@ -1737,6 +1740,12 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             value={fromAmount}
             onChange={(e) => {
               const value = e.target.value;
+              // Allow empty string or "0"
+              if (!value || value === "0") {
+                setFromAmount("");
+                setToAmount("0");
+                return;
+              }
               if (validateAmount(value)) {
                 setFromAmount(value);
                 calculateOutputAmount(value);
