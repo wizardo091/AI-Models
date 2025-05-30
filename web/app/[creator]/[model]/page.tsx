@@ -1265,32 +1265,57 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
   // Calculate output amount based on known prices
   const calculateOutputAmount = useCallback(
-    (inputAmount: string) => {
-      if (!inputAmount || isNaN(Number(inputAmount))) {
+    async (inputAmount: string) => {
+      if (!inputAmount || isNaN(Number(inputAmount)) || !tokenAddress) {
         setToAmount("0");
         return;
       }
-
-      const amount = Number(inputAmount);
-      const modelPrice = tokenDetail?.Price || 0;
-      const inputTokenPrice = tokens[selectedToken].price;
-
-      if (modelPrice === 0 || inputTokenPrice === 0) {
+      try {
+        // Fetch the pair address from the factory contract
+        const factoryAddress = await readContract(config, {
+          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+          abi: [
+            {
+              "inputs": [],
+              "name": "factory",
+              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+              "stateMutability": "view",
+              "type": "function"
+            }
+          ] as Abi,
+          functionName: "factory",
+        }) as Address;
+        const pairAddress = await readContract(config, {
+          address: factoryAddress,
+          abi: [
+            {
+              "inputs": [
+                { "internalType": "address", "name": "tokenA", "type": "address" },
+                { "internalType": "address", "name": "tokenB", "type": "address" }
+              ],
+              "name": "getPair",
+              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+              "stateMutability": "view",
+              "type": "function"
+            }
+          ] as Abi,
+          functionName: "getPair",
+          args: [tokenAddress as Address, ENVS.PACAAI_CONTRACT_ADDRESS as Address],
+        }) as Address;
+        if (!pairAddress || pairAddress === zeroAddress) {
+          setToAmount("0");
+          return;
+        }
+        // Call the API endpoint
+        const resp = await fetch(`/api/simulateSwap?pairAddress=${pairAddress}&inputAmount=${inputAmount}&isBuy=${isBuyMode}`);
+        const data = await resp.json();
+        setToAmount(data.outputAmount || "0");
+      } catch (error) {
+        console.error("Error calculating output amount:", error);
         setToAmount("0");
-        return;
-      }
-
-      if (isBuyMode) {
-        // Buying MODEL: inputAmount * (inputTokenPrice / modelPrice)
-        const outputAmount = amount * (inputTokenPrice / modelPrice);
-        setToAmount(outputAmount.toFixed(18));
-      } else {
-        // Selling MODEL: inputAmount * (modelPrice / inputTokenPrice)
-        const outputAmount = amount * (modelPrice / inputTokenPrice);
-        setToAmount(outputAmount.toFixed(18));
       }
     },
-    [isBuyMode, selectedToken, tokenDetail, tokens]
+    [tokenAddress, isBuyMode, setToAmount]
   );
 
   // Calculate USD values
