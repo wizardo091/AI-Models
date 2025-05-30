@@ -1201,9 +1201,11 @@ const MetricItem = ({
 // Helper to format numbers with commas
 function formatWithCommas(value: string) {
   if (!value) return '';
-  const parts = value.replace(/,/g, '').split('.');
-  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return parts.join('.');
+  // Round to 2 decimal places for display
+  const num = Number(value.replace(/,/g, ''));
+  if (isNaN(num)) return value;
+  const rounded = num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return rounded;
 }
 
 // Helper to parse formatted numbers
@@ -1774,7 +1776,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           <input
             type="text"
             placeholder="0"
-            className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
+            className="bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-full focus:outline-none"
             value={formatWithCommas(fromAmount)}
             onChange={(e) => {
               const raw = parseFormattedNumber(e.target.value);
@@ -1871,7 +1873,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           <input
             type="text"
             placeholder="0"
-            className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
+            className="bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-full focus:outline-none"
             value={formatWithCommas(toAmount)}
             disabled
           />
