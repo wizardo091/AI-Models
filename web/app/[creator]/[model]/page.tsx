@@ -1198,6 +1198,19 @@ const MetricItem = ({
   </div>
 );
 
+// Helper to format numbers with commas
+function formatWithCommas(value: string) {
+  if (!value) return '';
+  const parts = value.replace(/,/g, '').split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return parts.join('.');
+}
+
+// Helper to parse formatted numbers
+function parseFormattedNumber(value: string) {
+  return value.replace(/,/g, '');
+}
+
 const SwapInterface: React.FC<SwapInterfaceProps> = ({
   modelData,
   tokenAddress,
@@ -1759,21 +1772,21 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             </div>
           )}
           <input
-            type="number"
+            type="text"
             placeholder="0"
             className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
-            value={fromAmount}
+            value={formatWithCommas(fromAmount)}
             onChange={(e) => {
-              const value = e.target.value;
+              const raw = parseFormattedNumber(e.target.value);
               // Allow empty string or "0"
-              if (!value || value === "0") {
+              if (!raw || raw === "0") {
                 setFromAmount("");
                 setToAmount("0");
                 return;
               }
-              if (validateAmount(value)) {
-                setFromAmount(value);
-                calculateOutputAmount(value);
+              if (validateAmount(raw)) {
+                setFromAmount(raw);
+                calculateOutputAmount(raw);
               }
             }}
           />
@@ -1856,10 +1869,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             </span>
           </div>
           <input
-            type="number"
+            type="text"
             placeholder="0"
             className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
-            value={toAmount}
+            value={formatWithCommas(toAmount)}
             disabled
           />
         </div>
