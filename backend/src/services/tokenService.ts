@@ -671,19 +671,23 @@ class TokenService {
       const totalSupply = parseInt(
         ethers.utils.formatEther(contractTokenInfo.data.supply)
       );
-      
+
       // Get the balance of the address to subtract
       const addressToSubtract = "0x7b19b8dbddddcdb5779350078cfe6704dcf524af";
       let circulatingSupply = totalSupply;
-      
+
       if (this.provider) {
         const tokenContract = new ethers.Contract(
           contractTokenInfo.token,
           FERC20_ABI.abi,
           this.provider
         );
-        const balanceToSubtract = await tokenContract.balanceOf(addressToSubtract);
-        const balanceInEther = parseFloat(ethers.utils.formatEther(balanceToSubtract));
+        const balanceToSubtract = await tokenContract.balanceOf(
+          addressToSubtract
+        );
+        const balanceInEther = parseFloat(
+          ethers.utils.formatEther(balanceToSubtract)
+        );
         circulatingSupply = totalSupply - balanceInEther;
       }
 
@@ -703,6 +707,7 @@ class TokenService {
 
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
+        AgentToken: contractTokenInfo.agentToken,
         MarketCap: this.formatCurrencyValue(marketCap.toString()),
         TotalSupply: this.formatNumberValue(totalSupply.toString()),
         CirculatingSupply: this.formatNumberValue(circulatingSupply.toString()),
@@ -934,6 +939,7 @@ class TokenService {
       // If all retries fail, return a pending token
       return {
         Token: `PENDING: ${tokenAddress.substring(0, 8)}`,
+        AgentToken: `PENDING: ${tokenAddress.substring(0, 8)}`,
         MarketCap: "PENDING",
         TotalSupply: "0",
         CirculatingSupply: "0",

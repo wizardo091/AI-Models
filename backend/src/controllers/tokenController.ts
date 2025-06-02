@@ -40,6 +40,7 @@ let lastFetchTime: number = 0;
           {
             $set: {
               Token: token.Token,
+              AgentToken: token.AgentToken,
               MarketCap: token.MarketCap,
               hrChg24: token.hrChg24,
               imgurl: token.imgurl,
