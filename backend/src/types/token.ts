@@ -3,6 +3,8 @@ import { BigNumber } from "ethers";
 export interface TokenInfo {
   Token: string;
   MarketCap: string;
+  TotalSupply: string;
+  CirculatingSupply: string;
   hrChg24: string;
   imgurl: string;
   TVL: string;
@@ -14,7 +16,7 @@ export interface TokenInfo {
   graduationTime: number;
   priceInPaca: string;
   priceInUSD: string;
-  verifiedAt?: number;
+  verifiedAt: number;
   warningMessage?: string;
 }
 

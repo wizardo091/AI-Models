@@ -35,6 +35,8 @@ type TokenDetail = {
   TVL: number;
   Volume: number;
   Holders: number;
+  TotalSupply?: string;
+  CirculatingSupply?: string;
 };
 
 // Type definitions
@@ -385,6 +387,8 @@ export default function CreatorModelPage({
                 TVL: tvlValue,
                 Volume: volumeValue,
                 Holders: holders,
+                TotalSupply: matchingToken.TotalSupply,
+                CirculatingSupply: matchingToken.CirculatingSupply,
               };
 
               console.log("Setting token details with holders:", tokenDetails);
@@ -1928,7 +1932,7 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
         Token Data
       </span>
       <div
-        className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-3"} gap-4 md:gap-6 bg-[#151515] p-3 md:p-4 rounded-lg border border-[#333]`}
+        className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-4"} gap-4 md:gap-6 bg-[#151515] p-3 md:p-4 rounded-lg border border-[#333]`}
       >
         {/* First Row */}
         <TokenMetric
@@ -1945,14 +1949,11 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
               : "$0"
           }
         />
-        {!isMobile && (
-          <TokenMetric
-            label="24h Chg"
-            value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
-            isPositive={tokenDetail?.hrChg24 >= 0}
-          />
-        )}
-        {/* Second Row */}
+        <TokenMetric
+          label="24h Chg"
+          value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
+          isPositive={tokenDetail?.hrChg24 >= 0}
+        />
         <TokenMetric
           label="TVL"
           value={
@@ -1960,6 +1961,15 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
               ? formatCurrency(tokenDetail.TVL)
               : "$0"
           }
+        />
+        {/* Second Row */}
+        <TokenMetric
+          label="Total Supply"
+          value={tokenDetail?.TotalSupply || "0"}
+        />
+        <TokenMetric
+          label="Circulating"
+          value={tokenDetail?.CirculatingSupply || "0"}
         />
         <TokenMetric
           label="Volume"
@@ -1969,32 +1979,14 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
               : "$0"
           }
         />
-        {isMobile ? (
-          <TokenMetric
-            label="24h Chg"
-            value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
-            isPositive={tokenDetail?.hrChg24 >= 0}
-          />
-        ) : (
-          <TokenMetric
-            label="Holders"
-            value={
-              tokenDetail?.Holders?.toLocaleString("en-US") ||
-              holderCount?.toLocaleString("en-US") ||
-              "0"
-            }
-          />
-        )}
-        {isMobile && (
-          <TokenMetric
-            label="Holders"
-            value={
-              tokenDetail?.Holders?.toLocaleString("en-US") ||
-              holderCount?.toLocaleString("en-US") ||
-              "0"
-            }
-          />
-        )}
+        <TokenMetric
+          label="Holders"
+          value={
+            tokenDetail?.Holders?.toLocaleString("en-US") ||
+            holderCount?.toLocaleString("en-US") ||
+            "0"
+          }
+        />
       </div>
     </div>
   );

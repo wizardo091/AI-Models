@@ -17,6 +17,8 @@ interface ITokenList extends mongoose.Document {
   verifiedAt: number;
   warningMessage: string;
   lastUpdated: Date;
+  TotalSupply?: string;
+  CirculatingSupply?: string;
 }
 
 const TokenListSchema = new mongoose.Schema<ITokenList>({
@@ -36,6 +38,8 @@ const TokenListSchema = new mongoose.Schema<ITokenList>({
   verifiedAt: { type: Number, required: false },
   warningMessage: { type: String, required: false },
   lastUpdated: { type: Date, default: Date.now },
+  TotalSupply: { type: String, required: false },
+  CirculatingSupply: { type: String, required: false },
 });
 
 const TokenList = mongoose.model<ITokenList>("TokenList", TokenListSchema);

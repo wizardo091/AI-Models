@@ -662,25 +662,34 @@ class TokenService {
         Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
       );
       const priceChange = (currentPrice / prevPrice - 1) * 100;
-      /*console.log(
-        contractTokenInfo.token,
-        currentPrice,
-        prevPrice,
-        priceChange,
-        `${parseFloat(priceChange.toFixed(2))}%`
-      );*/
 
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
       const priceInUSD = pacaInUSD * currentPrice;
 
-      // Calculate Market Cap
-      const supply = parseInt(
+      // Calculate Total Supply and Circulating Supply
+      const totalSupply = parseInt(
         ethers.utils.formatEther(contractTokenInfo.data.supply)
       );
-      const marketCap = supply * priceInUSD;
+      
+      // Get the balance of the address to subtract
+      const addressToSubtract = "0x7b19b8dbddddcdb5779350078cfe6704dcf524af";
+      let circulatingSupply = totalSupply;
+      
+      if (this.provider) {
+        const tokenContract = new ethers.Contract(
+          contractTokenInfo.token,
+          FERC20_ABI.abi,
+          this.provider
+        );
+        const balanceToSubtract = await tokenContract.balanceOf(addressToSubtract);
+        const balanceInEther = parseFloat(ethers.utils.formatEther(balanceToSubtract));
+        circulatingSupply = totalSupply - balanceInEther;
+      }
 
-      // Caculate TVL
+      const marketCap = circulatingSupply * priceInUSD;
+
+      // Calculate TVL
       const tvl = pacaInUSD * reserve1;
 
       // Calculate Volume 24hr change
@@ -695,6 +704,8 @@ class TokenService {
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
         MarketCap: this.formatCurrencyValue(marketCap.toString()),
+        TotalSupply: this.formatNumberValue(totalSupply.toString()),
+        CirculatingSupply: this.formatNumberValue(circulatingSupply.toString()),
         hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(tvl.toString()),
@@ -734,6 +745,26 @@ class TokenService {
       }
     } catch (error) {
       return "$0";
+    }
+  }
+
+  private formatNumberValue(value: string): string {
+    try {
+      const numValue = parseFloat(value);
+      if (isNaN(numValue)) return "0";
+
+      // Format with appropriate suffix (K, M, B)
+      if (numValue >= 1e9) {
+        return `${(numValue / 1e9).toFixed(1)}B`;
+      } else if (numValue >= 1e6) {
+        return `${(numValue / 1e6).toFixed(1)}M`;
+      } else if (numValue >= 1e3) {
+        return `${(numValue / 1e3).toFixed(1)}K`;
+      } else {
+        return numValue.toFixed(0);
+      }
+    } catch (error) {
+      return "0";
     }
   }
 
@@ -904,6 +935,8 @@ class TokenService {
       return {
         Token: `PENDING: ${tokenAddress.substring(0, 8)}`,
         MarketCap: "PENDING",
+        TotalSupply: "0",
+        CirculatingSupply: "0",
         hrChg24: "PENDING",
         imgurl: "",
         TVL: "PENDING",
