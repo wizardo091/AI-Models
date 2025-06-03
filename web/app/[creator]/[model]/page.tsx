@@ -252,31 +252,18 @@ export default function CreatorModelPage({
     }
   );
 
-  // Get token address from model name
-  const getTokenAddress = async () => {
+  // Get token details from model name
+  const getTokenDetails = async () => {
     try {
       const response = await axios.get(
-        `${ENVS.API_URL}/tokens/tokenAddress/${creator}/${model}`
+        `${ENVS.API_URL}/tokens/tokenDetails/${creator}/${model}`
       );
-      const tokenAddress = response.data.contractAddress;
-      console.log("✅ Found matching token:", tokenAddress);
-
-      if (!tokenAddress || tokenAddress === zeroAddress) {
-        console.log("Invalid token address received");
-        return;
-      }
-
-      // Set the token address
-      setTokenAddress(tokenAddress);
-
-      // Fetch token data from API
-      const tokenResponse = await axios.get(`${ENVS.API_URL}/tokens`);
-      const matchingToken = tokenResponse.data.find(
-        (token: any) =>
-          token.contractAddress?.toLowerCase() === tokenAddress.toLowerCase()
-      );
+      const matchingToken = response.data;
 
       if (matchingToken) {
+        // Set the token address
+        setTokenAddress(matchingToken.contractAddress);
+
         console.log("Found matching token data:", matchingToken);
         // Use symbol or id for ticker, with fallback to model name
         const tickerValue = matchingToken.symbol || matchingToken.id || model;
@@ -465,7 +452,7 @@ export default function CreatorModelPage({
   };
 
   useEffect(() => {
-    getTokenAddress();
+    getTokenDetails();
   }, [creator, model]);
 
   useEffect(() => {
@@ -1204,17 +1191,20 @@ const MetricItem = ({
 
 // Helper to format numbers with commas
 function formatWithCommas(value: string) {
-  if (!value) return '';
+  if (!value) return "";
   // Round to 2 decimal places for display
-  const num = Number(value.replace(/,/g, ''));
+  const num = Number(value.replace(/,/g, ""));
   if (isNaN(num)) return value;
-  const rounded = num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const rounded = num.toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
   return rounded;
 }
 
 // Helper to parse formatted numbers
 function parseFormattedNumber(value: string) {
-  return value.replace(/,/g, '');
+  return value.replace(/,/g, "");
 }
 
 const SwapInterface: React.FC<SwapInterfaceProps> = ({
@@ -1291,42 +1281,47 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       }
       try {
         // Fetch the pair address from the factory contract
-        const factoryAddress = await readContract(config, {
+        const factoryAddress = (await readContract(config, {
           address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
           abi: [
             {
-              "inputs": [],
-              "name": "factory",
-              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
-              "stateMutability": "view",
-              "type": "function"
-            }
+              inputs: [],
+              name: "factory",
+              outputs: [{ internalType: "address", name: "", type: "address" }],
+              stateMutability: "view",
+              type: "function",
+            },
           ] as Abi,
           functionName: "factory",
-        }) as Address;
-        const pairAddress = await readContract(config, {
+        })) as Address;
+        const pairAddress = (await readContract(config, {
           address: factoryAddress,
           abi: [
             {
-              "inputs": [
-                { "internalType": "address", "name": "tokenA", "type": "address" },
-                { "internalType": "address", "name": "tokenB", "type": "address" }
+              inputs: [
+                { internalType: "address", name: "tokenA", type: "address" },
+                { internalType: "address", name: "tokenB", type: "address" },
               ],
-              "name": "getPair",
-              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
-              "stateMutability": "view",
-              "type": "function"
-            }
+              name: "getPair",
+              outputs: [{ internalType: "address", name: "", type: "address" }],
+              stateMutability: "view",
+              type: "function",
+            },
           ] as Abi,
           functionName: "getPair",
-          args: [tokenAddress as Address, ENVS.PACAAI_CONTRACT_ADDRESS as Address],
-        }) as Address;
+          args: [
+            tokenAddress as Address,
+            ENVS.PACAAI_CONTRACT_ADDRESS as Address,
+          ],
+        })) as Address;
         if (!pairAddress || pairAddress === zeroAddress) {
           setToAmount("0");
           return;
         }
         // Call the API endpoint
-        const resp = await fetch(`/api/simulateSwap?pairAddress=${pairAddress}&inputAmount=${inputAmount}&isBuy=${isBuyMode}`);
+        const resp = await fetch(
+          `/api/simulateSwap?pairAddress=${pairAddress}&inputAmount=${inputAmount}&isBuy=${isBuyMode}`
+        );
         const data = await resp.json();
         setToAmount(data.outputAmount || "0");
       } catch (error) {
@@ -1389,7 +1384,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     (value: string) => {
       // Allow empty string or "0"
       if (!value || value === "0") return true;
-      
+
       const numValue = Number(value);
       const maxBalance = isBuyMode
         ? Number(tokens[selectedToken].balance)
