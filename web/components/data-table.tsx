@@ -815,7 +815,33 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                     >
                       <TableCell className="py-4">
                         {/* Mobile-specific Token cell rendering */}
-                        <div className="flex items-center gap-2">
+                        <Link
+                          href={(() => {
+                            const fullName = row.getValue("Token") as string;
+                            const model = fullName.replace("model ", "");
+                            const website =
+                              (row.getValue("website") as string) || "";
+
+                            // Extract creator and model from website URL properly
+                            let creator = model.split("-")[0];
+                            if (website) {
+                              const match = website.match(
+                                /huggingface\.co\/([^/]+)\/([^/]+)/
+                              );
+                              if (match) {
+                                creator = match[1];
+                                const urlModel = match[2];
+                                if (urlModel) {
+                                  return `/${creator}/${urlModel}`;
+                                }
+                              }
+                            }
+
+                            // Fallback to default formatting
+                            return `/${creator}/${model}`;
+                          })()}
+                          className="flex items-center gap-2"
+                        >
                           <img
                             src={row.getValue("imgurl")}
                             alt={row.getValue("Token") as string}
@@ -834,16 +860,59 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                               )}
                             </p>
                             <p className="text-[10px] font-regular font-Ubuntu text-[#fff] rounded-[6px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[1px] border-[#fff] border-opacity-20 border-[1px] px-1 mt-1 w-fit">
-                              {(
-                                row.getValue("contractAddress") as string
-                              )?.slice(0, 4)}
-                              ...
-                              {(
-                                row.getValue("contractAddress") as string
-                              )?.slice(-3)}
+                              <div className="flex items-center gap-1">
+                                <span>
+                                  {(
+                                    row.getValue("contractAddress") as string
+                                  )?.slice(0, 4)}
+                                  ...
+                                  {(
+                                    row.getValue("contractAddress") as string
+                                  )?.slice(-3)}
+                                </span>
+                                <button
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    navigator.clipboard.writeText(
+                                      row.getValue("contractAddress") as string
+                                    );
+                                    toast.success("Copied Token Address", {
+                                      style: {
+                                        background: "#22c55e",
+                                        color: "#fff",
+                                      },
+                                      duration: 3000,
+                                    });
+                                  }}
+                                  className="p-0.5 rounded-md hover:bg-white/10"
+                                  title="Copy address"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="10"
+                                    height="10"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <rect
+                                      x="9"
+                                      y="9"
+                                      width="13"
+                                      height="13"
+                                      rx="2"
+                                      ry="2"
+                                    ></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                  </svg>
+                                </button>
+                              </div>
                             </p>
                           </div>
-                        </div>
+                        </Link>
                       </TableCell>
                       <TableCell className="py-4">
                         <div className="text-[14px] font-bold font-Ubuntu">
