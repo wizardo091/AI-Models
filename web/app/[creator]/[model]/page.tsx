@@ -17,6 +17,7 @@ import Bonding from "@/abi/Bonding.json";
 import PacaAI from "@/abi/PacaAI.json";
 import FRouter from "@/abi/FRouter.json";
 import FFactory from "@/abi/FFactory.json";
+import { abi as uniswapRouterAbi } from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
 
 import { ENVS } from "@/configuration";
 import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
@@ -59,6 +60,8 @@ type TokenDetails = Record<Token, TokenInfo>;
 interface SwapInterfaceProps {
   modelData: IModel;
   tokenAddress: string | null;
+  agentTokenAddress: string | null;
+  isGraduated: boolean;
   tokenBalances: Record<string, string>;
   setTokenBalances: React.Dispatch<
     React.SetStateAction<Record<string, string>>
@@ -209,6 +212,9 @@ export default function CreatorModelPage({
   const offset = 20;
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string>(zeroAddress);
+  const [agentTokenAddress, setAgentTokenAddress] =
+    useState<string>(zeroAddress);
+  const [isGraduated, setIsGraduated] = useState<boolean>(false);
   const [ticker, setTicker] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<
@@ -267,6 +273,8 @@ export default function CreatorModelPage({
       if (matchingToken) {
         // Set the token address
         setTokenAddress(matchingToken.contractAddress);
+        setAgentTokenAddress(matchingToken.AgentToken);
+        setIsGraduated(matchingToken.isGraduated);
 
         console.log("Found matching token data:", matchingToken);
         // Use symbol or id for ticker, with fallback to model name
@@ -1108,6 +1116,8 @@ export default function CreatorModelPage({
                 <SwapInterface
                   modelData={modelData}
                   tokenAddress={tokenAddress}
+                  agentTokenAddress={agentTokenAddress}
+                  isGraduated={isGraduated}
                   tokenBalances={tokenBalances}
                   setTokenBalances={setTokenBalances}
                   usdEquivalent={usdEquivalent}
@@ -1214,6 +1224,8 @@ function parseFormattedNumber(value: string) {
 const SwapInterface: React.FC<SwapInterfaceProps> = ({
   modelData,
   tokenAddress,
+  agentTokenAddress,
+  isGraduated,
   tokenBalances,
   setTokenBalances,
   usdEquivalent,
@@ -1284,31 +1296,47 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         return;
       }
       try {
-        // Calculate Swap fee for buy method
-        const fee = (await readContract(config, {
-          address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
-          abi: FFactory.abi as Abi,
-          functionName: "buyTax",
-        })) as bigint;
+        if (!isGraduated) {
+          // Calculate Swap fee for buy method
+          const fee = (await readContract(config, {
+            address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
+            abi: FFactory.abi as Abi,
+            functionName: "buyTax",
+          })) as bigint;
 
-        const txFee = (fee * parseEther(inputAmount)) / toBigInt(100);
+          const txFee = (fee * parseEther(inputAmount)) / toBigInt(100);
 
-        // Fetch the output amount from FRouter contract
-        const args = isBuyMode
-          ? [
-              tokenAddress,
-              ENVS.PACAAI_CONTRACT_ADDRESS,
-              parseEther(inputAmount) - txFee,
-            ]
-          : [tokenAddress, zeroAddress, parseEther(inputAmount)];
-        const outputAmount = (await readContract(config, {
-          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-          abi: FRouter.abi as Abi,
-          functionName: "getAmountsOut",
-          args: args,
-        })) as bigint;
+          // Fetch the output amount from FRouter contract
+          const args = isBuyMode
+            ? [
+                tokenAddress,
+                ENVS.PACAAI_CONTRACT_ADDRESS,
+                parseEther(inputAmount) - txFee,
+              ]
+            : [tokenAddress, zeroAddress, parseEther(inputAmount)];
+          const outputAmount = (await readContract(config, {
+            address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+            abi: FRouter.abi as Abi,
+            functionName: "getAmountsOut",
+            args: args,
+          })) as bigint;
 
-        setToAmount(formatEther(outputAmount) || "0");
+          setToAmount(formatEther(outputAmount) || "0");
+        } else {
+          const path = isBuyMode
+            ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
+            : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+
+          // Fetch the estimated output amount from UniswapV2 Router Contract
+          const outputAmount = (await readContract(config, {
+            address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
+            abi: uniswapRouterAbi as Abi,
+            functionName: "getAmountsOut",
+            args: [parseEther(inputAmount), path],
+          })) as bigint[];
+
+          setToAmount(formatEther(outputAmount[1]) || "0");
+        }
       } catch (error) {
         console.error("Error calculating output amount:", error);
         setToAmount("0");
@@ -1318,7 +1346,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   );
 
   const debouncedCalculate = useMemo(
-    () => debounce(calculateOutputAmount, 400),
+    () => debounce(calculateOutputAmount, 500),
     [calculateOutputAmount]
   );
 
@@ -1444,212 +1472,221 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     try {
       const amountInBigInt = parseEther(fromAmount);
 
-      if (isBuyMode) {
-        // Check current PacaAI allowance first
-        try {
-          const currentAllowance = (await readContract(config, {
-            address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-            abi: PacaAI.abi as Abi,
-            functionName: "allowance",
-            args: [
-              userAddress as Address,
-              ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-            ],
-          })) as bigint;
+      if (!isGraduated) {
+        if (isBuyMode) {
+          // Check current PacaAI allowance first
+          try {
+            const currentAllowance = (await readContract(config, {
+              address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
+              abi: PacaAI.abi as Abi,
+              functionName: "allowance",
+              args: [
+                userAddress as Address,
+                ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+              ],
+            })) as bigint;
 
-          // Only request approval if needed
-          if (currentAllowance < amountInBigInt) {
-            setIsApproving(true);
-            toast.loading("Approving tokens...", { id: "approve" });
-            try {
-              const approveTx = await writeContract(config, {
-                address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-                abi: PacaAI.abi as Abi,
-                functionName: "approve",
-                args: [ENVS.ROUTER_CONTRACT_ADDRESS as Address, amountInBigInt],
-              });
-
-              // Log the approval transaction hash
-              console.log("Approval transaction sent:", approveTx);
-
+            // Only request approval if needed
+            if (currentAllowance < amountInBigInt) {
+              setIsApproving(true);
+              toast.loading("Approving tokens...", { id: "approve" });
               try {
-                // Wait for the approval transaction with timeout
-                console.log("Waiting for approval confirmation...");
-                const receipt = await publicClient.waitForTransactionReceipt({
-                  hash: approveTx,
-                  timeout: 60_000, // 60 seconds timeout
+                const approveTx = await writeContract(config, {
+                  address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
+                  abi: PacaAI.abi as Abi,
+                  functionName: "approve",
+                  args: [
+                    ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+                    amountInBigInt,
+                  ],
                 });
-                console.log("Approval confirmed:", receipt);
-                setIsApproving(false);
-                toast.success("Tokens approved successfully!", {
-                  id: "approve",
-                });
+
+                // Log the approval transaction hash
+                console.log("Approval transaction sent:", approveTx);
+
+                try {
+                  // Wait for the approval transaction with timeout
+                  console.log("Waiting for approval confirmation...");
+                  const receipt = await publicClient.waitForTransactionReceipt({
+                    hash: approveTx,
+                    timeout: 60_000, // 60 seconds timeout
+                  });
+                  console.log("Approval confirmed:", receipt);
+                  setIsApproving(false);
+                  toast.success("Tokens approved successfully!", {
+                    id: "approve",
+                  });
+                } catch (error) {
+                  console.error(
+                    "Error waiting for approval confirmation:",
+                    error
+                  );
+                  setIsApproving(false);
+                  toast.error("Token approval failed", { id: "approve" });
+                  throw error;
+                }
               } catch (error) {
-                console.error(
-                  "Error waiting for approval confirmation:",
-                  error
-                );
+                console.error("Error in approval transaction:", error);
                 setIsApproving(false);
                 toast.error("Token approval failed", { id: "approve" });
                 throw error;
               }
-            } catch (error) {
-              console.error("Error in approval transaction:", error);
-              setIsApproving(false);
-              toast.error("Token approval failed", { id: "approve" });
-              throw error;
             }
-          }
 
-          // Now proceed with the swap
-          toast.loading(
-            `Swapping ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}...`,
-            { id: "swap" }
-          );
-          const swapTx = await writeContract(config, {
-            address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
-            abi: Bonding.abi as Abi,
-            functionName: "buy",
-            args: [amountInBigInt, tokenAddress as Address],
-          });
-
-          console.log("Swap transaction sent:", swapTx);
-          setIsSwapping(true);
-
-          try {
-            const receipt = await publicClient.waitForTransactionReceipt({
-              hash: swapTx,
-              timeout: 60_000,
-            });
-            console.log("Swap confirmed:", receipt);
-            setIsSwapping(false);
-            // Update price history after successful swap
-            await updatePriceHistory();
-            // Refresh balances after successful swap
-            await updateTokenBalances();
-            // Clear inputs after successful swap
-            setFromAmount("");
-            setToAmount("");
-            setUsdEquivalent("0.00");
-            setOutputUsdEquivalent("0.00");
-            toast.success(
-              `Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`,
+            // Now proceed with the swap
+            toast.loading(
+              `Swapping ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}...`,
               { id: "swap" }
             );
+            const swapTx = await writeContract(config, {
+              address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
+              abi: Bonding.abi as Abi,
+              functionName: "buy",
+              args: [amountInBigInt, tokenAddress as Address],
+            });
+
+            console.log("Swap transaction sent:", swapTx);
+            setIsSwapping(true);
+
+            try {
+              const receipt = await publicClient.waitForTransactionReceipt({
+                hash: swapTx,
+                timeout: 60_000,
+              });
+              console.log("Swap confirmed:", receipt);
+              setIsSwapping(false);
+              // Update price history after successful swap
+              await updatePriceHistory();
+              // Refresh balances after successful swap
+              await updateTokenBalances();
+              // Clear inputs after successful swap
+              setFromAmount("");
+              setToAmount("");
+              setUsdEquivalent("0.00");
+              setOutputUsdEquivalent("0.00");
+              toast.success(
+                `Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`,
+                { id: "swap" }
+              );
+            } catch (error) {
+              console.error("Error waiting for swap confirmation:", error);
+              setIsSwapping(false);
+              toast.error("Swap transaction failed", { id: "swap" });
+              throw error;
+            }
           } catch (error) {
-            console.error("Error waiting for swap confirmation:", error);
+            console.error("Error in buy process:", error);
+            setIsApproving(false);
             setIsSwapping(false);
-            toast.error("Swap transaction failed", { id: "swap" });
+            toast.error("Transaction failed", { id: "swap" });
             throw error;
           }
-        } catch (error) {
-          console.error("Error in buy process:", error);
-          setIsApproving(false);
-          setIsSwapping(false);
-          toast.error("Transaction failed", { id: "swap" });
-          throw error;
+        } else {
+          // For selling, approve MODEL token directly to Router contract
+          try {
+            const currentAllowance = (await readContract(config, {
+              address: tokenAddress as Address,
+              abi: FERC20.abi as Abi,
+              functionName: "allowance",
+              args: [
+                userAddress as Address,
+                ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+              ],
+            })) as bigint;
+
+            if (currentAllowance < amountInBigInt) {
+              setIsApproving(true);
+              toast.loading("Approving tokens...", { id: "approve" });
+              try {
+                const approveTx = await writeContract(config, {
+                  address: tokenAddress as Address,
+                  abi: FERC20.abi as Abi,
+                  functionName: "approve",
+                  args: [
+                    ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+                    amountInBigInt,
+                  ],
+                });
+
+                console.log("Approval transaction sent:", approveTx);
+
+                try {
+                  const receipt = await publicClient.waitForTransactionReceipt({
+                    hash: approveTx,
+                    timeout: 60_000,
+                  });
+                  console.log("Approval confirmed:", receipt);
+                  setIsApproving(false);
+                  toast.success("Tokens approved successfully!", {
+                    id: "approve",
+                  });
+                } catch (error) {
+                  console.error(
+                    "Error waiting for approval confirmation:",
+                    error
+                  );
+                  setIsApproving(false);
+                  toast.error("Token approval failed", { id: "approve" });
+                  throw error;
+                }
+              } catch (error) {
+                console.error("Error in approval transaction:", error);
+                setIsApproving(false);
+                toast.error("Token approval failed", { id: "approve" });
+                throw error;
+              }
+            }
+
+            // Now proceed with the sell
+            toast.loading(
+              `Swapping ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}...`,
+              { id: "swap" }
+            );
+            const sellTx = await writeContract(config, {
+              address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
+              abi: Bonding.abi as Abi,
+              functionName: "sell",
+              args: [amountInBigInt, tokenAddress as Address],
+            });
+
+            console.log("Sell transaction sent:", sellTx);
+            setIsSwapping(true);
+
+            try {
+              const receipt = await publicClient.waitForTransactionReceipt({
+                hash: sellTx,
+                timeout: 60_000,
+              });
+              console.log("Sell confirmed:", receipt);
+              setIsSwapping(false);
+              // Update price history after successful swap
+              await updatePriceHistory();
+              // Refresh balances after successful swap
+              await updateTokenBalances();
+              // Clear inputs after successful swap
+              setFromAmount("");
+              setToAmount("");
+              setUsdEquivalent("0.00");
+              setOutputUsdEquivalent("0.00");
+              toast.success(
+                `Successfully swapped ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}!`,
+                { id: "swap" }
+              );
+            } catch (error) {
+              console.error("Error waiting for sell confirmation:", error);
+              setIsSwapping(false);
+              toast.error("Swap transaction failed", { id: "swap" });
+              throw error;
+            }
+          } catch (error) {
+            console.error("Error in sell process:", error);
+            setIsApproving(false);
+            setIsSwapping(false);
+            toast.error("Transaction failed", { id: "swap" });
+            throw error;
+          }
         }
       } else {
-        // For selling, approve MODEL token directly to Router contract
-        try {
-          const currentAllowance = (await readContract(config, {
-            address: tokenAddress as Address,
-            abi: FERC20.abi as Abi,
-            functionName: "allowance",
-            args: [
-              userAddress as Address,
-              ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-            ],
-          })) as bigint;
-
-          if (currentAllowance < amountInBigInt) {
-            setIsApproving(true);
-            toast.loading("Approving tokens...", { id: "approve" });
-            try {
-              const approveTx = await writeContract(config, {
-                address: tokenAddress as Address,
-                abi: FERC20.abi as Abi,
-                functionName: "approve",
-                args: [ENVS.ROUTER_CONTRACT_ADDRESS as Address, amountInBigInt],
-              });
-
-              console.log("Approval transaction sent:", approveTx);
-
-              try {
-                const receipt = await publicClient.waitForTransactionReceipt({
-                  hash: approveTx,
-                  timeout: 60_000,
-                });
-                console.log("Approval confirmed:", receipt);
-                setIsApproving(false);
-                toast.success("Tokens approved successfully!", {
-                  id: "approve",
-                });
-              } catch (error) {
-                console.error(
-                  "Error waiting for approval confirmation:",
-                  error
-                );
-                setIsApproving(false);
-                toast.error("Token approval failed", { id: "approve" });
-                throw error;
-              }
-            } catch (error) {
-              console.error("Error in approval transaction:", error);
-              setIsApproving(false);
-              toast.error("Token approval failed", { id: "approve" });
-              throw error;
-            }
-          }
-
-          // Now proceed with the sell
-          toast.loading(
-            `Swapping ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}...`,
-            { id: "swap" }
-          );
-          const sellTx = await writeContract(config, {
-            address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
-            abi: Bonding.abi as Abi,
-            functionName: "sell",
-            args: [amountInBigInt, tokenAddress as Address],
-          });
-
-          console.log("Sell transaction sent:", sellTx);
-          setIsSwapping(true);
-
-          try {
-            const receipt = await publicClient.waitForTransactionReceipt({
-              hash: sellTx,
-              timeout: 60_000,
-            });
-            console.log("Sell confirmed:", receipt);
-            setIsSwapping(false);
-            // Update price history after successful swap
-            await updatePriceHistory();
-            // Refresh balances after successful swap
-            await updateTokenBalances();
-            // Clear inputs after successful swap
-            setFromAmount("");
-            setToAmount("");
-            setUsdEquivalent("0.00");
-            setOutputUsdEquivalent("0.00");
-            toast.success(
-              `Successfully swapped ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}!`,
-              { id: "swap" }
-            );
-          } catch (error) {
-            console.error("Error waiting for sell confirmation:", error);
-            setIsSwapping(false);
-            toast.error("Swap transaction failed", { id: "swap" });
-            throw error;
-          }
-        } catch (error) {
-          console.error("Error in sell process:", error);
-          setIsApproving(false);
-          setIsSwapping(false);
-          toast.error("Transaction failed", { id: "swap" });
-          throw error;
-        }
       }
     } catch (error) {
       console.error("Error in swap process:", error);
