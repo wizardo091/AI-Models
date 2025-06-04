@@ -677,14 +677,25 @@ export default function CreatorModelPage({
                       <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 mt-2">
                         <div className="flex items-center gap-2 text-xs md:text-[14px] font-regular text-[#fff] bg-[#252525] rounded-md px-2 py-1 md:px-3 md:py-1.5">
                           <span className="truncate max-w-[80px] md:max-w-[120px]">
-                            {(tokenAddress as string)?.slice(0, 6)}...
-                            {(tokenAddress as string)?.slice(-4)}
+                            {(
+                              (isGraduated
+                                ? agentTokenAddress
+                                : tokenAddress) as string
+                            )?.slice(0, 6)}
+                            ...
+                            {(
+                              (isGraduated
+                                ? agentTokenAddress
+                                : tokenAddress) as string
+                            )?.slice(-4)}
                           </span>
                           <button
                             onClick={(e) => {
                               e.preventDefault();
                               navigator.clipboard.writeText(
-                                tokenAddress as string
+                                (isGraduated
+                                  ? agentTokenAddress
+                                  : tokenAddress) as string
                               );
                               toast.success("Copied Token Address", {
                                 style: { background: "#22c55e", color: "#fff" },
