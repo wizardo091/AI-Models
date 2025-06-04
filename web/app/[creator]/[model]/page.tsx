@@ -17,7 +17,7 @@ import Bonding from "@/abi/Bonding.json";
 import PacaAI from "@/abi/PacaAI.json";
 import FRouter from "@/abi/FRouter.json";
 import FFactory from "@/abi/FFactory.json";
-import { abi as uniswapRouterAbi } from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
+import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
 
 import { ENVS } from "@/configuration";
 import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
@@ -1341,7 +1341,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           // Fetch the estimated output amount from UniswapV2 Router Contract
           const outputAmount = (await readContract(config, {
             address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
-            abi: uniswapRouterAbi as Abi,
+            abi: uniswapRouter.abi as Abi,
             functionName: "getAmountsOut",
             args: [parseEther(inputAmount), path],
           })) as bigint[];
@@ -1668,7 +1668,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
           const swapTx = await writeContract(config, {
             address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
-            abi: uniswapRouterAbi as Abi,
+            abi: uniswapRouter.abi as Abi,
             functionName: "swapExactTokensForTokens",
             args: [amountInBigInt, amountOutMin, path, userAddress, deadline],
           });
