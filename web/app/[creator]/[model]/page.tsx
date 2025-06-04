@@ -1582,6 +1582,122 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           throw error;
         }
       } else {
+        // Check current PacaAI allowance first
+        try {
+          const currentAllowance = (await readContract(config, {
+            address: (isBuyMode
+              ? ENVS.PACAAI_CONTRACT_ADDRESS
+              : agentTokenAddress) as Address,
+            abi: (isBuyMode ? PacaAI.abi : FERC20.abi) as Abi,
+            functionName: "allowance",
+            args: [
+              userAddress as Address,
+              ENVS.UNISWAP_ROUTER_ADDRESS as Address,
+            ],
+          })) as bigint;
+
+          // Only request approval if needed
+          if (currentAllowance < amountInBigInt) {
+            setIsApproving(true);
+            toast.loading("Approving tokens...", { id: "approve" });
+            try {
+              const approveTx = await writeContract(config, {
+                address: (isBuyMode
+                  ? ENVS.PACAAI_CONTRACT_ADDRESS
+                  : agentTokenAddress) as Address,
+                abi: (isBuyMode ? PacaAI.abi : FERC20.abi) as Abi,
+                functionName: "approve",
+                args: [ENVS.UNISWAP_ROUTER_ADDRESS as Address, amountInBigInt],
+              });
+
+              // Log the approval transaction hash
+              console.log("Approval transaction sent:", approveTx);
+
+              try {
+                // Wait for the approval transaction with timeout
+                console.log("Waiting for approval confirmation...");
+                const receipt = await publicClient.waitForTransactionReceipt({
+                  hash: approveTx,
+                  timeout: 60_000, // 60 seconds timeout
+                });
+                console.log("Approval confirmed:", receipt);
+                setIsApproving(false);
+                toast.success("Tokens approved successfully!", {
+                  id: "approve",
+                });
+              } catch (error) {
+                console.error(
+                  "Error waiting for approval confirmation:",
+                  error
+                );
+                setIsApproving(false);
+                toast.error("Token approval failed", { id: "approve" });
+                throw error;
+              }
+            } catch (error) {
+              console.error("Error in approval transaction:", error);
+              setIsApproving(false);
+              toast.error("Token approval failed", { id: "approve" });
+              throw error;
+            }
+          }
+
+          // Now proceed with the swap
+          toast.loading(
+            `Swapping ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}...`,
+            { id: "swap" }
+          );
+          const path = isBuyMode
+            ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
+            : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+
+          const amountOutMin =
+            (parseEther(toAmount) * toBigInt(95)) / toBigInt(100); // 5% slippage
+          const deadline = Math.floor(Date.now() / 1000) + 60 * 20; // 20 minutes
+
+          const swapTx = await writeContract(config, {
+            address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
+            abi: uniswapRouterAbi as Abi,
+            functionName: "swapExactTokensForTokens",
+            args: [amountInBigInt, amountOutMin, path, userAddress, deadline],
+          });
+
+          console.log("Swap transaction sent:", swapTx);
+          setIsSwapping(true);
+
+          try {
+            const receipt = await publicClient.waitForTransactionReceipt({
+              hash: swapTx,
+              timeout: 60_000,
+            });
+            console.log("Swap confirmed:", receipt);
+            setIsSwapping(false);
+            // Update price history after successful swap
+            await updatePriceHistory();
+            // Refresh balances after successful swap
+            await updateTokenBalances();
+            // Clear inputs after successful swap
+            setFromAmount("");
+            setToAmount("");
+            setUsdEquivalent("0.00");
+            setOutputUsdEquivalent("0.00");
+            toast.success(
+              `Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`,
+              { id: "swap" }
+            );
+          } catch (error) {
+            console.error("Error waiting for swap confirmation:", error);
+            setIsSwapping(false);
+            toast.error("Swap transaction failed", { id: "swap" });
+            throw error;
+          }
+        } catch (error) {
+          console.error("Error in buy process:", error);
+          setIsApproving(false);
+          setIsSwapping(false);
+          toast.error("Transaction failed", { id: "swap" });
+          throw error;
+        }
       }
     } catch (error) {
       console.error("Error in swap process:", error);
