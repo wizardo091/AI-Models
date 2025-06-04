@@ -163,7 +163,7 @@ export const getAllTokens = async (req: Request, res: Response) => {
         }
       })
     );
-    console.log(tokensWithAge, "tokensWithAge");
+
     // Update cache
     cachedTokens = tokensWithAge;
     lastFetchTime = now;
