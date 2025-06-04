@@ -816,13 +816,13 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           <Table>
             <TableHeader>
               <TableRow className="border-b border-[#FFFFFF20] bg-[#000000]">
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                <TableHead className="text-[12px] font-regular font-Ubuntu text-[#FFFFFF50]">
                   Token
                 </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                <TableHead className="text-[12px] font-regular font-Ubuntu text-[#FFFFFF50]">
                   Market Cap
                 </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                <TableHead className="text-[12px] font-regular font-Ubuntu text-[#FFFFFF50]">
                   Singularity
                 </TableHead>
                 <TableHead></TableHead>
@@ -838,22 +838,131 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
                     >
                       <TableCell className="py-4">
-                        {flexRender(
-                          row.getVisibleCells()[0].column.columnDef.cell,
-                          row.getVisibleCells()[0].getContext()
-                        )}
+                        {/* Mobile-specific Token cell rendering */}
+                        <Link
+                          href={(() => {
+                            const fullName = row.getValue("Token") as string;
+                            const model = fullName.replace("model ", "");
+                            const website =
+                              (row.getValue("website") as string) || "";
+
+                            // Extract creator and model from website URL properly
+                            let creator = model.split("-")[0];
+                            if (website) {
+                              const match = website.match(
+                                /huggingface\.co\/([^/]+)\/([^/]+)/
+                              );
+                              if (match) {
+                                creator = match[1];
+                                const urlModel = match[2];
+                                if (urlModel) {
+                                  return `/${creator}/${urlModel}`;
+                                }
+                              }
+                            }
+
+                            // Fallback to default formatting
+                            return `/${creator}/${model}`;
+                          })()}
+                          className="flex items-center gap-2"
+                        >
+                          <img
+                            src={row.getValue("imgurl")}
+                            alt={row.getValue("Token") as string}
+                            className="w-[32px] h-[32px] rounded-full"
+                            crossOrigin="anonymous"
+                            onError={(e) => {
+                              e.currentTarget.src =
+                                "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
+                            }}
+                          />
+                          <div className="flex flex-col">
+                            <p className="text-[14px] font-bold font-Ubuntu">
+                              {(row.getValue("Token") as string).replace(
+                                "model ",
+                                ""
+                              )}
+                            </p>
+                            <p className="text-[10px] font-regular font-Ubuntu text-[#fff] rounded-[6px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[1px] border-[#fff] border-opacity-20 border-[1px] px-1 mt-1 w-fit">
+                              <div className="flex items-center gap-1">
+                                <span>
+                                  {(
+                                    row.getValue("contractAddress") as string
+                                  )?.slice(0, 4)}
+                                  ...
+                                  {(
+                                    row.getValue("contractAddress") as string
+                                  )?.slice(-3)}
+                                </span>
+                                <button
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    navigator.clipboard.writeText(
+                                      row.getValue("contractAddress") as string
+                                    );
+                                    toast.success("Copied Token Address", {
+                                      style: {
+                                        background: "#22c55e",
+                                        color: "#fff",
+                                      },
+                                      duration: 3000,
+                                    });
+                                  }}
+                                  className="p-0.5 rounded-md hover:bg-white/10"
+                                  title="Copy address"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="10"
+                                    height="10"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <rect
+                                      x="9"
+                                      y="9"
+                                      width="13"
+                                      height="13"
+                                      rx="2"
+                                      ry="2"
+                                    ></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                  </svg>
+                                </button>
+                              </div>
+                            </p>
+                          </div>
+                        </Link>
                       </TableCell>
                       <TableCell className="py-4">
-                        {flexRender(
-                          row.getVisibleCells()[1].column.columnDef.cell,
-                          row.getVisibleCells()[1].getContext()
-                        )}
+                        <div className="text-[14px] font-bold font-Ubuntu">
+                          {row.getValue("MarketCap")}
+                        </div>
                       </TableCell>
                       <TableCell className="py-4">
-                        {flexRender(
-                          row.getVisibleCells()[2].column.columnDef.cell,
-                          row.getVisibleCells()[2].getContext()
-                        )}
+                        {/* Mobile-specific Singularity cell rendering */}
+                        <span className="inline-flex items-center">
+                          <svg
+                            width="32"
+                            height="32"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                              fill={
+                                (row.getValue("isGraduated") as boolean)
+                                  ? "#019701"
+                                  : "#666666"
+                              }
+                            />
+                          </svg>
+                        </span>
                       </TableCell>
                       <TableCell className="py-4">
                         <Button
@@ -862,9 +971,9 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           className="p-0 h-auto"
                         >
                           {expandedRows[row.id] ? (
-                            <ChevronUp className="h-5 w-5" />
+                            <ChevronUp className="h-4 w-4" />
                           ) : (
-                            <ChevronDown className="h-5 w-5" />
+                            <ChevronDown className="h-4 w-4" />
                           )}
                         </Button>
                       </TableCell>
@@ -876,44 +985,121 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           className="p-4 pl-[20px] border border-[#FFFFFF20]"
                           style={{ borderLeft: "3px solid #484848" }}
                         >
-                          <div className="grid grid-cols-1 gap-4">
-                            {row
-                              .getVisibleCells()
-                              .slice(3)
-                              .map((cell, index) => {
-                                // Skip hidden columns
-                                if (
-                                  cell.column.id === "imgurl" ||
-                                  cell.column.id === "contractAddress" ||
-                                  cell.column.id === "website"
-                                ) {
-                                  return null;
-                                }
+                          <div className="grid grid-cols-1 gap-3">
+                            {/* Price in PACA */}
+                            <div className="flex justify-between items-center">
+                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
+                                Price PACA
+                              </span>
+                              <div className="text-[14px] font-bold font-Ubuntu">
+                                {(() => {
+                                  const value = Number(
+                                    row.getValue("priceInPaca")
+                                  );
+                                  const fixed = value
+                                    .toFixed(20)
+                                    .replace(/\.?0+$/, "");
+                                  const parts = fixed.split(".");
+                                  if (parts.length === 2) {
+                                    const match =
+                                      parts[1].match(/^(0+)([1-9]\d*)$/);
+                                    if (match) {
+                                      const significantDigits = match[2].slice(
+                                        0,
+                                        5
+                                      );
+                                      return (
+                                        <>
+                                          {parts[0]}.0
+                                          <sup>{match[1].length}</sup>
+                                          {significantDigits}
+                                        </>
+                                      );
+                                    }
+                                  }
+                                  return fixed;
+                                })()}{" "}
+                                PACA
+                              </div>
+                            </div>
 
-                                return (
-                                  <div
-                                    key={cell.id}
-                                    className="flex justify-between items-center"
-                                  >
-                                    <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                      {/* {cell.column.columnDef.header as string} */}
-                                      {typeof cell.column?.columnDef.header ===
-                                      "function"
-                                        ? (cell.column.columnDef.header(
-                                            cell.column.id as any
-                                          )?.props?.children?.[0] as string)
-                                        : (cell.column?.columnDef
-                                            .header as string)}
-                                    </span>
-                                    <div>
-                                      {flexRender(
-                                        cell.column.columnDef.cell,
-                                        cell.getContext()
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
+                            {/* Price in USD */}
+                            <div className="flex justify-between items-center">
+                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
+                                Price USD
+                              </span>
+                              <div className="text-[14px] font-bold font-Ubuntu">
+                                $
+                                {(() => {
+                                  const value = Number(
+                                    row.getValue("priceInUSD")
+                                  );
+                                  const fixed = value
+                                    .toFixed(20)
+                                    .replace(/\.?0+$/, "");
+                                  const parts = fixed.split(".");
+                                  if (parts.length === 2) {
+                                    const match =
+                                      parts[1].match(/^(0+)([1-9]\d*)$/);
+                                    if (match) {
+                                      const significantDigits = match[2].slice(
+                                        0,
+                                        5
+                                      );
+                                      return (
+                                        <>
+                                          {parts[0]}.0
+                                          <sup>{match[1].length}</sup>
+                                          {significantDigits}
+                                        </>
+                                      );
+                                    }
+                                  }
+                                  return fixed;
+                                })()}
+                              </div>
+                            </div>
+
+                            {/* 24hr Change */}
+                            <div className="flex justify-between items-center">
+                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
+                                24hr Change
+                              </span>
+                              <div
+                                className={`text-[14px] font-bold font-Ubuntu ${
+                                  parseFloat(
+                                    (row.getValue("hrChg24") as string).replace(
+                                      "%",
+                                      ""
+                                    )
+                                  ) < 0
+                                    ? "text-[#FF5252]"
+                                    : "text-[#4CAF50]"
+                                }`}
+                              >
+                                {row.getValue("hrChg24")}
+                              </div>
+                            </div>
+
+                            {/* TVL */}
+                            <div className="flex justify-between items-center">
+                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
+                                TVL
+                              </span>
+                              <div className="text-[14px] font-bold font-Ubuntu">
+                                {row.getValue("TVL")}
+                              </div>
+                            </div>
+
+                            {/* Holders */}
+                            <div className="flex justify-between items-center">
+                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
+                                Holders
+                              </span>
+                              <div className="text-[14px] font-bold font-Ubuntu">
+                                {row.getValue("Holders")}
+                              </div>
+                            </div>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -924,7 +1110,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                 <TableRow>
                   <TableCell
                     colSpan={4}
-                    className="h-24 text-center text-[#FFFFFF50]"
+                    className="h-24 text-center text-[#FFFFFF50] text-[14px]"
                   >
                     No results.
                   </TableCell>

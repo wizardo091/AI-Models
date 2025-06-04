@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import "./globals.css";
 import ClientLayout from "./client-layout";
 
-import Head from "next/head";
 import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
 
@@ -29,6 +28,13 @@ export const metadata: Metadata = {
   description: "The decentralized AI research lab",
 };
 
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -36,12 +42,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <Head>
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-        />
-      </Head>
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=G-MZM6XC3MQ5"
         strategy="afterInteractive"

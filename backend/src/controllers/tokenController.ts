@@ -56,6 +56,8 @@ let lastFetchTime: number = 0;
               warningMessage: token.warningMessage,
               tokenAge: token.tokenAge,
               lastUpdated: new Date(),
+              TotalSupply: token.TotalSupply,
+              CirculatingSupply: token.CirculatingSupply,
             },
           },
           {

@@ -35,6 +35,8 @@ type TokenDetail = {
   TVL: number;
   Volume: number;
   Holders: number;
+  TotalSupply?: string;
+  CirculatingSupply?: string;
 };
 
 // Type definitions
@@ -155,21 +157,26 @@ const usePriceHistoryUpdate = (tokenAddress: string | null) => {
       const now = Math.floor(Date.now() / 1000);
       const oneDayAgo = now - 24 * 60 * 60;
       // Schedule the update
-      await fetch(`${ENVS.API_URL}/api/price-history/schedule/${tokenAddress}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: oneDayAgo,
-          to: now,
-          resolutions: ["60"]
-        }),
-      });
+      await fetch(
+        `${ENVS.API_URL}/api/price-history/schedule/${tokenAddress}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: oneDayAgo,
+            to: now,
+            resolutions: ["60"],
+          }),
+        }
+      );
       // Poll for update completion (max 10 attempts, 2s apart)
       let attempts = 0;
       let updated = false;
       while (attempts < 10 && !updated) {
-        await new Promise(res => setTimeout(res, 2000));
-        const resp = await fetch(`${ENVS.API_URL}/udf/history?tokenAddress=${tokenAddress}&resolution=60&from=${oneDayAgo}&to=${now}`);
+        await new Promise((res) => setTimeout(res, 2000));
+        const resp = await fetch(
+          `${ENVS.API_URL}/udf/history?tokenAddress=${tokenAddress}&resolution=60&from=${oneDayAgo}&to=${now}`
+        );
         if (resp.ok) {
           const data = await resp.json();
           if (data && data.t && data.t.length > 0) {
@@ -179,7 +186,7 @@ const usePriceHistoryUpdate = (tokenAddress: string | null) => {
         attempts++;
       }
     } catch (error) {
-      console.error('Error updating price history:', error);
+      console.error("Error updating price history:", error);
     } finally {
       setIsUpdating(false);
     }
@@ -380,6 +387,8 @@ export default function CreatorModelPage({
                 TVL: tvlValue,
                 Volume: volumeValue,
                 Holders: holders,
+                TotalSupply: matchingToken.TotalSupply,
+                CirculatingSupply: matchingToken.CirculatingSupply,
               };
 
               console.log("Setting token details with holders:", tokenDetails);
@@ -588,7 +597,8 @@ export default function CreatorModelPage({
     }
   }, [tokenDetail]);
 
-  const { updatePriceHistory, isUpdating } = usePriceHistoryUpdate(tokenAddress);
+  const { updatePriceHistory, isUpdating } =
+    usePriceHistoryUpdate(tokenAddress);
 
   if (isLoading) {
     return (
@@ -616,7 +626,7 @@ export default function CreatorModelPage({
   return (
     <main
       className="flex min-h-screen flex-col items-center justify-center"
-      style={{ zoom: isMobile ? 0 : 0.8 }}
+      style={{ zoom: 0.8 }}
     >
       {/* 3D Background */}
       <div className="absolute inset-0 z-0" style={{ pointerEvents: "none" }}>
@@ -626,13 +636,13 @@ export default function CreatorModelPage({
       {/* Main Content Container */}
       <div
         className={`text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 ${
-          isMobile ? "mx-auto " : "mx-auto w-full"
+          isMobile ? "mx-auto w-[100%] overflow-hidden " : "mx-auto w-full"
         }`}
       >
         {/* Content Grid */}
         <div
           className={`flex flex-col lg:flex-row gap-4 w-full max-w-full ${
-            isMobile ? "mt-32 px-4 ml-10" : "mt-40"
+            isMobile ? "mt-32 px-4 " : "mt-40"
           }`}
         >
           {/* Left Column */}
@@ -1152,7 +1162,11 @@ export default function CreatorModelPage({
         </div>
 
         {/* Popups and Footer */}
-        <HowWorksPopup isOpen={isHowWorksOpen} onClose={() => setIsHowWorksOpen(false)} router={router} />
+        <HowWorksPopup
+          isOpen={isHowWorksOpen}
+          onClose={() => setIsHowWorksOpen(false)}
+          router={router}
+        />
         <Footer />
         <Toaster position={isMobile ? "top-center" : "bottom-right"} />
       </div>
@@ -1187,6 +1201,21 @@ const MetricItem = ({
     </div>
   </div>
 );
+
+// Helper to format numbers with commas
+function formatWithCommas(value: string) {
+  if (!value) return '';
+  // Round to 2 decimal places for display
+  const num = Number(value.replace(/,/g, ''));
+  if (isNaN(num)) return value;
+  const rounded = num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  return rounded;
+}
+
+// Helper to parse formatted numbers
+function parseFormattedNumber(value: string) {
+  return value.replace(/,/g, '');
+}
 
 const SwapInterface: React.FC<SwapInterfaceProps> = ({
   modelData,
@@ -1255,32 +1284,57 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
   // Calculate output amount based on known prices
   const calculateOutputAmount = useCallback(
-    (inputAmount: string) => {
-      if (!inputAmount || isNaN(Number(inputAmount))) {
+    async (inputAmount: string) => {
+      if (!inputAmount || isNaN(Number(inputAmount)) || !tokenAddress) {
         setToAmount("0");
         return;
       }
-
-      const amount = Number(inputAmount);
-      const modelPrice = tokenDetail?.Price || 0;
-      const inputTokenPrice = tokens[selectedToken].price;
-
-      if (modelPrice === 0 || inputTokenPrice === 0) {
+      try {
+        // Fetch the pair address from the factory contract
+        const factoryAddress = await readContract(config, {
+          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+          abi: [
+            {
+              "inputs": [],
+              "name": "factory",
+              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+              "stateMutability": "view",
+              "type": "function"
+            }
+          ] as Abi,
+          functionName: "factory",
+        }) as Address;
+        const pairAddress = await readContract(config, {
+          address: factoryAddress,
+          abi: [
+            {
+              "inputs": [
+                { "internalType": "address", "name": "tokenA", "type": "address" },
+                { "internalType": "address", "name": "tokenB", "type": "address" }
+              ],
+              "name": "getPair",
+              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
+              "stateMutability": "view",
+              "type": "function"
+            }
+          ] as Abi,
+          functionName: "getPair",
+          args: [tokenAddress as Address, ENVS.PACAAI_CONTRACT_ADDRESS as Address],
+        }) as Address;
+        if (!pairAddress || pairAddress === zeroAddress) {
+          setToAmount("0");
+          return;
+        }
+        // Call the API endpoint
+        const resp = await fetch(`/api/simulateSwap?pairAddress=${pairAddress}&inputAmount=${inputAmount}&isBuy=${isBuyMode}`);
+        const data = await resp.json();
+        setToAmount(data.outputAmount || "0");
+      } catch (error) {
+        console.error("Error calculating output amount:", error);
         setToAmount("0");
-        return;
-      }
-
-      if (isBuyMode) {
-        // Buying MODEL: inputAmount * (inputTokenPrice / modelPrice)
-        const outputAmount = amount * (inputTokenPrice / modelPrice);
-        setToAmount(outputAmount.toFixed(18));
-      } else {
-        // Selling MODEL: inputAmount * (modelPrice / inputTokenPrice)
-        const outputAmount = amount * (modelPrice / inputTokenPrice);
-        setToAmount(outputAmount.toFixed(18));
       }
     },
-    [isBuyMode, selectedToken, tokenDetail, tokens]
+    [tokenAddress, isBuyMode, setToAmount]
   );
 
   // Calculate USD values
@@ -1333,6 +1387,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   // Validate amount
   const validateAmount = useCallback(
     (value: string) => {
+      // Allow empty string or "0"
+      if (!value || value === "0") return true;
+      
       const numValue = Number(value);
       const maxBalance = isBuyMode
         ? Number(tokens[selectedToken].balance)
@@ -1721,15 +1778,21 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             </div>
           )}
           <input
-            type="number"
+            type="text"
             placeholder="0"
-            className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
-            value={fromAmount}
+            className="bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-full focus:outline-none"
+            value={formatWithCommas(fromAmount)}
             onChange={(e) => {
-              const value = e.target.value;
-              if (validateAmount(value)) {
-                setFromAmount(value);
-                calculateOutputAmount(value);
+              const raw = parseFormattedNumber(e.target.value);
+              // Allow empty string or "0"
+              if (!raw || raw === "0") {
+                setFromAmount("");
+                setToAmount("0");
+                return;
+              }
+              if (validateAmount(raw)) {
+                setFromAmount(raw);
+                calculateOutputAmount(raw);
               }
             }}
           />
@@ -1812,10 +1875,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             </span>
           </div>
           <input
-            type="number"
+            type="text"
             placeholder="0"
-            className="bg-transparent text-white text-xl md:text-2xl text-right w-[100px] md:w-[120px] focus:outline-none"
-            value={toAmount}
+            className="bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-full focus:outline-none"
+            value={formatWithCommas(toAmount)}
             disabled
           />
         </div>
@@ -1869,7 +1932,7 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
         Token Data
       </span>
       <div
-        className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-3"} gap-4 md:gap-6 bg-[#151515] p-3 md:p-4 rounded-lg border border-[#333]`}
+        className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-4"} gap-4 md:gap-6 bg-[#151515] p-3 md:p-4 rounded-lg border border-[#333]`}
       >
         {/* First Row */}
         <TokenMetric
@@ -1886,14 +1949,11 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
               : "$0"
           }
         />
-        {!isMobile && (
-          <TokenMetric
-            label="24h Chg"
-            value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
-            isPositive={tokenDetail?.hrChg24 >= 0}
-          />
-        )}
-        {/* Second Row */}
+        <TokenMetric
+          label="24h Chg"
+          value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
+          isPositive={tokenDetail?.hrChg24 >= 0}
+        />
         <TokenMetric
           label="TVL"
           value={
@@ -1901,6 +1961,15 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
               ? formatCurrency(tokenDetail.TVL)
               : "$0"
           }
+        />
+        {/* Second Row */}
+        <TokenMetric
+          label="Total Supply"
+          value={tokenDetail?.TotalSupply || "0"}
+        />
+        <TokenMetric
+          label="Circulating"
+          value={tokenDetail?.CirculatingSupply || "0"}
         />
         <TokenMetric
           label="Volume"
@@ -1910,32 +1979,14 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
               : "$0"
           }
         />
-        {isMobile ? (
-          <TokenMetric
-            label="24h Chg"
-            value={`${(tokenDetail?.hrChg24 || 0).toFixed(2)}%`}
-            isPositive={tokenDetail?.hrChg24 >= 0}
-          />
-        ) : (
-          <TokenMetric
-            label="Holders"
-            value={
-              tokenDetail?.Holders?.toLocaleString("en-US") ||
-              holderCount?.toLocaleString("en-US") ||
-              "0"
-            }
-          />
-        )}
-        {isMobile && (
-          <TokenMetric
-            label="Holders"
-            value={
-              tokenDetail?.Holders?.toLocaleString("en-US") ||
-              holderCount?.toLocaleString("en-US") ||
-              "0"
-            }
-          />
-        )}
+        <TokenMetric
+          label="Holders"
+          value={
+            tokenDetail?.Holders?.toLocaleString("en-US") ||
+            holderCount?.toLocaleString("en-US") ||
+            "0"
+          }
+        />
       </div>
     </div>
   );

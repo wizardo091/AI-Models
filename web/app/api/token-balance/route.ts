@@ -40,10 +40,31 @@ async function fetchWithRetry(url: string, maxRetries: number = 3, initialDelay:
   throw lastError || new Error("All retry attempts failed");
 }
 
+// Add new function to get balance of specific address
+async function getBalanceOfAddress(tokenAddress: string, address: string) {
+  try {
+    const balanceUrl = new URL("https://api.etherscan.io/v2/api");
+    balanceUrl.searchParams.set("chainid", "8453"); // Base chain ID
+    balanceUrl.searchParams.set("module", "account");
+    balanceUrl.searchParams.set("action", "tokenbalance");
+    balanceUrl.searchParams.set("contractaddress", tokenAddress);
+    balanceUrl.searchParams.set("address", address);
+    balanceUrl.searchParams.set("tag", "latest");
+    balanceUrl.searchParams.set("apikey", process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "");
+
+    const balanceData = await fetchWithRetry(balanceUrl.toString());
+    return balanceData.result;
+  } catch (error) {
+    console.error("Error fetching balance for address:", error);
+    return "0";
+  }
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const tokenAddress = searchParams.get("tokenAddress");
   const userAddress = searchParams.get("userAddress");
+  const subtractAddress = searchParams.get("subtractAddress"); // New parameter
 
   if (!tokenAddress || !userAddress) {
     return NextResponse.json(
@@ -57,24 +78,9 @@ export async function GET(request: Request) {
     console.log("Fetching balance for:", {
       tokenAddress,
       userAddress,
+      subtractAddress,
       apiKey: process.env.NEXT_PUBLIC_BASESCAN_API_KEY ? "Present" : "Missing"
     });
-
-    // Construct Etherscan V2 API URL for token balance
-    const balanceUrl = new URL("https://api.etherscan.io/v2/api");
-    balanceUrl.searchParams.set("chainid", "8453"); // Base chain ID
-    balanceUrl.searchParams.set("module", "account");
-    balanceUrl.searchParams.set("action", "tokenbalance");
-    balanceUrl.searchParams.set("contractaddress", tokenAddress);
-    balanceUrl.searchParams.set("address", userAddress);
-    balanceUrl.searchParams.set("tag", "latest");
-    balanceUrl.searchParams.set("apikey", process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "");
-
-    console.log("Fetching from Etherscan V2:", balanceUrl.toString().replace(process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "", "[HIDDEN]"));
-
-    // Fetch token balance with retry logic
-    const balanceData = await fetchWithRetry(balanceUrl.toString());
-    console.log("Balance response:", balanceData);
 
     // Get token info using Etherscan V2 API
     const tokenInfoUrl = new URL("https://api.etherscan.io/v2/api");
@@ -103,9 +109,37 @@ export async function GET(request: Request) {
       throw new Error("Invalid decimals value received from API");
     }
 
-    const value = balanceData.result;
+    // Get user's balance
+    const balanceUrl = new URL("https://api.etherscan.io/v2/api");
+    balanceUrl.searchParams.set("chainid", "8453"); // Base chain ID
+    balanceUrl.searchParams.set("module", "account");
+    balanceUrl.searchParams.set("action", "tokenbalance");
+    balanceUrl.searchParams.set("contractaddress", tokenAddress);
+    balanceUrl.searchParams.set("address", userAddress);
+    balanceUrl.searchParams.set("tag", "latest");
+    balanceUrl.searchParams.set("apikey", process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "");
+
+    console.log("Fetching from Etherscan V2:", balanceUrl.toString().replace(process.env.NEXT_PUBLIC_BASESCAN_API_KEY || "", "[HIDDEN]"));
+
+    // Fetch token balance with retry logic
+    const balanceData = await fetchWithRetry(balanceUrl.toString());
+    console.log("Balance response:", balanceData);
+
+    let value = balanceData.result;
     if (typeof value !== "string" || !/^\d+$/.test(value)) {
       throw new Error("Invalid balance value received from API");
+    }
+
+    // If subtractAddress is provided, subtract its balance from the total supply
+    if (subtractAddress) {
+      const subtractBalance = await getBalanceOfAddress(tokenAddress, subtractAddress);
+      if (typeof subtractBalance === "string" && /^\d+$/.test(subtractBalance)) {
+        // Subtract the balance from the total supply
+        const totalSupply = BigInt(tokenInfo.totalSupply);
+        const balanceToSubtract = BigInt(subtractBalance);
+        const circulatingSupply = totalSupply - balanceToSubtract;
+        value = circulatingSupply.toString();
+      }
     }
 
     const response = {
@@ -121,7 +155,8 @@ export async function GET(request: Request) {
       message: (error as Error).message,
       stack: (error as Error).stack,
       tokenAddress,
-      userAddress
+      userAddress,
+      subtractAddress
     });
 
     // Return a more detailed error response
@@ -131,6 +166,7 @@ export async function GET(request: Request) {
         details: (error as Error).message,
         tokenAddress,
         userAddress,
+        subtractAddress,
         timestamp: new Date().toISOString()
       },
       { status: 500 }
