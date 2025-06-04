@@ -125,10 +125,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   });
 
   // Function to call the token creation webhook
-  const callTokenCreationWebhook = async (
-    tokenAddress: string,
-    transactionHash: string
-  ) => {
+  const callTokenCreationWebhook = async (tokenAddress: string) => {
     try {
       const response = await fetch(`${ENVS.API_URL}/tokens/webhook/created`, {
         method: "POST",
@@ -136,12 +133,8 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          modelName: modelData.modelName,
           ticker: modelData.ticker,
-          huggingFaceLink: modelData.huggingFaceLink,
-          tokenAddress: tokenAddress,
-          transactionHash: transactionHash,
-          creatorAddress: account.address,
+          tokenAddress: tokenAddress || "0x0000000000000000000000000000000000",
         }),
       });
 
@@ -273,9 +266,8 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
 
       // Call the webhook to save token data to database
       console.log("Token address:", tokenAddress);
-      if (tokenAddress) {
-        await callTokenCreationWebhook(tokenAddress, launchTx);
-      }
+
+      await callTokenCreationWebhook(tokenAddress);
 
       onClose(); // Close the current popup
       if (onSuccess) {

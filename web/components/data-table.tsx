@@ -397,7 +397,7 @@ const columns: ColumnDef<Item>[] = [
   },
   { accessorKey: "website", header: "Website", cell: ({ row }) => null },
   {
-    accessorKey: "tokenAge",
+    accessorKey: "creationDate",
     header: ({ column }) => {
       return (
         <Button
@@ -405,16 +405,18 @@ const columns: ColumnDef<Item>[] = [
           className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Age
+          Age (Days)
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       );
     },
     cell: ({ row }) => {
-      const age = row.getValue("tokenAge") as number;
+      const age: any = row.getValue("creationDate");
       return (
         <div className="text-[21px] font-bold font-Ubuntu">
-          {age !== undefined ? `${age}d` : "N/A"}
+          {age === "N/A" || age === null || age === undefined
+            ? "N/A"
+            : `${Math.floor((Date.now() - new Date(age).getTime()) / (1000 * 60 * 60 * 24))}`}
         </div>
       );
     },
