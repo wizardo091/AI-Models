@@ -15,17 +15,21 @@ import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import Bonding from "@/abi/Bonding.json";
 import PacaAI from "@/abi/PacaAI.json";
+import FRouter from "@/abi/FRouter.json";
+import FFactory from "@/abi/FFactory.json";
 
 import { ENVS } from "@/configuration";
 import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
+import { toBigInt } from "ethers";
 
 import { IModel } from "@/lib/interface";
 import axios from "axios";
-import { useAccount, useBalance } from "wagmi";
+import { useAccount } from "wagmi";
 import { formatUnits } from "viem";
 import toast, { Toaster } from "react-hot-toast";
 import { useMediaQuery } from "react-responsive";
 import { useRouter } from "next/navigation";
+import { debounce } from "lodash";
 
 type TokenDetail = {
   Price: number;
@@ -1280,50 +1284,31 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         return;
       }
       try {
-        // Fetch the pair address from the factory contract
-        const factoryAddress = (await readContract(config, {
+        // Calculate Swap fee for buy method
+        const fee = (await readContract(config, {
+          address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
+          abi: FFactory.abi as Abi,
+          functionName: "buyTax",
+        })) as bigint;
+
+        const txFee = (fee * parseEther(inputAmount)) / toBigInt(100);
+
+        // Fetch the output amount from FRouter contract
+        const args = isBuyMode
+          ? [
+              tokenAddress,
+              ENVS.PACAAI_CONTRACT_ADDRESS,
+              parseEther(inputAmount) - txFee,
+            ]
+          : [tokenAddress, zeroAddress, parseEther(inputAmount)];
+        const outputAmount = (await readContract(config, {
           address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-          abi: [
-            {
-              inputs: [],
-              name: "factory",
-              outputs: [{ internalType: "address", name: "", type: "address" }],
-              stateMutability: "view",
-              type: "function",
-            },
-          ] as Abi,
-          functionName: "factory",
-        })) as Address;
-        const pairAddress = (await readContract(config, {
-          address: factoryAddress,
-          abi: [
-            {
-              inputs: [
-                { internalType: "address", name: "tokenA", type: "address" },
-                { internalType: "address", name: "tokenB", type: "address" },
-              ],
-              name: "getPair",
-              outputs: [{ internalType: "address", name: "", type: "address" }],
-              stateMutability: "view",
-              type: "function",
-            },
-          ] as Abi,
-          functionName: "getPair",
-          args: [
-            tokenAddress as Address,
-            ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-          ],
-        })) as Address;
-        if (!pairAddress || pairAddress === zeroAddress) {
-          setToAmount("0");
-          return;
-        }
-        // Call the API endpoint
-        const resp = await fetch(
-          `/api/simulateSwap?pairAddress=${pairAddress}&inputAmount=${inputAmount}&isBuy=${isBuyMode}`
-        );
-        const data = await resp.json();
-        setToAmount(data.outputAmount || "0");
+          abi: FRouter.abi as Abi,
+          functionName: "getAmountsOut",
+          args: args,
+        })) as bigint;
+
+        setToAmount(formatEther(outputAmount) || "0");
       } catch (error) {
         console.error("Error calculating output amount:", error);
         setToAmount("0");
@@ -1331,6 +1316,17 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     },
     [tokenAddress, isBuyMode, setToAmount]
   );
+
+  const debouncedCalculate = useMemo(
+    () => debounce(calculateOutputAmount, 400),
+    [calculateOutputAmount]
+  );
+
+  useEffect(() => {
+    return () => {
+      debouncedCalculate.cancel();
+    };
+  }, [debouncedCalculate]);
 
   // Calculate USD values
   const calculateUsdValue = useCallback(
@@ -1787,7 +1783,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               }
               if (validateAmount(raw)) {
                 setFromAmount(raw);
-                calculateOutputAmount(raw);
+                debouncedCalculate(raw);
               }
             }}
           />
