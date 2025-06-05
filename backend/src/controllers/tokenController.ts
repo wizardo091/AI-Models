@@ -45,6 +45,7 @@ let lastFetchTime: number = 0;
           {
             $set: {
               Token: token.Token,
+              AgentToken: token.AgentToken,
               MarketCap: token.MarketCap,
               hrChg24: token.hrChg24,
               imgurl: token.imgurl,
@@ -232,9 +233,9 @@ export const getTokenGraduationStatus = async (req: Request, res: Response) => {
 };
 
 /**
- * Get Token Contract Address matching the creator and model from the request
+ * Get Token Details matching the creator and model from the request
  */
-export const getTokenAddress = async (req: Request, res: Response) => {
+export const getTokenDetails = async (req: Request, res: Response) => {
   const { creator, model } = req.params;
 
   if (!creator || !model) {
@@ -248,15 +249,13 @@ export const getTokenAddress = async (req: Request, res: Response) => {
   try {
     logger.info(`Fetching token address for ${modelUrl}`);
 
-    const token = await Token.findOne({ website: modelUrl }).select(
-      "contractAddress"
-    );
+    const token = await Token.findOne({ website: modelUrl });
 
     if (!token) {
       return res.status(404).json({ error: "Token not found" });
     }
 
-    return res.status(200).json({ contractAddress: token.contractAddress });
+    return res.status(200).json(token.toObject());
   } catch (error) {
     logger.error("Failed to fetch token address:", error);
     return res.status(500).json({

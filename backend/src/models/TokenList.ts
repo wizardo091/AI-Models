@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 interface ITokenList extends mongoose.Document {
   Token: string;
+  AgentToken: string;
   MarketCap: string;
   hrChg24: string;
   imgurl: string;
@@ -23,6 +24,7 @@ interface ITokenList extends mongoose.Document {
 
 const TokenListSchema = new mongoose.Schema<ITokenList>({
   Token: { type: String, required: true },
+  AgentToken: { type: String, required: true },
   MarketCap: { type: String, required: true },
   hrChg24: { type: String, required: true },
   imgurl: { type: String, required: false },

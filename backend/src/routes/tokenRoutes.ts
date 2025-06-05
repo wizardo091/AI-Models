@@ -7,6 +7,7 @@ import {
   createToken,
   updateTokenAges,
   tokenCreationWebhook,
+  getTokenDetails,
 } from "../controllers/tokenController";
 import logger from "../config/logger";
 
@@ -21,7 +22,7 @@ router.get("/health", (_req, res) => {
 router.get("/", getAllTokens);
 router.get("/holders/:tokenAddress", getTokenHolders);
 router.get("/graduation/:tokenAddress", getTokenGraduationStatus);
-router.get("/tokenAddress/:creator/:model", getTokenAddress);
+router.get("/tokenDetails/:creator/:model", getTokenDetails);
 
 // New routes for token creation and management
 router.post("/create", createToken);
