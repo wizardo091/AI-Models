@@ -2,9 +2,7 @@ import { Request, Response } from "express";
 import tokenService from "../services/tokenService";
 import logger from "../config/logger";
 import Token from "../models/TokenList";
-
 import { TokenInfo } from "../types/token";
-
 import TokenAge from "../models/TokenAge";
 
 // Cache configuration
