@@ -1,6 +1,15 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { ENVS } from "@/configuration";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -14,24 +23,14 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
-import { ENVS } from "@/configuration";
-import toast, { Toaster } from "react-hot-toast";
-
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import Link from "next/link";
-import SecondaryButton from "./SecondaryButton";
-import PrimaryButton from "./PrimaryButton";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import toast, { Toaster } from "react-hot-toast";
 import { HowWorksPopup } from "./Popup/HowWorksPopup";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
-import { useRouter } from "next/navigation";
+import PrimaryButton from "./PrimaryButton";
+import SecondaryButton from "./SecondaryButton";
 
 type Item = {
   Token: string;

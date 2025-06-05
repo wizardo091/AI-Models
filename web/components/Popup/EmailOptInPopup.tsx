@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { Input } from "../ui/input";
+import React, { useEffect, useRef, useState } from "react";
 import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
+import { Input } from "../ui/input";
 
 interface EmailOptInPopupProps {
   isOpen: boolean;

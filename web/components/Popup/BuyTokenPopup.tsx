@@ -1,16 +1,16 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { useAccount } from "wagmi";
-import { writeContract, readContract } from "@wagmi/core";
+import Bonding from "@/abi/Bonding.json";
+import PacaAI from "@/abi/PacaAI.json";
 import { config, publicClient } from "@/app/client-layout";
 import { Input } from "@/components/ui/input";
-import PrimaryButton from "../PrimaryButton";
-import PacaAI from "@/abi/PacaAI.json";
-import Bonding from "@/abi/Bonding.json";
 import { ENVS } from "@/configuration";
-import { parseEther, formatEther } from "viem";
+import { readContract, writeContract } from "@wagmi/core";
+import React, { useEffect, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
+import { formatEther, parseEther } from "viem";
+import { useAccount } from "wagmi";
+import PrimaryButton from "../PrimaryButton";
 
 interface HowWorksPopupProps {
   isOpen: boolean;

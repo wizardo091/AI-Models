@@ -1,11 +1,9 @@
 "use client";
 
-import React from "react";
-import "./test.css";
-
-import Navbar from "./ui/Navbar";
 import { StakingWidget } from "@trustswap/web-widgets";
+import "./test.css";
 import Footer from "./ui/Footer";
+import Navbar from "./ui/Navbar";
 
 const chainId = 8453;
 const poolAddress = "0x80F427afE376094122aDA221E49505f3fb3703F1";

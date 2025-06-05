@@ -1,7 +1,6 @@
 "use client";
 import Navbar from "@/components/ui/Navbar";
 import Spline from "@splinetool/react-spline";
-import React from "react";
 
 export default function Terms() {
   return (

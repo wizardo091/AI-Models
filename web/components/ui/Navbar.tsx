@@ -1,8 +1,3 @@
-import React, { useState } from "react";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { HowWorksPopup } from "../Popup/HowWorksPopup";
-import { createPortal } from "react-dom";
-
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -11,17 +6,17 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
-import { cn } from "@/lib/utils";
-import StakeLabel from "@/components/stake-label";
-import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
-import { Input } from "./input";
-import { Button } from "./button";
-import SearchPopup from "../Popup/SearchPopup";
-import NewModel from "../Popup/CreateNewModelPopup";
-import { CustomButton } from "../CustomButton";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useRouter } from "next/navigation";
+import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import BetaLabel from "../beta-release";
+import { CustomButton } from "../CustomButton";
+import NewModel from "../Popup/CreateNewModelPopup";
+import { HowWorksPopup } from "../Popup/HowWorksPopup";
+import SearchPopup from "../Popup/SearchPopup";
+import PrimaryButton from "../PrimaryButton";
+import { Input } from "./input";
 
 export default function Navbar() {
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);

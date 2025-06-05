@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import { Download } from "lucide-react";
 
 interface ProjectCardProps {
   title: string;

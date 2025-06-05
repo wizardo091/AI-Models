@@ -1,18 +1,18 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import Navbar from "@/components/ui/Navbar";
-import Footer from "@/components/ui/Footer";
-import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
-import Spline from "@splinetool/react-spline";
-import { useAccount } from "wagmi";
 import Bonding from "@/abi/Bonding.json";
-import { ENVS } from "@/configuration";
-import { Abi } from "viem";
-import axios from "axios";
-import { IModel } from "@/lib/interface";
-import { DataTablePortfolio } from "@/components/data-table-portfolio";
 import { publicClient } from "@/app/client-layout";
+import { DataTablePortfolio } from "@/components/data-table-portfolio";
+import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
+import Footer from "@/components/ui/Footer";
+import Navbar from "@/components/ui/Navbar";
+import { ENVS } from "@/configuration";
+import { IModel } from "@/lib/interface";
+import Spline from "@splinetool/react-spline";
+import axios from "axios";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { Abi } from "viem";
+import { useAccount } from "wagmi";
 
 type TokenDetail = {
   Price: number;

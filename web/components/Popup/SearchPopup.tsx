@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { Input } from "../ui/input";
+import { ENVS } from "@/configuration";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
 import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
-import Link from "next/link";
-import { ENVS } from "@/configuration";
-import router from "next/router";
-import { useRouter } from "next/navigation";
+import { Input } from "../ui/input";
 
 type Item = {
   Token: string;

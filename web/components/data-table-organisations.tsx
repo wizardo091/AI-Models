@@ -1,30 +1,19 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { ENVS } from "@/configuration";
 import {
   ColumnDef,
   ColumnFiltersState,
   SortingState,
-  VisibilityState,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  VisibilityState
 } from "@tanstack/react-table";
-import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
-import { ENVS } from "@/configuration";
-
-import { Button } from "@/components/ui/button";
+import { ArrowUpDown } from "lucide-react";
 import Link from "next/link";
-import SecondaryButton from "./SecondaryButton";
-import PrimaryButton from "./PrimaryButton";
-import { HowWorksPopup } from "./Popup/HowWorksPopup";
-import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
-import Card from "./ui/card";
-import ProjectCard from "./project-card";
 import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
+import ProjectCard from "./project-card";
 
 type Item = {
   Token: string;

@@ -1,16 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import "@rainbow-me/rainbowkit/styles.css";
-import { RainbowKitProvider, getDefaultConfig } from "@rainbow-me/rainbowkit";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { WagmiProvider } from "wagmi";
-import { http } from "wagmi";
-import { useAccount } from "wagmi";
-import { base } from "wagmi/chains";
-import { createPublicClient } from "viem";
 import { EmailOptInPopup } from "@/components/Popup/EmailOptInPopup";
 import { ENVS } from "@/configuration";
+import { RainbowKitProvider, getDefaultConfig } from "@rainbow-me/rainbowkit";
+import "@rainbow-me/rainbowkit/styles.css";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { createPublicClient } from "viem";
+import { WagmiProvider, http, useAccount } from "wagmi";
+import { base } from "wagmi/chains";
 
 // Get wallet connect project ID from environment variables
 const projectId = ENVS.WALLET_CONNECT_PROJECT_ID;

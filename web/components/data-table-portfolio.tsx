@@ -1,6 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { ENVS } from "@/configuration";
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -13,29 +22,12 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { useRouter } from "next/navigation";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
-import { ENVS } from "@/configuration";
-
-import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import Link from "next/link";
-
-import { readContract } from "@wagmi/core";
-import { Abi, type Address } from "viem";
-import Bonding from "@/abi/Bonding.json";
-import { config } from "@/app/client-layout";
-import { ITokenInfo } from "@/lib/interface";
-import { extractTokenData, fetchModelData } from "@/lib/helper";
-import SecondaryButton from "./SecondaryButton";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import PrimaryButton from "./PrimaryButton";
+import SecondaryButton from "./SecondaryButton";
 
 type Item = {
   Token: string;

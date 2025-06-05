@@ -1,17 +1,15 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import Navbar from "@/components/ui/Navbar";
-import Footer from "@/components/ui/Footer";
 import { DataTableModelDetail } from "@/components/data-table-model-detail";
 import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
-import Spline from "@splinetool/react-spline";
-import Bonding from "@/abi/Bonding.json";
+import Footer from "@/components/ui/Footer";
+import Navbar from "@/components/ui/Navbar";
 import { ENVS } from "@/configuration";
-import { Abi, zeroAddress } from "viem";
-import axios from "axios";
 import { IModel } from "@/lib/interface";
-import { publicClient } from "@/app/client-layout";
+import Spline from "@splinetool/react-spline";
+import axios from "axios";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { zeroAddress } from "viem";
 
 type TokenDetail = {
   Price: number;

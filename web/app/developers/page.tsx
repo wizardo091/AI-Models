@@ -1,14 +1,10 @@
 "use client";
 
-import Footer from "@/components/ui/Footer";
-import Spline from "@splinetool/react-spline";
-import React, { useState, useEffect } from "react";
-import Navbar from "@/components/ui/Navbar";
-
-import PrimaryButton from "@/components/PrimaryButton";
-import SecondaryButton from "@/components/SecondaryButton";
 import { DataTableOrganisations } from "@/components/data-table-organisations";
-import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
+import Footer from "@/components/ui/Footer";
+import Navbar from "@/components/ui/Navbar";
+import Spline from "@splinetool/react-spline";
+import { useState } from "react";
 
 export default function Organisations() {
   const [isPopupOpen, setIsPopupOpen] = useState(false);

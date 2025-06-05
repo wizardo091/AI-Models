@@ -1,6 +1,6 @@
 // app/api/simulateSwap/route.ts
+import { formatEther, parseEther, toBigInt } from 'ethers';
 import { NextRequest } from 'next/server';
-import { toBigInt, parseEther, formatEther } from 'ethers';
 
 
 const ETHERSCAN_API_KEY = process.env.NEXT_PUBLIC_BASESCAN_API_KEY!;

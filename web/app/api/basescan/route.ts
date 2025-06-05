@@ -1,8 +1,7 @@
-import { NextResponse } from "next/server";
-import { formatEther } from "viem";
-import { createPublicClient, http } from "viem";
-import { base } from "viem/chains";
 import Bonding from "@/abi/Bonding.json";
+import { NextResponse } from "next/server";
+import { createPublicClient, formatEther, http } from "viem";
+import { base } from "viem/chains";
 
 // Direct access to environment variables
 const ETHERSCAN_API_KEY = process.env.NEXT_PUBLIC_BASESCAN_API_KEY; // Same key, now used for Etherscan

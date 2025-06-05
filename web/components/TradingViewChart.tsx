@@ -1,22 +1,21 @@
-import { useEffect, useRef } from "react";
-import axios from "axios";
-
+import { ENVS } from "@/configuration";
 import {
   ChartingLibraryWidgetOptions,
-  LanguageCode,
-  OnReadyCallback,
-  ResolutionString,
-  widget,
-  SearchSymbolsCallback,
-  ResolveCallback,
   DatafeedErrorCallback,
-  SymbolResolveExtension,
-  LibrarySymbolInfo,
-  PeriodParams,
   HistoryCallback,
+  LanguageCode,
+  LibrarySymbolInfo,
+  OnReadyCallback,
+  PeriodParams,
+  ResolutionString,
+  ResolveCallback,
+  SearchSymbolsCallback,
   SubscribeBarsCallback,
+  SymbolResolveExtension,
+  widget,
 } from "@/public/static/charting_library";
-import { ENVS } from "@/configuration";
+import axios from "axios";
+import { useEffect, useRef } from "react";
 
 interface TradingViewChartProps {
   tokenAddress: string;

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { ENVS } from "@/configuration";
 
 // Helper function to delay execution
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));

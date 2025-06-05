@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { Input } from "../ui/input";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useRef, useState } from "react";
 import PrimaryButton from "../PrimaryButton";
 import SecondaryButton from "../SecondaryButton";
-import { useRouter } from "next/navigation";
 
 interface HowWorksPopupProps {
   isOpen: boolean;

@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
-import PrimaryButton from "../PrimaryButton";
-import BuyTokenPopup from "./BuyTokenPopup";
-import SecondaryButton from "../SecondaryButton";
-import { HowWorksPopup } from "./HowWorksPopup";
-import { createPortal } from "react-dom";
 import { ENVS } from "@/configuration";
+import { useEffect, useRef, useState } from "react";
+import PrimaryButton from "../PrimaryButton";
+import SecondaryButton from "../SecondaryButton";
+import BuyTokenPopup from "./BuyTokenPopup";
 
 interface CreateNewModelPopupProps {
   isOpen: boolean;

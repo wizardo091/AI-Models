@@ -1,10 +1,9 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import "./globals.css";
-import ClientLayout from "./client-layout";
-
-import { Analytics } from "@vercel/analytics/next";
 import Script from "next/script";
+import ClientLayout from "./client-layout";
+import "./globals.css";
 
 declare global {
   interface Window {

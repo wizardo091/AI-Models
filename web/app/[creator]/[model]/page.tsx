@@ -1,36 +1,32 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import dynamic from "next/dynamic";
-import PrimaryButton from "@/components/PrimaryButton";
-import SecondaryButton from "@/components/SecondaryButton";
-import Navbar from "@/components/ui/Navbar";
-import Footer from "@/components/ui/Footer";
+import Bonding from "@/abi/Bonding.json";
+import FERC20 from "@/abi/FERC20.json";
+import FFactory from "@/abi/FFactory.json";
+import FRouter from "@/abi/FRouter.json";
+import PacaAI from "@/abi/PacaAI.json";
+import { config, publicClient } from "@/app/client-layout";
 import { DataTable } from "@/components/data-table";
 import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
-import Spline from "@splinetool/react-spline";
-
-import { writeContract, readContract } from "@wagmi/core";
-import { config, publicClient } from "@/app/client-layout";
-import FERC20 from "@/abi/FERC20.json";
-import Bonding from "@/abi/Bonding.json";
-import PacaAI from "@/abi/PacaAI.json";
-import FRouter from "@/abi/FRouter.json";
-import FFactory from "@/abi/FFactory.json";
-import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
-
+import PrimaryButton from "@/components/PrimaryButton";
+import SecondaryButton from "@/components/SecondaryButton";
+import Footer from "@/components/ui/Footer";
+import Navbar from "@/components/ui/Navbar";
 import { ENVS } from "@/configuration";
-import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
-import { toBigInt } from "ethers";
-
 import { IModel } from "@/lib/interface";
+import Spline from "@splinetool/react-spline";
+import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
+import { readContract, writeContract } from "@wagmi/core";
 import axios from "axios";
-import { useAccount } from "wagmi";
-import { formatUnits } from "viem";
+import { toBigInt } from "ethers";
+import { debounce } from "lodash";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { useMediaQuery } from "react-responsive";
-import { useRouter } from "next/navigation";
-import { debounce } from "lodash";
+import { Abi, type Address, formatEther, formatUnits, parseEther, zeroAddress } from "viem";
+import { useAccount } from "wagmi";
 
 type TokenDetail = {
   Price: number;
