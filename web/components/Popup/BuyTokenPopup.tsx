@@ -428,7 +428,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
                   </div>
                 </div>
               </div>
-              <div className="p-1 text-[21px] font-Ubuntu font-bold gap-2 text-[21px] font-bold gap-2 text-[#FFFFFF50] border-opacity-20 border-b border-[#FFF] flex flex-row items-start justify-between w-full">
+              <div className="p-1 font-Ubuntu text-[21px] font-bold gap-2 text-[#FFFFFF50] border-opacity-20 border-b border-[#FFF] flex flex-row items-start justify-between w-full">
                 <div>
                   <span>Your Initial Buy</span>
                 </div>
