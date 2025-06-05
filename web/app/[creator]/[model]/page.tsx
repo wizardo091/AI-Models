@@ -15,17 +15,22 @@ import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import Bonding from "@/abi/Bonding.json";
 import PacaAI from "@/abi/PacaAI.json";
+import FRouter from "@/abi/FRouter.json";
+import FFactory from "@/abi/FFactory.json";
+import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
 
 import { ENVS } from "@/configuration";
 import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
+import { toBigInt } from "ethers";
 
 import { IModel } from "@/lib/interface";
 import axios from "axios";
-import { useAccount, useBalance } from "wagmi";
+import { useAccount } from "wagmi";
 import { formatUnits } from "viem";
 import toast, { Toaster } from "react-hot-toast";
 import { useMediaQuery } from "react-responsive";
 import { useRouter } from "next/navigation";
+import { debounce } from "lodash";
 
 type TokenDetail = {
   Price: number;
@@ -55,6 +60,8 @@ type TokenDetails = Record<Token, TokenInfo>;
 interface SwapInterfaceProps {
   modelData: IModel;
   tokenAddress: string | null;
+  agentTokenAddress: string | null;
+  isGraduated: boolean;
   tokenBalances: Record<string, string>;
   setTokenBalances: React.Dispatch<
     React.SetStateAction<Record<string, string>>
@@ -205,6 +212,9 @@ export default function CreatorModelPage({
   const offset = 20;
   const [error, setError] = useState<string | null>(null);
   const [tokenAddress, setTokenAddress] = useState<string>(zeroAddress);
+  const [agentTokenAddress, setAgentTokenAddress] =
+    useState<string>(zeroAddress);
+  const [isGraduated, setIsGraduated] = useState<boolean>(false);
   const [ticker, setTicker] = useState<string | null>(null);
   const [tokenName, setTokenName] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<
@@ -252,31 +262,20 @@ export default function CreatorModelPage({
     }
   );
 
-  // Get token address from model name
-  const getTokenAddress = async () => {
+  // Get token details from model name
+  const getTokenDetails = async () => {
     try {
       const response = await axios.get(
-        `${ENVS.API_URL}/tokens/tokenAddress/${creator}/${model}`
+        `${ENVS.API_URL}/tokens/tokenDetails/${creator}/${model}`
       );
-      const tokenAddress = response.data.contractAddress;
-      console.log("✅ Found matching token:", tokenAddress);
-
-      if (!tokenAddress || tokenAddress === zeroAddress) {
-        console.log("Invalid token address received");
-        return;
-      }
-
-      // Set the token address
-      setTokenAddress(tokenAddress);
-
-      // Fetch token data from API
-      const tokenResponse = await axios.get(`${ENVS.API_URL}/tokens`);
-      const matchingToken = tokenResponse.data.find(
-        (token: any) =>
-          token.contractAddress?.toLowerCase() === tokenAddress.toLowerCase()
-      );
+      const matchingToken = response.data;
 
       if (matchingToken) {
+        // Set the token address
+        setTokenAddress(matchingToken.contractAddress);
+        setAgentTokenAddress(matchingToken.AgentToken);
+        setIsGraduated(matchingToken.isGraduated);
+
         console.log("Found matching token data:", matchingToken);
         // Use symbol or id for ticker, with fallback to model name
         const tickerValue = matchingToken.symbol || matchingToken.id || model;
@@ -465,7 +464,7 @@ export default function CreatorModelPage({
   };
 
   useEffect(() => {
-    getTokenAddress();
+    getTokenDetails();
   }, [creator, model]);
 
   useEffect(() => {
@@ -678,14 +677,25 @@ export default function CreatorModelPage({
                       <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 mt-2">
                         <div className="flex items-center gap-2 text-xs md:text-[14px] font-regular text-[#fff] bg-[#252525] rounded-md px-2 py-1 md:px-3 md:py-1.5">
                           <span className="truncate max-w-[80px] md:max-w-[120px]">
-                            {(tokenAddress as string)?.slice(0, 6)}...
-                            {(tokenAddress as string)?.slice(-4)}
+                            {(
+                              (isGraduated
+                                ? agentTokenAddress
+                                : tokenAddress) as string
+                            )?.slice(0, 6)}
+                            ...
+                            {(
+                              (isGraduated
+                                ? agentTokenAddress
+                                : tokenAddress) as string
+                            )?.slice(-4)}
                           </span>
                           <button
                             onClick={(e) => {
                               e.preventDefault();
                               navigator.clipboard.writeText(
-                                tokenAddress as string
+                                (isGraduated
+                                  ? agentTokenAddress
+                                  : tokenAddress) as string
                               );
                               toast.success("Copied Token Address", {
                                 style: { background: "#22c55e", color: "#fff" },
@@ -1117,6 +1127,8 @@ export default function CreatorModelPage({
                 <SwapInterface
                   modelData={modelData}
                   tokenAddress={tokenAddress}
+                  agentTokenAddress={agentTokenAddress}
+                  isGraduated={isGraduated}
                   tokenBalances={tokenBalances}
                   setTokenBalances={setTokenBalances}
                   usdEquivalent={usdEquivalent}
@@ -1204,22 +1216,27 @@ const MetricItem = ({
 
 // Helper to format numbers with commas
 function formatWithCommas(value: string) {
-  if (!value) return '';
+  if (!value) return "";
   // Round to 2 decimal places for display
-  const num = Number(value.replace(/,/g, ''));
+  const num = Number(value.replace(/,/g, ""));
   if (isNaN(num)) return value;
-  const rounded = num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const rounded = num.toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
   return rounded;
 }
 
 // Helper to parse formatted numbers
 function parseFormattedNumber(value: string) {
-  return value.replace(/,/g, '');
+  return value.replace(/,/g, "");
 }
 
 const SwapInterface: React.FC<SwapInterfaceProps> = ({
   modelData,
   tokenAddress,
+  agentTokenAddress,
+  isGraduated,
   tokenBalances,
   setTokenBalances,
   usdEquivalent,
@@ -1290,45 +1307,47 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         return;
       }
       try {
-        // Fetch the pair address from the factory contract
-        const factoryAddress = await readContract(config, {
-          address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
-          abi: [
-            {
-              "inputs": [],
-              "name": "factory",
-              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
-              "stateMutability": "view",
-              "type": "function"
-            }
-          ] as Abi,
-          functionName: "factory",
-        }) as Address;
-        const pairAddress = await readContract(config, {
-          address: factoryAddress,
-          abi: [
-            {
-              "inputs": [
-                { "internalType": "address", "name": "tokenA", "type": "address" },
-                { "internalType": "address", "name": "tokenB", "type": "address" }
-              ],
-              "name": "getPair",
-              "outputs": [{ "internalType": "address", "name": "", "type": "address" }],
-              "stateMutability": "view",
-              "type": "function"
-            }
-          ] as Abi,
-          functionName: "getPair",
-          args: [tokenAddress as Address, ENVS.PACAAI_CONTRACT_ADDRESS as Address],
-        }) as Address;
-        if (!pairAddress || pairAddress === zeroAddress) {
-          setToAmount("0");
-          return;
+        if (!isGraduated) {
+          // Calculate Swap fee for buy method
+          const fee = (await readContract(config, {
+            address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
+            abi: FFactory.abi as Abi,
+            functionName: "buyTax",
+          })) as bigint;
+
+          const txFee = (fee * parseEther(inputAmount)) / toBigInt(100);
+
+          // Fetch the output amount from FRouter contract
+          const args = isBuyMode
+            ? [
+                tokenAddress,
+                ENVS.PACAAI_CONTRACT_ADDRESS,
+                parseEther(inputAmount) - txFee,
+              ]
+            : [tokenAddress, zeroAddress, parseEther(inputAmount)];
+          const outputAmount = (await readContract(config, {
+            address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+            abi: FRouter.abi as Abi,
+            functionName: "getAmountsOut",
+            args: args,
+          })) as bigint;
+
+          setToAmount(formatEther(outputAmount) || "0");
+        } else {
+          const path = isBuyMode
+            ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
+            : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+
+          // Fetch the estimated output amount from UniswapV2 Router Contract
+          const outputAmount = (await readContract(config, {
+            address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
+            abi: uniswapRouter.abi as Abi,
+            functionName: "getAmountsOut",
+            args: [parseEther(inputAmount), path],
+          })) as bigint[];
+
+          setToAmount(formatEther(outputAmount[1]) || "0");
         }
-        // Call the API endpoint
-        const resp = await fetch(`/api/simulateSwap?pairAddress=${pairAddress}&inputAmount=${inputAmount}&isBuy=${isBuyMode}`);
-        const data = await resp.json();
-        setToAmount(data.outputAmount || "0");
       } catch (error) {
         console.error("Error calculating output amount:", error);
         setToAmount("0");
@@ -1336,6 +1355,17 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     },
     [tokenAddress, isBuyMode, setToAmount]
   );
+
+  const debouncedCalculate = useMemo(
+    () => debounce(calculateOutputAmount, 500),
+    [calculateOutputAmount]
+  );
+
+  useEffect(() => {
+    return () => {
+      debouncedCalculate.cancel();
+    };
+  }, [debouncedCalculate]);
 
   // Calculate USD values
   const calculateUsdValue = useCallback(
@@ -1389,7 +1419,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     (value: string) => {
       // Allow empty string or "0"
       if (!value || value === "0") return true;
-      
+
       const numValue = Number(value);
       const maxBalance = isBuyMode
         ? Number(tokens[selectedToken].balance)
@@ -1453,12 +1483,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     try {
       const amountInBigInt = parseEther(fromAmount);
 
-      if (isBuyMode) {
+      if (!isGraduated) {
         // Check current PacaAI allowance first
         try {
           const currentAllowance = (await readContract(config, {
-            address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-            abi: PacaAI.abi as Abi,
+            address: (isBuyMode
+              ? ENVS.PACAAI_CONTRACT_ADDRESS
+              : tokenAddress) as Address,
+            abi: (isBuyMode ? PacaAI.abi : FERC20.abi) as Abi,
             functionName: "allowance",
             args: [
               userAddress as Address,
@@ -1472,8 +1504,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             toast.loading("Approving tokens...", { id: "approve" });
             try {
               const approveTx = await writeContract(config, {
-                address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-                abi: PacaAI.abi as Abi,
+                address: (isBuyMode
+                  ? ENVS.PACAAI_CONTRACT_ADDRESS
+                  : tokenAddress) as Address,
+                abi: (isBuyMode ? PacaAI.abi : FERC20.abi) as Abi,
                 functionName: "approve",
                 args: [ENVS.ROUTER_CONTRACT_ADDRESS as Address, amountInBigInt],
               });
@@ -1518,7 +1552,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           const swapTx = await writeContract(config, {
             address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
             abi: Bonding.abi as Abi,
-            functionName: "buy",
+            functionName: isBuyMode ? "buy" : "sell",
             args: [amountInBigInt, tokenAddress as Address],
           });
 
@@ -1559,35 +1593,43 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           throw error;
         }
       } else {
-        // For selling, approve MODEL token directly to Router contract
+        // Check current PacaAI allowance first
         try {
           const currentAllowance = (await readContract(config, {
-            address: tokenAddress as Address,
-            abi: FERC20.abi as Abi,
+            address: (isBuyMode
+              ? ENVS.PACAAI_CONTRACT_ADDRESS
+              : agentTokenAddress) as Address,
+            abi: (isBuyMode ? PacaAI.abi : FERC20.abi) as Abi,
             functionName: "allowance",
             args: [
               userAddress as Address,
-              ENVS.ROUTER_CONTRACT_ADDRESS as Address,
+              ENVS.UNISWAP_ROUTER_ADDRESS as Address,
             ],
           })) as bigint;
 
+          // Only request approval if needed
           if (currentAllowance < amountInBigInt) {
             setIsApproving(true);
             toast.loading("Approving tokens...", { id: "approve" });
             try {
               const approveTx = await writeContract(config, {
-                address: tokenAddress as Address,
-                abi: FERC20.abi as Abi,
+                address: (isBuyMode
+                  ? ENVS.PACAAI_CONTRACT_ADDRESS
+                  : agentTokenAddress) as Address,
+                abi: (isBuyMode ? PacaAI.abi : FERC20.abi) as Abi,
                 functionName: "approve",
-                args: [ENVS.ROUTER_CONTRACT_ADDRESS as Address, amountInBigInt],
+                args: [ENVS.UNISWAP_ROUTER_ADDRESS as Address, amountInBigInt],
               });
 
+              // Log the approval transaction hash
               console.log("Approval transaction sent:", approveTx);
 
               try {
+                // Wait for the approval transaction with timeout
+                console.log("Waiting for approval confirmation...");
                 const receipt = await publicClient.waitForTransactionReceipt({
                   hash: approveTx,
-                  timeout: 60_000,
+                  timeout: 60_000, // 60 seconds timeout
                 });
                 console.log("Approval confirmed:", receipt);
                 setIsApproving(false);
@@ -1611,27 +1653,35 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             }
           }
 
-          // Now proceed with the sell
+          // Now proceed with the swap
           toast.loading(
-            `Swapping ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}...`,
+            `Swapping ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}...`,
             { id: "swap" }
           );
-          const sellTx = await writeContract(config, {
-            address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
-            abi: Bonding.abi as Abi,
-            functionName: "sell",
-            args: [amountInBigInt, tokenAddress as Address],
+          const path = isBuyMode
+            ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
+            : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+
+          const amountOutMin =
+            (parseEther(toAmount) * toBigInt(95)) / toBigInt(100); // 5% slippage
+          const deadline = Math.floor(Date.now() / 1000) + 60 * 20; // 20 minutes
+
+          const swapTx = await writeContract(config, {
+            address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
+            abi: uniswapRouter.abi as Abi,
+            functionName: "swapExactTokensForTokens",
+            args: [amountInBigInt, amountOutMin, path, userAddress, deadline],
           });
 
-          console.log("Sell transaction sent:", sellTx);
+          console.log("Swap transaction sent:", swapTx);
           setIsSwapping(true);
 
           try {
             const receipt = await publicClient.waitForTransactionReceipt({
-              hash: sellTx,
+              hash: swapTx,
               timeout: 60_000,
             });
-            console.log("Sell confirmed:", receipt);
+            console.log("Swap confirmed:", receipt);
             setIsSwapping(false);
             // Update price history after successful swap
             await updatePriceHistory();
@@ -1643,17 +1693,17 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             setUsdEquivalent("0.00");
             setOutputUsdEquivalent("0.00");
             toast.success(
-              `Successfully swapped ${fromAmount} ${modelData.id} for ${toAmount} ${selectedToken}!`,
+              `Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`,
               { id: "swap" }
             );
           } catch (error) {
-            console.error("Error waiting for sell confirmation:", error);
+            console.error("Error waiting for swap confirmation:", error);
             setIsSwapping(false);
             toast.error("Swap transaction failed", { id: "swap" });
             throw error;
           }
         } catch (error) {
-          console.error("Error in sell process:", error);
+          console.error("Error in buy process:", error);
           setIsApproving(false);
           setIsSwapping(false);
           toast.error("Transaction failed", { id: "swap" });
@@ -1792,7 +1842,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               }
               if (validateAmount(raw)) {
                 setFromAmount(raw);
-                calculateOutputAmount(raw);
+                debouncedCalculate(raw);
               }
             }}
           />

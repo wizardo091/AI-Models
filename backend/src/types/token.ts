@@ -2,6 +2,7 @@ import { BigNumber } from "ethers";
 
 export interface TokenInfo {
   Token: string;
+  AgentToken: string;
   MarketCap: string;
   TotalSupply: string;
   CirculatingSupply: string;
