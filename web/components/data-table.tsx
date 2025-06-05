@@ -44,6 +44,7 @@ type Item = {
   website: string;
   Singularity?: string;
   isGraduated?: boolean;
+  tokenAge?: number; // Age in days
 };
 
 const columns: ColumnDef<Item>[] = [
@@ -395,6 +396,31 @@ const columns: ColumnDef<Item>[] = [
     cell: ({ row }) => null,
   },
   { accessorKey: "website", header: "Website", cell: ({ row }) => null },
+  {
+    accessorKey: "creationDate",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Age (Days)
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const age: any = row.getValue("creationDate");
+      return (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {age === "N/A" || age === null || age === undefined
+            ? "N/A"
+            : `${Math.floor((Date.now() - new Date(age).getTime()) / (1000 * 60 * 60 * 24))}`}
+        </div>
+      );
+    },
+  },
 ];
 type MarketCapFilter = {
   operator: "<" | ">" | "=";

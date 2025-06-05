@@ -124,6 +124,31 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
     message: "",
   });
 
+  // Function to call the token creation webhook
+  const callTokenCreationWebhook = async (tokenAddress: string) => {
+    try {
+      const response = await fetch(`${ENVS.API_URL}/tokens/webhook/created`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ticker: modelData.ticker,
+          tokenAddress: tokenAddress || "0x0000000000000000000000000000000000",
+        }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        console.log("Token creation webhook successful:", result);
+      } else {
+        console.error("Token creation webhook failed:", await response.text());
+      }
+    } catch (error) {
+      console.error("Error calling token creation webhook:", error);
+    }
+  };
+
   const handleSubmit = async () => {
     const errors: string[] = [];
 
@@ -195,7 +220,10 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
       toast.success("PACA tokens approved successfully!", { id: "approve" });
     } catch (error) {
       console.error("Error in approval transaction:", error);
-      toast.error(`Approval failed: ${error instanceof Error ? error.message : "Unknown error"}`, { id: "approve" });
+      toast.error(
+        `Approval failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        { id: "approve" }
+      );
       throw error;
     }
 
@@ -219,14 +247,38 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
         hash: launchTx,
       });
       console.log("Launch confirmed:", receipt);
+
+      // Extract token address from transaction logs if available
+      let tokenAddress = "";
+      if (receipt.logs && receipt.logs.length > 0) {
+        // Try to extract token address from logs
+        // This might need adjustment based on the actual contract event structure
+        for (const log of receipt.logs) {
+          if (log.topics && log.topics.length > 1) {
+            // Assuming the token address is in one of the log topics
+            tokenAddress = log.address;
+            break;
+          }
+        }
+      }
+
       toast.success("AI Model Token created successfully!", { id: "launch" });
+
+      // Call the webhook to save token data to database
+      console.log("Token address:", tokenAddress);
+
+      await callTokenCreationWebhook(tokenAddress);
+
       onClose(); // Close the current popup
       if (onSuccess) {
         onSuccess(); // Close the parent popup
       }
     } catch (error) {
       console.error("Error in launch transaction:", error);
-      toast.error(`Token creation failed: ${error instanceof Error ? error.message : "Unknown error"}`, { id: "launch" });
+      toast.error(
+        `Token creation failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        { id: "launch" }
+      );
       throw error;
     }
   };
@@ -349,10 +401,19 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
                       className="cursor-pointer"
                     >
                       <circle cx="12" cy="12" r="10" fill="#484848" />
-                      <text x="12" y="16" textAnchor="middle" fontSize="14" fill="#fff">i</text>
+                      <text
+                        x="12"
+                        y="16"
+                        textAnchor="middle"
+                        fontSize="14"
+                        fill="#fff"
+                      >
+                        i
+                      </text>
                     </svg>
                     <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
-                      This fee will be returned to you when the model reaches Singularity.
+                      This fee will be returned to you when the model reaches
+                      Singularity.
                     </div>
                   </div>
                 </div>

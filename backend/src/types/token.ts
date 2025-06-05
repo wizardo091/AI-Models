@@ -19,6 +19,7 @@ export interface TokenInfo {
   priceInUSD: string;
   verifiedAt: number;
   warningMessage?: string;
+  tokenAge?: number; // Age in days
 }
 
 export interface ITokenContractInfo {

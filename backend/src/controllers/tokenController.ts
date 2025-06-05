@@ -4,10 +4,8 @@ import logger from "../config/logger";
 import Token from "../models/TokenList";
 
 import { TokenInfo } from "../types/token";
-import priceHistoryService from "../services/priceHistory.service";
-import PriceHistory, { IPriceHistory } from "../models/PriceHistory";
 
-import { UpdateHistory } from "../utils/HistoryUpdate";
+import TokenAge from "../models/TokenAge";
 
 // Cache configuration
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
@@ -35,6 +33,13 @@ let lastFetchTime: number = 0;
 
       // Update or insert tokens in MongoDB
       for (const token of uniqueTokens) {
+        const tokenAge = await TokenAge.findOne({
+          $or: [
+            { tokenAddress: token.contractAddress },
+            { ticker: token.Token },
+          ],
+        });
+
         await Token.findOneAndUpdate(
           { contractAddress: token.contractAddress },
           {
@@ -55,9 +60,11 @@ let lastFetchTime: number = 0;
               priceInUSD: token.priceInUSD,
               verifiedAt: token.verifiedAt,
               warningMessage: token.warningMessage,
+              tokenAge: token.tokenAge,
               lastUpdated: new Date(),
               TotalSupply: token.TotalSupply,
               CirculatingSupply: token.CirculatingSupply,
+              createdAt: tokenAge?.creationDate || "N/A",
             },
           },
           {
@@ -120,11 +127,49 @@ export const getAllTokens = async (req: Request, res: Response) => {
     const tokens = (await Token.find().lean()) as unknown as TokenInfo[];
     logger.info(`Retrieved ${tokens.length} tokens from MongoDB`);
 
+    // Fetch token age information and merge with tokens
+    const tokensWithAge = await Promise.all(
+      tokens.map(async (token) => {
+        try {
+          // Find token age by contract address or ticker
+          const tokenAge = await TokenAge.findOne({
+            $or: [
+              { tokenAddress: token.contractAddress },
+              { ticker: "$" + token.Token },
+            ],
+          }).lean();
+
+          // Merge token age information
+          return {
+            ...token,
+            creationDate: tokenAge?.creationDate || null,
+            tokenAgeFromDb: tokenAge?.creationDate
+              ? Math.floor(
+                  (Date.now() - new Date(tokenAge.creationDate).getTime()) /
+                    (1000 * 60 * 60 * 24)
+                )
+              : null, // Age in days
+          };
+        } catch (error) {
+          logger.error(
+            `Error fetching token age for ${token.contractAddress}:`,
+            error
+          );
+          // Return token without age info if there's an error
+          return {
+            ...token,
+            creationDate: null,
+            tokenAgeFromDb: null,
+          };
+        }
+      })
+    );
+
     // Update cache
-    cachedTokens = tokens;
+    cachedTokens = tokensWithAge;
     lastFetchTime = now;
 
-    res.json(tokens);
+    res.json(tokensWithAge);
   } catch (error) {
     logger.error("Error in getAllTokens controller:", error);
 
@@ -215,6 +260,141 @@ export const getTokenDetails = async (req: Request, res: Response) => {
     logger.error("Failed to fetch token address:", error);
     return res.status(500).json({
       error: "Internal server error",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
+ * Create a new token and save to database
+ */
+export const createToken = async (req: Request, res: Response) => {
+  try {
+    const {
+      modelName,
+      ticker,
+      huggingFaceLink,
+      tokenAddress,
+      transactionHash,
+      creatorAddress,
+    } = req.body;
+
+    // Validate required fields
+    if (
+      !modelName ||
+      !ticker ||
+      !huggingFaceLink ||
+      !tokenAddress ||
+      !transactionHash ||
+      !creatorAddress
+    ) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        required: [
+          "modelName",
+          "ticker",
+          "huggingFaceLink",
+          "tokenAddress",
+          "transactionHash",
+          "creatorAddress",
+        ],
+      });
+    }
+
+    logger.info(
+      `Token creation request received for: ${modelName} (${ticker})`
+    );
+
+    // Create token using the service
+    const newToken = await tokenService.createToken({
+      modelName,
+      ticker,
+      huggingFaceLink,
+      tokenAddress,
+      transactionHash,
+      creatorAddress,
+    });
+
+    logger.info(`Token created successfully: ${newToken._id}`);
+
+    res.status(201).json({
+      success: true,
+      message: "Token created successfully",
+      data: newToken,
+    });
+  } catch (error) {
+    logger.error("Error in createToken controller:", error);
+    res.status(500).json({
+      error: "Failed to create token",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
+ * Update token ages for all tokens
+ */
+export const updateTokenAges = async (req: Request, res: Response) => {
+  try {
+    logger.info("Token age update request received");
+
+    await tokenService.updateAllTokenAges();
+
+    res.json({
+      success: true,
+      message: "Token ages updated successfully",
+    });
+  } catch (error) {
+    logger.error("Error in updateTokenAges controller:", error);
+    res.status(500).json({
+      error: "Failed to update token ages",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
+};
+
+/**
+ * Webhook endpoint for token creation from frontend
+ */
+export const tokenCreationWebhook = async (req: Request, res: Response) => {
+  try {
+    const { ticker, tokenAddress } = req.body;
+
+    // Validate required fields
+    if (!ticker || !tokenAddress) {
+      return res.status(400).json({
+        error: "Missing required fields",
+        required: ["ticker", "tokenAddress"],
+      });
+    }
+
+    logger.info(
+      `Token creation webhook received for: ${ticker} (${tokenAddress})`
+    );
+
+    // Update token age
+    const tokenAge = await TokenAge.create({
+      ticker,
+      tokenAddress,
+      creationDate: new Date(),
+    });
+    console.log(tokenAge, "tokenAge");
+
+    logger.info(`Token created successfully via webhook: ${tokenAddress}`);
+
+    res.status(201).json({
+      success: true,
+      message: "Token created successfully",
+      data: {
+        ticker,
+        tokenAddress,
+        creationDate: new Date(),
+      },
+    });
+  } catch (error) {
+    logger.error("Error in tokenCreationWebhook controller:", error);
+    res.status(500).json({
+      error: "Failed to create token",
       details: error instanceof Error ? error.message : String(error),
     });
   }

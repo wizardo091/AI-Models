@@ -47,6 +47,7 @@ type Item = {
   contractAddress: string;
   website: string;
   Singularity?: string;
+  tokenAge?: number; // Age in days
 };
 
 const websiteColumn: ColumnDef<Item> = {
@@ -346,6 +347,29 @@ const columns: ColumnDef<Item>[] = [
         })()}
       </div>
     ),
+  },
+  {
+    accessorKey: "tokenAge",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Age
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const age = row.getValue("tokenAge") as number;
+      return (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {age !== undefined ? `${age}d` : "N/A"}
+        </div>
+      );
+    },
   },
   websiteColumn,
 ];
