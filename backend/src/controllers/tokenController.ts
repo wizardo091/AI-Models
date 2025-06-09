@@ -4,6 +4,7 @@ import logger from "../config/logger";
 import Token from "../models/TokenList";
 import { TokenInfo } from "../types/token";
 import TokenAge from "../models/TokenAge";
+import axios from "axios";
 
 // Cache configuration
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
@@ -110,6 +111,38 @@ let lastFetchTime: number = 0;
   setInterval(updateTokens, 15 * 1000);
 })();
 
+// Function to fetch contract creation data from Etherscan
+const fetchContractCreationData = async (contractAddress: string) => {
+  try {
+    const url = `https://api.etherscan.io/v2/api?chainid=8453&module=contract&action=getcontractcreation&contractaddresses=${contractAddress}&apikey=${process.env.BASESCAN_API_KEY}`;
+
+    const response = await axios.get(url);
+
+    if (
+      response.data.status === "1" &&
+      response.data.result &&
+      response.data.result.length > 0
+    ) {
+      const contractData = response.data.result[0];
+      // Convert Unix timestamp to Date
+      const creationDate = new Date(parseInt(contractData.timestamp) * 1000);
+      return {
+        creationDate,
+        txHash: contractData.txHash,
+        blockNumber: contractData.blockNumber,
+        contractCreator: contractData.contractCreator,
+      };
+    }
+    return null;
+  } catch (error) {
+    logger.error(
+      `Error fetching contract creation data for ${contractAddress}:`,
+      error
+    );
+    return null;
+  }
+};
+
 export const getAllTokens = async (req: Request, res: Response) => {
   try {
     logger.info("Token controller called - getAllTokens");
@@ -130,12 +163,54 @@ export const getAllTokens = async (req: Request, res: Response) => {
       tokens.map(async (token) => {
         try {
           // Find token age by contract address or ticker
-          const tokenAge = await TokenAge.findOne({
+          let tokenAge = await TokenAge.findOne({
             $or: [
               { tokenAddress: token.contractAddress },
               { ticker: "$" + token.Token },
             ],
           }).lean();
+
+          // If tokenAge doesn't exist or doesn't have creationDate, fetch from Etherscan
+          if (!tokenAge?.creationDate && token.contractAddress) {
+            logger.info(
+              `Fetching contract creation data for ${token.contractAddress} from Etherscan`
+            );
+
+            const contractData = await fetchContractCreationData(
+              token.contractAddress
+            );
+
+            if (contractData) {
+              // Update or create TokenAge record with Etherscan data
+              const updatedTokenAge = await TokenAge.findOneAndUpdate(
+                {
+                  $or: [
+                    { tokenAddress: token.contractAddress },
+                    { ticker: "$" + token.Token },
+                  ],
+                },
+                {
+                  $set: {
+                    tokenAddress: token.contractAddress,
+                    ticker: "$" + token.Token,
+                    creationDate: contractData.creationDate,
+                    txHash: contractData.txHash,
+                    blockNumber: contractData.blockNumber,
+                    contractCreator: contractData.contractCreator,
+                  },
+                },
+                {
+                  upsert: true,
+                  new: true,
+                }
+              ).lean();
+
+              tokenAge = updatedTokenAge;
+              logger.info(
+                `Updated TokenAge for ${token.contractAddress} with Etherscan data`
+              );
+            }
+          }
 
           // Merge token age information
           return {
