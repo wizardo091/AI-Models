@@ -843,8 +843,13 @@ class PriceHistoryService {
       );
 
       if (allEvents.length === 0) {
-        logger.warn(`No historical events found for ${tokenAddress}`);
-        return [];
+        logger.warn(
+          `No Swap or UpdatedReserves events found for token ${tokenAddress} between timestamps ${fromTimestamp} (${new Date(
+            fromTimestamp * 1000
+          ).toISOString()}) and ${toTimestamp} (${new Date(
+            toTimestamp * 1000
+          ).toISOString()})`
+        );
       }
 
       // Initialize price tracking variables
