@@ -310,7 +310,7 @@ const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 z-50">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center -pt-10 -top-[50px]  z-50">
       <div
         ref={popupRef}
         className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[567px] pt-1 backdrop-blur-lg relative"
