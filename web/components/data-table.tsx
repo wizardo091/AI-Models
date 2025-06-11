@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -92,8 +93,10 @@ const columns: ColumnDef<Item>[] = [
                   className="w-[64px] h-[64px] rounded-full"
                 />
                 <div className="flex flex-col">
-                  <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-                  <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
+                  <div className="text-[21px] font-bold font-Ubuntu">
+                    {model}
+                  </div>
+                  <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
                     <div className="flex items-center gap-2">
                       <span className="truncate max-w-[120px]">
                         {tokenAddrses?.slice(0, 6)}
@@ -135,7 +138,7 @@ const columns: ColumnDef<Item>[] = [
                         </svg>
                       </button>
                     </div>
-                  </p>
+                  </div>
                 </div>
               </Link>
             );
@@ -158,14 +161,14 @@ const columns: ColumnDef<Item>[] = [
             }}
           />
           <div className="flex flex-col">
-            <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-            <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
+            <div className="text-[21px] font-bold font-Ubuntu">{model}</div>
+            <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
               <span className="truncate max-w-[120px]">
                 {(row.getValue("contractAddress") as string)?.slice(0, 6)}
                 ...
                 {(row.getValue("contractAddress") as string)?.slice(-4)}
               </span>
-            </p>
+            </div>
           </div>
         </Link>
       );
@@ -838,9 +841,8 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
             <TableBody>
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
-                  <>
+                  <Fragment key={row.id}>
                     <TableRow
-                      key={row.id}
                       data-state={row.getIsSelected() && "selected"}
                       className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
                     >
@@ -884,13 +886,13 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                             }}
                           />
                           <div className="flex flex-col">
-                            <p className="text-[14px] font-bold font-Ubuntu">
+                            <div className="text-[14px] font-bold font-Ubuntu">
                               {(row.getValue("Token") as string).replace(
                                 "model ",
                                 ""
                               )}
-                            </p>
-                            <p className="text-[10px] font-regular font-Ubuntu text-[#fff] rounded-[6px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[1px] border-[#fff] border-opacity-20 border-[1px] px-1 mt-1 w-fit">
+                            </div>
+                            <div className="text-[10px] font-regular font-Ubuntu text-[#fff] rounded-[6px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[1px] border-[#fff] border-opacity-20 border-[1px] px-1 mt-1 w-fit">
                               <div className="flex items-center gap-1">
                                 <span>
                                   {((row.getValue("isGraduated") as boolean)
@@ -951,7 +953,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                                   </svg>
                                 </button>
                               </div>
-                            </p>
+                            </div>
                           </div>
                         </Link>
                       </TableCell>
@@ -1121,7 +1123,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                         </TableCell>
                       </TableRow>
                     )}
-                  </>
+                  </Fragment>
                 ))
               ) : (
                 <TableRow>
