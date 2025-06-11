@@ -906,7 +906,9 @@ class TokenService {
       // Fetch model data and holder count in parallel
       const [modelData, holderCount] = await Promise.all([
         this.fetchModelData(tokenInfo.website),
-        this.getHolderCount(tokenAddress),
+        this.getHolderCount(
+          tokenInfo.tradingOnUniswap ? tokenInfo.agentToken : tokenAddress
+        ),
       ]);
 
       // Format token info
