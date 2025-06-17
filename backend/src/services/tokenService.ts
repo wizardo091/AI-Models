@@ -544,7 +544,7 @@ class TokenService {
 
     const graduationTime = contractTokenInfo.tradingOnUniswap
       ? await this.getGraduatedEventForToken(contractTokenInfo.token)
-      : Math.max();
+      : Number.MAX_SAFE_INTEGER;
     const toBlockNumber = await getBlockNumber(timestamp);
 
     if (graduationTime >= toBlockNumber) {
@@ -624,6 +624,119 @@ class TokenService {
         } catch (error) {
           logger.error(
             `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.token} at ${timestamp}:`,
+            error
+          );
+          if (attempt === 5) return 0;
+        }
+      }
+    } else {
+      // Calculate Token Price from UniswapV2 Pair Contract
+      if (!process.env.UNISWAP_FACTORY_ADDRESS) {
+        throw new Error(
+          "UNISWAP_FACTORY_ADDRESS not set in environment variables"
+        );
+      }
+      if (!process.env.PACA_CONTRACT_ADDRESS) {
+        throw new Error(
+          "PACA_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+      if (!this.provider) {
+        throw new Error("Provider is not initialized");
+      }
+
+      const uniswapFactoryContract = new ethers.Contract(
+        process.env.UNISWAP_FACTORY_ADDRESS,
+        uniswapFactory.abi,
+        this.provider
+      );
+      const uniswapPairAddress = await uniswapFactoryContract.getPair(
+        contractTokenInfo.agentToken,
+        process.env.PACA_CONTRACT_ADDRESS
+      );
+      const uniswapPairContract = new ethers.Contract(
+        uniswapPairAddress,
+        uniswapPair.abi,
+        this.provider
+      );
+      const token0 = await uniswapPairContract.token0();
+
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        try {
+          const topicForMintEvent = ethers.utils.id(
+            "Mint(address,uint256,uint256)"
+          );
+          const topicForSyncEvent = ethers.utils.id("Sync(uint112,uint112)");
+
+          // Retrieve the Mint Event Log
+          const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
+            params: {
+              chainid: 8453, // Base Mainnet
+              module: "logs",
+              action: "getLogs",
+              address: uniswapPairAddress,
+              topic0: topicForMintEvent,
+              apikey: apiKey,
+            },
+          });
+
+          const mintEvent = mintEventResponse.data?.result[0];
+          if (!mintEvent) {
+            return 0;
+          }
+
+          const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+            ["uint256", "uint256"],
+            mintEvent.data
+          );
+          let price =
+            token0 == process.env.PACA_CONTRACT_ADDRESS
+              ? reserve0 / reserve1
+              : reserve1 / reserve0;
+
+          const fromBlockNumber = parseInt(mintEvent.blockNumber);
+
+          if (toBlockNumber <= fromBlockNumber) {
+            return price;
+          }
+
+          const syncEventResponse = await axiosInstance.get(etherscanV2Url, {
+            params: {
+              chainid: 8453, // Base Mainnet
+              module: "logs",
+              action: "getLogs",
+              fromBlock: fromBlockNumber,
+              toBlock: toBlockNumber,
+              address: uniswapPairAddress,
+              topic0: topicForSyncEvent,
+              apikey: apiKey,
+            },
+          });
+
+          const syncEvents = syncEventResponse.data?.result;
+
+          if (!syncEvents) {
+            return price;
+          }
+
+          const closestEvent = syncEvents
+            .reverse()
+            .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
+
+          if (closestEvent) {
+            const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+              ["uint112", "uint112"],
+              closestEvent.data
+            );
+            token0 == process.env.PACA_CONTRACT_ADDRESS
+              ? reserve0 / reserve1
+              : reserve1 / reserve0;
+          }
+
+          return price;
+        } catch (error) {
+          logger.error(
+            `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.agentToken} at ${timestamp}:`,
             error
           );
           if (attempt === 5) return 0;
