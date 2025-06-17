@@ -642,7 +642,7 @@ class TokenService {
         );
       }
       if (!this.provider) {
-        throw new Error("Provider is not initialized");
+        throw new Error("Failed to initialize provider");
       }
 
       const uniswapFactoryContract = new ethers.Contract(
@@ -816,50 +816,51 @@ class TokenService {
             "PACA_CONTRACT_ADDRESS not set in environment variables"
           );
         }
-
-        if (this.provider) {
-          // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
-          const uniswapFactoryContract = new ethers.Contract(
-            process.env.UNISWAP_FACTORY_ADDRESS,
-            uniswapFactory.abi,
-            this.provider
-          );
-          const uniswapPairAddress = await uniswapFactoryContract.getPair(
-            contractTokenInfo.agentToken,
-            process.env.PACA_CONTRACT_ADDRESS
-          );
-
-          const uniswapPairContract = new ethers.Contract(
-            uniswapPairAddress,
-            uniswapPair.abi,
-            this.provider
-          );
-
-          const reserves = await uniswapPairContract.getReserves();
-          const token0 = await uniswapPairContract.token0();
-
-          reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
-          reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
-
-          if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
-            currentPrice = reserve0 / reserve1;
-            tvl = pacaInUSD * reserve0;
-          } else {
-            currentPrice = reserve1 / reserve0;
-            tvl = pacaInUSD * reserve1;
-          }
-
-          // Get Total Supply
-          const agentTokenContract = new ethers.Contract(
-            contractTokenInfo.agentToken,
-            FERC20_ABI.abi,
-            this.provider
-          );
-          totalSupply = parseInt(
-            ethers.utils.formatEther(await agentTokenContract.totalSupply())
-          );
-          circulatingSupply = totalSupply;
+        if (!this.provider) {
+          throw new Error("Failed to initialize provider");
         }
+
+        // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
+        const uniswapFactoryContract = new ethers.Contract(
+          process.env.UNISWAP_FACTORY_ADDRESS,
+          uniswapFactory.abi,
+          this.provider
+        );
+        const uniswapPairAddress = await uniswapFactoryContract.getPair(
+          contractTokenInfo.agentToken,
+          process.env.PACA_CONTRACT_ADDRESS
+        );
+
+        const uniswapPairContract = new ethers.Contract(
+          uniswapPairAddress,
+          uniswapPair.abi,
+          this.provider
+        );
+
+        const reserves = await uniswapPairContract.getReserves();
+        const token0 = await uniswapPairContract.token0();
+
+        reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
+        reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
+
+        if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
+          currentPrice = reserve0 / reserve1;
+          tvl = pacaInUSD * reserve0;
+        } else {
+          currentPrice = reserve1 / reserve0;
+          tvl = pacaInUSD * reserve1;
+        }
+
+        // Get Total Supply
+        const agentTokenContract = new ethers.Contract(
+          contractTokenInfo.agentToken,
+          FERC20_ABI.abi,
+          this.provider
+        );
+        totalSupply = parseInt(
+          ethers.utils.formatEther(await agentTokenContract.totalSupply())
+        );
+        circulatingSupply = totalSupply;
       }
 
       const [graduationTime, prevPrice] = await this.getTokenPrice(
