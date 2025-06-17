@@ -529,8 +529,7 @@ class TokenService {
 
   // Retrieve the token price at a specific timestamp
   public async getTokenPrice(
-    tokenAddress: string,
-    pairAddress: string,
+    contractTokenInfo: ContractTokenInfo,
     timestamp: number
   ): Promise<number> {
     const etherscanV2Url = "https://api.etherscan.io/v2/api";
@@ -543,89 +542,92 @@ class TokenService {
       return 0;
     }
 
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      try {
-        const topicForMintEvent = ethers.utils.id("Mint(uint256,uint256)");
-        const topicForUpdatedReservesEvent = ethers.utils.id(
-          "UpdatedReserves(uint256,uint256)"
-        );
+    const graduationTime = contractTokenInfo.tradingOnUniswap
+      ? await this.getGraduatedEventForToken(contractTokenInfo.token)
+      : Math.max();
+    const toBlockNumber = await getBlockNumber(timestamp);
 
-        // Retrieve the Mint Event Log
-        const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
-          params: {
-            chainid: 8453, // Base Mainnet
-            module: "logs",
-            action: "getLogs",
-            address: pairAddress,
-            topic0: topicForMintEvent,
-            apikey: apiKey,
-          },
-        });
+    if (graduationTime >= toBlockNumber) {
+      // Calculate Token Price from Pair Contract
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        try {
+          const topicForMintEvent = ethers.utils.id("Mint(uint256,uint256)");
+          const topicForUpdatedReservesEvent = ethers.utils.id(
+            "UpdatedReserves(uint256,uint256)"
+          );
 
-        const mintEvent = mintEventResponse.data?.result[0];
-        if (!mintEvent) {
-          return 0;
-        }
-
-        const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
-          ["uint256", "uint256"],
-          mintEvent.data
-        );
-        let price = reserve1 / reserve0;
-
-        const fromBlockNumber = parseInt(mintEvent.blockNumber);
-        const toBlockNumber = await getBlockNumber(timestamp);
-
-        if (toBlockNumber <= fromBlockNumber) {
-          return price;
-        }
-
-        const updatedReservesEventResponse = await axiosInstance.get(
-          etherscanV2Url,
-          {
+          // Retrieve the Mint Event Log
+          const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
             params: {
               chainid: 8453, // Base Mainnet
               module: "logs",
               action: "getLogs",
-              fromBlock: fromBlockNumber,
-              toBlock: toBlockNumber,
-              address: pairAddress,
-              topic0: topicForUpdatedReservesEvent,
+              address: contractTokenInfo.pair,
+              topic0: topicForMintEvent,
               apikey: apiKey,
             },
+          });
+
+          const mintEvent = mintEventResponse.data?.result[0];
+          if (!mintEvent) {
+            return 0;
           }
-        );
 
-        const updatedReservesEvents = updatedReservesEventResponse.data?.result;
-
-        // console.log(
-        //   `updatedReservesEvents for ${tokenAddress}`,
-        //   updatedReservesEvents,
-        //   "\n"
-        // );
-        if (!updatedReservesEvents) {
-          return price;
-        }
-
-        const closestEvent = updatedReservesEvents
-          .reverse()
-          .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
-
-        if (closestEvent) {
           const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
             ["uint256", "uint256"],
-            closestEvent.data
+            mintEvent.data
           );
-          price = reserve1 / reserve0;
-        }
+          let price = reserve1 / reserve0;
 
-        return price;
-      } catch (error) {
-        logger.error(
-          `Attempt ${attempt} - Error fetching price for ${tokenAddress} at ${timestamp}:`,
-          error
-        );
-        if (attempt === 3) return 0;
+          const fromBlockNumber = parseInt(mintEvent.blockNumber);
+
+          if (toBlockNumber <= fromBlockNumber) {
+            return price;
+          }
+
+          const updatedReservesEventResponse = await axiosInstance.get(
+            etherscanV2Url,
+            {
+              params: {
+                chainid: 8453, // Base Mainnet
+                module: "logs",
+                action: "getLogs",
+                fromBlock: fromBlockNumber,
+                toBlock: toBlockNumber,
+                address: contractTokenInfo.pair,
+                topic0: topicForUpdatedReservesEvent,
+                apikey: apiKey,
+              },
+            }
+          );
+
+          const updatedReservesEvents =
+            updatedReservesEventResponse.data?.result;
+
+          if (!updatedReservesEvents) {
+            return price;
+          }
+
+          const closestEvent = updatedReservesEvents
+            .reverse()
+            .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
+
+          if (closestEvent) {
+            const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256"],
+              closestEvent.data
+            );
+            price = reserve1 / reserve0;
+          }
+
+          return price;
+        } catch (error) {
+          logger.error(
+            `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.token} at ${timestamp}:`,
+            error
+          );
+          if (attempt === 5) return 0;
+        }
       }
     }
 
@@ -752,8 +754,7 @@ class TokenService {
       }
 
       const prevPrice = await this.getTokenPrice(
-        contractTokenInfo.token,
-        contractTokenInfo.pair,
+        contractTokenInfo,
         Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
       );
       const priceChange = (currentPrice / prevPrice - 1) * 100;
