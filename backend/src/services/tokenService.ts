@@ -1,4 +1,4 @@
-import { ethers } from "ethers";
+import { BigNumber, ethers } from "ethers";
 import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
 import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
 import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
@@ -761,6 +761,8 @@ class TokenService {
       let totalSupply = 0;
       let circulatingSupply = 0;
       let tvl = 0;
+      let volume24h: BigNumber = BigNumber.from(0);
+      let volume24hDecimal = 0;
 
       if (contractTokenInfo.trading) {
         // Get reserves from the pair contract (match UDF logic) when tokens is trading on our platform
@@ -805,6 +807,15 @@ class TokenService {
 
         // Calculate TVL
         tvl = pacaInUSD * reserve1;
+
+        // Calculate Volume 24hr change
+        volume24hDecimal =
+          Date.now() / 1000 <
+          contractTokenInfo.data.lastUpdated.toNumber() + 24 * 60 * 60
+            ? parseFloat(
+                ethers.utils.formatEther(contractTokenInfo.data.volume24H)
+              ) * pacaInUSD
+            : 0;
       } else {
         if (!process.env.UNISWAP_FACTORY_ADDRESS) {
           throw new Error(
@@ -861,6 +872,55 @@ class TokenService {
           ethers.utils.formatEther(await agentTokenContract.totalSupply())
         );
         circulatingSupply = totalSupply;
+
+        // Calculate Volume 24hr change
+        const etherscanV2Url = "https://api.etherscan.io/v2/api";
+        const apiKey = process.env.BASESCAN_API_KEY;
+
+        if (!apiKey) {
+          logger.warn(
+            "BaseScan API key is missing, falling back to generated token price"
+          );
+          throw new Error("Etherscan API Key is missing");
+        }
+
+        const fromBlockNumber = await getBlockNumber(
+          Math.floor(Date.now() / 1000) - 24 * 60 * 60
+        );
+        const toBlockNumber = await this.provider.getBlockNumber();
+        const topicForSwapEvent = ethers.utils.id(
+          "Swap(address,uint256,uint256,uint256,uint256,address)"
+        );
+        // Retrieve the Swap Event Log
+        const swapEventResponse = await axiosInstance.get(etherscanV2Url, {
+          params: {
+            chainid: 8453, // Base Mainnet
+            module: "logs",
+            action: "getLogs",
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+            address: uniswapPairAddress,
+            topic0: topicForSwapEvent,
+            apikey: apiKey,
+          },
+        });
+
+        const swapEvents = swapEventResponse.data?.result;
+        for (let i = 0; i < swapEvents.length; i++) {
+          const [amount0In, amount1In, amount0Out, amount1Out] =
+            ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256", "uint256", "uint256"],
+              swapEvents[i].data
+            );
+
+          if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
+            volume24h = volume24h.add(amount0In).add(amount0Out);
+          } else {
+            volume24h = volume24h.add(amount1In).add(amount1Out);
+          }
+        }
+        volume24hDecimal =
+          parseFloat(ethers.utils.formatEther(volume24h)) * pacaInUSD;
       }
 
       const [graduationTime, prevPrice] = await this.getTokenPrice(
@@ -871,15 +931,6 @@ class TokenService {
       const priceInUSD = pacaInUSD * currentPrice;
       const marketCap = circulatingSupply * priceInUSD;
 
-      // Calculate Volume 24hr change
-      const volume24h =
-        Date.now() / 1000 <
-        contractTokenInfo.data.lastUpdated.toNumber() + 24 * 60 * 60
-          ? parseFloat(
-              ethers.utils.formatEther(contractTokenInfo.data.volume24H)
-            ) * pacaInUSD
-          : 0;
-
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
         AgentToken: contractTokenInfo.agentToken,
@@ -889,7 +940,7 @@ class TokenService {
         hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(tvl.toString()),
-        volume24h: this.formatCurrencyValue(volume24h.toString()),
+        volume24h: this.formatCurrencyValue(volume24hDecimal.toString()),
         Holders: holderCount,
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website,
