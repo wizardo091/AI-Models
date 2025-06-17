@@ -645,6 +645,8 @@ class TokenService {
       let currentPrice = 0;
       let reserve0 = 0;
       let reserve1 = 0;
+      let totalSupply = 0;
+      let circulatingSupply = 0;
 
       if (contractTokenInfo.trading) {
         // Get reserves from the pair contract (match UDF logic) when tokens is trading on our platform
@@ -662,8 +664,30 @@ class TokenService {
         if (reserve0 > 0) {
           currentPrice = reserve1 / reserve0;
         }
+
+        // Calculate Total Supply and Circulating Supply
+        totalSupply = parseInt(
+          ethers.utils.formatEther(contractTokenInfo.data.supply)
+        );
+        circulatingSupply = totalSupply;
+        // Get the balance of the address to subtract
+        const addressToSubtract = "0x7b19b8dbddddcdb5779350078cfe6704dcf524af";
+
+        if (this.provider) {
+          const tokenContract = new ethers.Contract(
+            contractTokenInfo.token,
+            FERC20_ABI.abi,
+            this.provider
+          );
+          const balanceToSubtract = await tokenContract.balanceOf(
+            addressToSubtract
+          );
+          const balanceInEther = parseFloat(
+            ethers.utils.formatEther(balanceToSubtract)
+          );
+          circulatingSupply = totalSupply - balanceInEther;
+        }
       } else {
-        // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
         if (!process.env.UNISWAP_FACTORY_ADDRESS) {
           throw new Error(
             "UNISWAP_FACTORY_ADDRESS not set in environment variables"
@@ -676,6 +700,7 @@ class TokenService {
         }
 
         if (this.provider) {
+          // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
           const uniswapFactoryContract = new ethers.Contract(
             process.env.UNISWAP_FACTORY_ADDRESS,
             uniswapFactory.abi,
@@ -703,8 +728,20 @@ class TokenService {
           } else {
             currentPrice = reserve1 / reserve0;
           }
+
+          // Get Total Supply
+          const agentTokenContract = new ethers.Contract(
+            contractTokenInfo.agentToken,
+            FERC20_ABI.abi,
+            this.provider
+          );
+          totalSupply = parseInt(
+            ethers.utils.formatEther(await agentTokenContract.totalSupply())
+          );
+          circulatingSupply = totalSupply;
         }
       }
+
       const prevPrice = await this.getTokenPrice(
         contractTokenInfo.token,
         contractTokenInfo.pair,
@@ -715,30 +752,6 @@ class TokenService {
       // Convert to float (assuming no decimals)
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
       const priceInUSD = pacaInUSD * currentPrice;
-
-      // Calculate Total Supply and Circulating Supply
-      const totalSupply = parseInt(
-        ethers.utils.formatEther(contractTokenInfo.data.supply)
-      );
-
-      // Get the balance of the address to subtract
-      const addressToSubtract = "0x7b19b8dbddddcdb5779350078cfe6704dcf524af";
-      let circulatingSupply = totalSupply;
-
-      if (this.provider) {
-        const tokenContract = new ethers.Contract(
-          contractTokenInfo.token,
-          FERC20_ABI.abi,
-          this.provider
-        );
-        const balanceToSubtract = await tokenContract.balanceOf(
-          addressToSubtract
-        );
-        const balanceInEther = parseFloat(
-          ethers.utils.formatEther(balanceToSubtract)
-        );
-        circulatingSupply = totalSupply - balanceInEther;
-      }
 
       const marketCap = circulatingSupply * priceInUSD;
 
