@@ -1,4 +1,7 @@
 import { ethers } from "ethers";
+import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
+import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
+import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
 import { TokenInfo, ContractTokenInfo } from "../types/token";
 import logger from "../config/logger";
 import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
@@ -635,27 +638,72 @@ class TokenService {
     holderCount: string
   ): Promise<TokenInfo> {
     try {
-      const graduatedBlockNumber = await this.getGraduatedEventForToken(
-        contractTokenInfo.token
-      );
+      const graduationTime = contractTokenInfo.tradingOnUniswap
+        ? await this.getGraduatedEventForToken(contractTokenInfo.token)
+        : 0;
 
-      // Get reserves from the pair contract (match UDF logic)
-      const pairAddress = contractTokenInfo.pair;
+      let currentPrice = 0;
       let reserve0 = 0;
       let reserve1 = 0;
-      if (this.provider && pairAddress) {
-        const pairContract = new ethers.Contract(
-          pairAddress,
-          FPAIR_ABI.abi,
-          this.provider
-        );
-        const reserves = await pairContract.getReserves();
-        reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
-        reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
-      }
-      let currentPrice = 0;
-      if (reserve0 > 0) {
-        currentPrice = reserve1 / reserve0;
+
+      if (contractTokenInfo.trading) {
+        // Get reserves from the pair contract (match UDF logic) when tokens is trading on our platform
+        const pairAddress = contractTokenInfo.pair;
+        if (this.provider && pairAddress) {
+          const pairContract = new ethers.Contract(
+            pairAddress,
+            FPAIR_ABI.abi,
+            this.provider
+          );
+          const reserves = await pairContract.getReserves();
+          reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
+          reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
+        }
+        if (reserve0 > 0) {
+          currentPrice = reserve1 / reserve0;
+        }
+      } else {
+        // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
+        if (!process.env.UNISWAP_FACTORY_ADDRESS) {
+          throw new Error(
+            "UNISWAP_FACTORY_ADDRESS not set in environment variables"
+          );
+        }
+        if (!process.env.PACA_CONTRACT_ADDRESS) {
+          throw new Error(
+            "PACA_CONTRACT_ADDRESS not set in environment variables"
+          );
+        }
+
+        if (this.provider) {
+          const uniswapFactoryContract = new ethers.Contract(
+            process.env.UNISWAP_FACTORY_ADDRESS,
+            uniswapFactory.abi,
+            this.provider
+          );
+          const uniswapPairAddress = await uniswapFactoryContract.getPair(
+            contractTokenInfo.agentToken,
+            process.env.PACA_CONTRACT_ADDRESS
+          );
+
+          const uniswapPairContract = new ethers.Contract(
+            uniswapPairAddress,
+            uniswapPair.abi,
+            this.provider
+          );
+
+          const reserves = await uniswapPairContract.getReserves();
+          const token0 = await uniswapPairContract.token0();
+
+          reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
+          reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
+
+          if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
+            currentPrice = reserve0 / reserve1;
+          } else {
+            currentPrice = reserve1 / reserve0;
+          }
+        }
       }
       const prevPrice = await this.getTokenPrice(
         contractTokenInfo.token,
@@ -720,7 +768,7 @@ class TokenService {
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website,
         isGraduated: contractTokenInfo.tradingOnUniswap,
-        graduationTime: graduatedBlockNumber, // Block number at which the Graduated event was emitted
+        graduationTime: graduationTime,
         priceInPaca: currentPrice.toString(),
         priceInUSD: priceInUSD.toString(),
         verifiedAt: Date.now(),
