@@ -853,7 +853,7 @@ class PriceHistoryService {
       }
 
       // Initialize price tracking variables
-      let lastPrice = await tokenService.getTokenPrice(
+      let [, lastPrice] = await tokenService.getTokenPrice(
         tokenInfo,
         fromTimestamp
       );

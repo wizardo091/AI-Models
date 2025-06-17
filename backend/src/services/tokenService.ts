@@ -527,11 +527,16 @@ class TokenService {
     }
   }
 
-  // Retrieve the token price at a specific timestamp
+  // Retrieve the token graduation time in block number and  token price at a specific timestamp
   public async getTokenPrice(
     contractTokenInfo: ContractTokenInfo,
     timestamp: number
-  ): Promise<number> {
+  ): Promise<[number, number]> {
+    const graduationTime = contractTokenInfo.tradingOnUniswap
+      ? await this.getGraduatedEventForToken(contractTokenInfo.token)
+      : Number.MAX_SAFE_INTEGER;
+    const toBlockNumber = await getBlockNumber(timestamp);
+
     const etherscanV2Url = "https://api.etherscan.io/v2/api";
     const apiKey = process.env.BASESCAN_API_KEY;
 
@@ -539,13 +544,8 @@ class TokenService {
       logger.warn(
         "BaseScan API key is missing, falling back to generated token price"
       );
-      return 0;
+      return [graduationTime, 0];
     }
-
-    const graduationTime = contractTokenInfo.tradingOnUniswap
-      ? await this.getGraduatedEventForToken(contractTokenInfo.token)
-      : Number.MAX_SAFE_INTEGER;
-    const toBlockNumber = await getBlockNumber(timestamp);
 
     if (graduationTime >= toBlockNumber) {
       // Calculate Token Price from Pair Contract
@@ -570,7 +570,7 @@ class TokenService {
 
           const mintEvent = mintEventResponse.data?.result[0];
           if (!mintEvent) {
-            return 0;
+            return [graduationTime, 0];
           }
 
           const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
@@ -582,7 +582,7 @@ class TokenService {
           const fromBlockNumber = parseInt(mintEvent.blockNumber);
 
           if (toBlockNumber <= fromBlockNumber) {
-            return price;
+            return [graduationTime, price];
           }
 
           const updatedReservesEventResponse = await axiosInstance.get(
@@ -605,7 +605,7 @@ class TokenService {
             updatedReservesEventResponse.data?.result;
 
           if (!updatedReservesEvents) {
-            return price;
+            return [graduationTime, price];
           }
 
           const closestEvent = updatedReservesEvents
@@ -620,13 +620,13 @@ class TokenService {
             price = reserve1 / reserve0;
           }
 
-          return price;
+          return [graduationTime, price];
         } catch (error) {
           logger.error(
             `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.token} at ${timestamp}:`,
             error
           );
-          if (attempt === 5) return 0;
+          if (attempt === 5) return [graduationTime, 0];
         }
       }
     } else {
@@ -682,7 +682,7 @@ class TokenService {
 
           const mintEvent = mintEventResponse.data?.result[0];
           if (!mintEvent) {
-            return 0;
+            return [graduationTime, 0];
           }
 
           const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
@@ -697,7 +697,7 @@ class TokenService {
           const fromBlockNumber = parseInt(mintEvent.blockNumber);
 
           if (toBlockNumber <= fromBlockNumber) {
-            return price;
+            return [graduationTime, price];
           }
 
           const syncEventResponse = await axiosInstance.get(etherscanV2Url, {
@@ -716,7 +716,7 @@ class TokenService {
           const syncEvents = syncEventResponse.data?.result;
 
           if (!syncEvents) {
-            return price;
+            return [graduationTime, price];
           }
 
           const closestEvent = syncEvents
@@ -733,18 +733,18 @@ class TokenService {
               : reserve1 / reserve0;
           }
 
-          return price;
+          return [graduationTime, price];
         } catch (error) {
           logger.error(
             `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.agentToken} at ${timestamp}:`,
             error
           );
-          if (attempt === 5) return 0;
+          if (attempt === 5) return [graduationTime, 0];
         }
       }
     }
 
-    return 0;
+    return [graduationTime, 0];
   }
 
   private async formatTokenInfo(
@@ -754,10 +754,6 @@ class TokenService {
   ): Promise<TokenInfo> {
     try {
       const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-
-      const graduationTime = contractTokenInfo.tradingOnUniswap
-        ? await this.getGraduatedEventForToken(contractTokenInfo.token)
-        : 0;
 
       let currentPrice = 0;
       let reserve0 = 0;
@@ -866,7 +862,7 @@ class TokenService {
         }
       }
 
-      const prevPrice = await this.getTokenPrice(
+      const [graduationTime, prevPrice] = await this.getTokenPrice(
         contractTokenInfo,
         Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
       );
