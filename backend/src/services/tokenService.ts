@@ -638,6 +638,8 @@ class TokenService {
     holderCount: string
   ): Promise<TokenInfo> {
     try {
+      const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
+
       const graduationTime = contractTokenInfo.tradingOnUniswap
         ? await this.getGraduatedEventForToken(contractTokenInfo.token)
         : 0;
@@ -647,6 +649,7 @@ class TokenService {
       let reserve1 = 0;
       let totalSupply = 0;
       let circulatingSupply = 0;
+      let tvl = 0;
 
       if (contractTokenInfo.trading) {
         // Get reserves from the pair contract (match UDF logic) when tokens is trading on our platform
@@ -670,6 +673,7 @@ class TokenService {
           ethers.utils.formatEther(contractTokenInfo.data.supply)
         );
         circulatingSupply = totalSupply;
+
         // Get the balance of the address to subtract
         const addressToSubtract = "0x7b19b8dbddddcdb5779350078cfe6704dcf524af";
 
@@ -687,6 +691,9 @@ class TokenService {
           );
           circulatingSupply = totalSupply - balanceInEther;
         }
+
+        // Calculate TVL
+        tvl = pacaInUSD * reserve1;
       } else {
         if (!process.env.UNISWAP_FACTORY_ADDRESS) {
           throw new Error(
@@ -725,8 +732,10 @@ class TokenService {
 
           if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
             currentPrice = reserve0 / reserve1;
+            tvl = pacaInUSD * reserve0;
           } else {
             currentPrice = reserve1 / reserve0;
+            tvl = pacaInUSD * reserve1;
           }
 
           // Get Total Supply
@@ -748,15 +757,8 @@ class TokenService {
         Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
       );
       const priceChange = (currentPrice / prevPrice - 1) * 100;
-
-      // Convert to float (assuming no decimals)
-      const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
       const priceInUSD = pacaInUSD * currentPrice;
-
       const marketCap = circulatingSupply * priceInUSD;
-
-      // Calculate TVL
-      const tvl = pacaInUSD * reserve1;
 
       // Calculate Volume 24hr change
       const volume24h =
