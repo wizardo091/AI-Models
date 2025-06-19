@@ -166,46 +166,36 @@ class PriceHistorySchedulerService {
     resolutions?: string[]
   ): Promise<void> {
     try {
-      const resolutionsToSchedule =
-        resolutions || Object.keys(RESOLUTION_INTERVALS);
-
+      const resolutionsToSchedule = resolutions || Object.keys(RESOLUTION_INTERVALS);
       // Process smaller batches to avoid memory issues
       const batchSize = 3;
       const totalBatches = Math.ceil(resolutionsToSchedule.length / batchSize);
-
       logger.info(
         `Scheduling token ${tokenAddress} in ${totalBatches} batches`
       );
-
       const now = new Date();
-
       // Process in batches
       for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
         const start = batchIndex * batchSize;
         const end = Math.min(start + batchSize, resolutionsToSchedule.length);
         const batchResolutions = resolutionsToSchedule.slice(start, end);
-
         logger.info(
           `Processing batch ${
             batchIndex + 1
           }/${totalBatches} for token ${tokenAddress}`
         );
-
         const operations = [];
-
         for (const resolution of batchResolutions) {
           if (!RESOLUTION_INTERVALS[resolution]) {
             logger.warn(`Invalid resolution ${resolution}, skipping`);
             continue;
           }
-
           const interval = RESOLUTION_INTERVALS[resolution];
           // Spread initial runs more significantly to prevent clustering
           const staggerFactor = batchIndex * 0.2; // 20% additional stagger per batch
           const nextRunTime = new Date(
             now.getTime() + (Math.random() + staggerFactor) * interval * 1000
           );
-
           operations.push({
             updateOne: {
               filter: { tokenAddress, resolution },
@@ -225,7 +215,6 @@ class PriceHistorySchedulerService {
             },
           });
         }
-
         if (operations.length > 0) {
           await PriceHistorySchedule.bulkWrite(operations);
           logger.info(
@@ -234,13 +223,11 @@ class PriceHistorySchedulerService {
             } for token ${tokenAddress}`
           );
         }
-
         // Small delay between batches to prevent memory spikes
         if (batchIndex < totalBatches - 1) {
           await new Promise((resolve) => setTimeout(resolve, 500));
         }
       }
-
       logger.info(
         `Completed scheduling all resolutions for token ${tokenAddress}`
       );

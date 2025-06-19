@@ -150,7 +150,7 @@ const connectDB = async () => {
     });
 
     // Start memory monitoring
-    memoryMonitoringInterval = startMemoryMonitoring(5 * 60 * 1000); // Check every 5 minutes
+    memoryMonitoringInterval = startMemoryMonitoring(1 * 60 * 1000); // Check every minute
 
     // Start virtual token price tracking job
     if (process.env.BONDING_CONTRACT_ADDRESS) {

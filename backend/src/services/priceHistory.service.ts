@@ -232,7 +232,6 @@ class PriceHistoryService {
 
       // Store price history for different resolutions
       const resolutions = ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
-
       for (const resolution of resolutions) {
         const resolutionInSeconds = this.getResolutionInSeconds(resolution);
         const bars = this.generateBarsFromPriceHistory(
@@ -241,10 +240,8 @@ class PriceHistoryService {
           now,
           resolutionInSeconds
         );
-
         // Save to database
         await this.saveBarsToDatabase(tokenAddress, resolution, bars);
-
         // Allow GC between resolution processing
         await new Promise((resolve) => setTimeout(resolve, 100));
       }

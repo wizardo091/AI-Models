@@ -6,11 +6,11 @@ import Token from "../models/Token";
 const RESOLUTIONS = ["1", "5", "15", "30", "60"];
 
 export function startHourlyPriceHistoryUpdate() {
-  cron.schedule("0 * * * *", async () => {
-    logger.info("Starting hourly price history update for last 75 minutes...");
+  cron.schedule("* * * * *", async () => {
+    logger.info("Starting minute price history update for last 3 minutes...");
     const tokens = await Token.find({});
     const now = Math.floor(Date.now() / 1000);
-    const from = now - 75 * 60;
+    const from = now - 3 * 60;
     const to = now;
     for (const token of tokens) {
       for (const res of RESOLUTIONS) {

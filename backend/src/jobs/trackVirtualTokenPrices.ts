@@ -92,14 +92,14 @@ export async function trackVirtualTokenPrices() {
 }
 
 /**
- * Schedule the job to run every 5 minutes
+ * Schedule the job to run every minute
  */
 export function scheduleVirtualTokenPriceTracking() {
   // Run immediately
   trackVirtualTokenPrices();
 
-  // Then schedule to run every 5 minutes
-  setInterval(trackVirtualTokenPrices, 5 * 60 * 1000);
+  // Then schedule to run every minute
+  setInterval(trackVirtualTokenPrices, 1 * 60 * 1000);
 
   logger.info("Virtual token price tracking scheduled");
 }
