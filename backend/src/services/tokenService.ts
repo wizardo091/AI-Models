@@ -1,4 +1,7 @@
-import { ethers } from "ethers";
+import { BigNumber, ethers } from "ethers";
+import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
+import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
+import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
 import { TokenInfo, ContractTokenInfo } from "../types/token";
 import logger from "../config/logger";
 import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
@@ -376,11 +379,15 @@ class TokenService {
     }
   }
 
-  // Return the block number of the Graduated event; return 0 if not found
-  private async getGraduatedEventForToken(
-    tokenAddress: string
+  // Return the block number of the Graduated event; return MAX Integer if not found
+  public async getGraduatedEventForToken(
+    contractTokenInfo: ContractTokenInfo
   ): Promise<number> {
     try {
+      if (!contractTokenInfo.tradingOnUniswap) {
+        return Number.MAX_SAFE_INTEGER;
+      }
+
       const etherscanV2Url = "https://api.etherscan.io/v2/api";
       const apiKey = process.env.BASESCAN_API_KEY;
 
@@ -388,7 +395,7 @@ class TokenService {
         logger.warn(
           "BaseScan API key is missing, falling back to generated block number"
         );
-        return 0;
+        return Number.MAX_SAFE_INTEGER;
       }
 
       const topicForGraduatedEvent = ethers.utils.id(
@@ -403,7 +410,7 @@ class TokenService {
           address: process.env.BONDING_CONTRACT_ADDRESS,
           topic0: topicForGraduatedEvent,
           topic0_1_opr: "and",
-          topic1: ethers.utils.hexZeroPad(tokenAddress, 32),
+          topic1: ethers.utils.hexZeroPad(contractTokenInfo.token, 32),
           apikey: apiKey,
         },
       });
@@ -412,20 +419,20 @@ class TokenService {
         const blockNumber = parseInt(response.data?.result[0].blockNumber);
 
         logger.info(
-          `Found graduation event for ${tokenAddress} at block ${response.data?.result[0].blockNumber}`
+          `Found graduation event for ${contractTokenInfo.token} at block ${response.data?.result[0].blockNumber}`
         );
         return blockNumber;
       } else {
         logger.warn(
-          `Unexpected response from Etherscan V2 API while fetching graduated event for ${tokenAddress}: ${JSON.stringify(
-            response.data.message
-          )}`
+          `Unexpected response from Etherscan V2 API while fetching graduated event for ${
+            contractTokenInfo.token
+          }: ${JSON.stringify(response.data.message)}`
         );
-        return 0;
+        return Number.MAX_SAFE_INTEGER;
       }
     } catch (error) {
       logger.error("Error fetching events:", error);
-      return 0;
+      return Number.MAX_SAFE_INTEGER;
     }
   }
 
@@ -526,10 +533,14 @@ class TokenService {
 
   // Retrieve the token price at a specific timestamp
   public async getTokenPrice(
-    tokenAddress: string,
-    pairAddress: string,
+    contractTokenInfo: ContractTokenInfo,
     timestamp: number
   ): Promise<number> {
+    const graduationTime = await this.getGraduatedEventForToken(
+      contractTokenInfo
+    );
+    const toBlockNumber = await getBlockNumber(timestamp);
+
     const etherscanV2Url = "https://api.etherscan.io/v2/api";
     const apiKey = process.env.BASESCAN_API_KEY;
 
@@ -540,89 +551,201 @@ class TokenService {
       return 0;
     }
 
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      try {
-        const topicForMintEvent = ethers.utils.id("Mint(uint256,uint256)");
-        const topicForUpdatedReservesEvent = ethers.utils.id(
-          "UpdatedReserves(uint256,uint256)"
-        );
+    if (graduationTime >= toBlockNumber) {
+      // Calculate Token Price from Pair Contract
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        try {
+          const topicForMintEvent = ethers.utils.id("Mint(uint256,uint256)");
+          const topicForUpdatedReservesEvent = ethers.utils.id(
+            "UpdatedReserves(uint256,uint256)"
+          );
 
-        // Retrieve the Mint Event Log
-        const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
-          params: {
-            chainid: 8453, // Base Mainnet
-            module: "logs",
-            action: "getLogs",
-            address: pairAddress,
-            topic0: topicForMintEvent,
-            apikey: apiKey,
-          },
-        });
+          // Retrieve the Mint Event Log
+          const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
+            params: {
+              chainid: 8453, // Base Mainnet
+              module: "logs",
+              action: "getLogs",
+              address: contractTokenInfo.pair,
+              topic0: topicForMintEvent,
+              apikey: apiKey,
+            },
+          });
 
-        const mintEvent = mintEventResponse.data?.result[0];
-        if (!mintEvent) {
-          return 0;
-        }
+          const mintEvent = mintEventResponse.data?.result[0];
+          if (!mintEvent) {
+            return 0;
+          }
 
-        const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
-          ["uint256", "uint256"],
-          mintEvent.data
-        );
-        let price = reserve1 / reserve0;
+          const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+            ["uint256", "uint256"],
+            mintEvent.data
+          );
+          let price = reserve1 / reserve0;
 
-        const fromBlockNumber = parseInt(mintEvent.blockNumber);
-        const toBlockNumber = await getBlockNumber(timestamp);
+          const fromBlockNumber = parseInt(mintEvent.blockNumber);
 
-        if (toBlockNumber <= fromBlockNumber) {
+          if (toBlockNumber <= fromBlockNumber) {
+            return price;
+          }
+
+          const updatedReservesEventResponse = await axiosInstance.get(
+            etherscanV2Url,
+            {
+              params: {
+                chainid: 8453, // Base Mainnet
+                module: "logs",
+                action: "getLogs",
+                fromBlock: fromBlockNumber,
+                toBlock: toBlockNumber,
+                address: contractTokenInfo.pair,
+                topic0: topicForUpdatedReservesEvent,
+                apikey: apiKey,
+              },
+            }
+          );
+
+          const updatedReservesEvents =
+            updatedReservesEventResponse.data?.result;
+
+          if (!updatedReservesEvents) {
+            return price;
+          }
+
+          const closestEvent = updatedReservesEvents
+            .reverse()
+            .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
+
+          if (closestEvent) {
+            const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256"],
+              closestEvent.data
+            );
+            price = reserve1 / reserve0;
+          }
+
           return price;
+        } catch (error) {
+          logger.error(
+            `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.token} at ${timestamp}:`,
+            error
+          );
+          if (attempt === 5) return 0;
         }
+      }
+    } else {
+      // Calculate Token Price from UniswapV2 Pair Contract
+      if (!process.env.UNISWAP_FACTORY_ADDRESS) {
+        throw new Error(
+          "UNISWAP_FACTORY_ADDRESS not set in environment variables"
+        );
+      }
+      if (!process.env.PACA_CONTRACT_ADDRESS) {
+        throw new Error(
+          "PACA_CONTRACT_ADDRESS not set in environment variables"
+        );
+      }
+      if (!this.provider) {
+        throw new Error("Failed to initialize provider");
+      }
 
-        const updatedReservesEventResponse = await axiosInstance.get(
-          etherscanV2Url,
-          {
+      const uniswapFactoryContract = new ethers.Contract(
+        process.env.UNISWAP_FACTORY_ADDRESS,
+        uniswapFactory.abi,
+        this.provider
+      );
+      const uniswapPairAddress = await uniswapFactoryContract.getPair(
+        contractTokenInfo.agentToken,
+        process.env.PACA_CONTRACT_ADDRESS
+      );
+      const uniswapPairContract = new ethers.Contract(
+        uniswapPairAddress,
+        uniswapPair.abi,
+        this.provider
+      );
+      const token0 = await uniswapPairContract.token0();
+
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        try {
+          const topicForMintEvent = ethers.utils.id(
+            "Mint(address,uint256,uint256)"
+          );
+          const topicForSyncEvent = ethers.utils.id("Sync(uint112,uint112)");
+
+          // Retrieve the Mint Event Log
+          const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
+            params: {
+              chainid: 8453, // Base Mainnet
+              module: "logs",
+              action: "getLogs",
+              address: uniswapPairAddress,
+              topic0: topicForMintEvent,
+              apikey: apiKey,
+            },
+          });
+
+          const mintEvent = mintEventResponse.data?.result[0];
+          if (!mintEvent) {
+            return 0;
+          }
+
+          const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+            ["uint256", "uint256"],
+            mintEvent.data
+          );
+          let price =
+            token0 == process.env.PACA_CONTRACT_ADDRESS
+              ? reserve0 / reserve1
+              : reserve1 / reserve0;
+
+          const fromBlockNumber = parseInt(mintEvent.blockNumber);
+
+          if (toBlockNumber <= fromBlockNumber) {
+            return price;
+          }
+
+          const syncEventResponse = await axiosInstance.get(etherscanV2Url, {
             params: {
               chainid: 8453, // Base Mainnet
               module: "logs",
               action: "getLogs",
               fromBlock: fromBlockNumber,
               toBlock: toBlockNumber,
-              address: pairAddress,
-              topic0: topicForUpdatedReservesEvent,
+              address: uniswapPairAddress,
+              topic0: topicForSyncEvent,
               apikey: apiKey,
             },
+          });
+
+          const syncEvents = syncEventResponse.data?.result;
+
+          if (!syncEvents) {
+            return price;
           }
-        );
 
-        const updatedReservesEvents = updatedReservesEventResponse.data?.result;
+          const closestEvent = syncEvents
+            .reverse()
+            .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
 
-        // console.log(
-        //   `updatedReservesEvents for ${tokenAddress}`,
-        //   updatedReservesEvents,
-        //   "\n"
-        // );
-        if (!updatedReservesEvents) {
+          if (closestEvent) {
+            const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+              ["uint112", "uint112"],
+              closestEvent.data
+            );
+            price =
+              token0 == process.env.PACA_CONTRACT_ADDRESS
+                ? reserve0 / reserve1
+                : reserve1 / reserve0;
+          }
+
           return price;
-        }
-
-        const closestEvent = updatedReservesEvents
-          .reverse()
-          .find((event: any) => parseInt(event.blockNumber) <= toBlockNumber);
-
-        if (closestEvent) {
-          const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
-            ["uint256", "uint256"],
-            closestEvent.data
+        } catch (error) {
+          logger.error(
+            `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.agentToken} at ${timestamp}:`,
+            error
           );
-          price = reserve1 / reserve0;
+          if (attempt === 5) return 0;
         }
-
-        return price;
-      } catch (error) {
-        logger.error(
-          `Attempt ${attempt} - Error fetching price for ${tokenAddress} at ${timestamp}:`,
-          error
-        );
-        if (attempt === 3) return 0;
       }
     }
 
@@ -635,76 +758,186 @@ class TokenService {
     holderCount: string
   ): Promise<TokenInfo> {
     try {
-      const graduatedBlockNumber = await this.getGraduatedEventForToken(
-        contractTokenInfo.token
-      );
+      const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
 
-      // Get reserves from the pair contract (match UDF logic)
-      const pairAddress = contractTokenInfo.pair;
+      let currentPrice = 0;
       let reserve0 = 0;
       let reserve1 = 0;
-      if (this.provider && pairAddress) {
-        const pairContract = new ethers.Contract(
-          pairAddress,
-          FPAIR_ABI.abi,
+      let totalSupply = 0;
+      let circulatingSupply = 0;
+      let tvl = 0;
+      let volume24h: BigNumber = BigNumber.from(0);
+      let volume24hDecimal = 0;
+
+      if (contractTokenInfo.trading) {
+        // Get reserves from the pair contract (match UDF logic) when tokens is trading on our platform
+        const pairAddress = contractTokenInfo.pair;
+        if (this.provider && pairAddress) {
+          const pairContract = new ethers.Contract(
+            pairAddress,
+            FPAIR_ABI.abi,
+            this.provider
+          );
+          const reserves = await pairContract.getReserves();
+          reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
+          reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
+        }
+        if (reserve0 > 0) {
+          currentPrice = reserve1 / reserve0;
+        }
+
+        // Calculate Total Supply and Circulating Supply
+        totalSupply = parseInt(
+          ethers.utils.formatEther(contractTokenInfo.data.supply)
+        );
+        circulatingSupply = totalSupply;
+
+        // Get the balance of the address to subtract
+        const addressToSubtract = "0x7b19b8dbddddcdb5779350078cfe6704dcf524af";
+
+        if (this.provider) {
+          const tokenContract = new ethers.Contract(
+            contractTokenInfo.token,
+            FERC20_ABI.abi,
+            this.provider
+          );
+          const balanceToSubtract = await tokenContract.balanceOf(
+            addressToSubtract
+          );
+          const balanceInEther = parseFloat(
+            ethers.utils.formatEther(balanceToSubtract)
+          );
+          circulatingSupply = totalSupply - balanceInEther;
+        }
+
+        // Calculate TVL
+        tvl = pacaInUSD * reserve1;
+
+        // Calculate Volume 24hr change
+        volume24hDecimal =
+          Date.now() / 1000 <
+          contractTokenInfo.data.lastUpdated.toNumber() + 24 * 60 * 60
+            ? parseFloat(
+                ethers.utils.formatEther(contractTokenInfo.data.volume24H)
+              ) * pacaInUSD
+            : 0;
+      } else {
+        if (!process.env.UNISWAP_FACTORY_ADDRESS) {
+          throw new Error(
+            "UNISWAP_FACTORY_ADDRESS not set in environment variables"
+          );
+        }
+        if (!process.env.PACA_CONTRACT_ADDRESS) {
+          throw new Error(
+            "PACA_CONTRACT_ADDRESS not set in environment variables"
+          );
+        }
+        if (!this.provider) {
+          throw new Error("Failed to initialize provider");
+        }
+
+        // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
+        const uniswapFactoryContract = new ethers.Contract(
+          process.env.UNISWAP_FACTORY_ADDRESS,
+          uniswapFactory.abi,
           this.provider
         );
-        const reserves = await pairContract.getReserves();
+        const uniswapPairAddress = await uniswapFactoryContract.getPair(
+          contractTokenInfo.agentToken,
+          process.env.PACA_CONTRACT_ADDRESS
+        );
+
+        const uniswapPairContract = new ethers.Contract(
+          uniswapPairAddress,
+          uniswapPair.abi,
+          this.provider
+        );
+
+        const reserves = await uniswapPairContract.getReserves();
+        const token0 = await uniswapPairContract.token0();
+
         reserve0 = parseFloat(ethers.utils.formatEther(reserves[0]));
         reserve1 = parseFloat(ethers.utils.formatEther(reserves[1]));
-      }
-      let currentPrice = 0;
-      if (reserve0 > 0) {
-        currentPrice = reserve1 / reserve0;
-      }
-      const prevPrice = await this.getTokenPrice(
-        contractTokenInfo.token,
-        contractTokenInfo.pair,
-        Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
-      );
-      const priceChange = (currentPrice / prevPrice - 1) * 100;
 
-      // Convert to float (assuming no decimals)
-      const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-      const priceInUSD = pacaInUSD * currentPrice;
+        if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
+          currentPrice = reserve0 / reserve1;
+          tvl = pacaInUSD * reserve0;
+        } else {
+          currentPrice = reserve1 / reserve0;
+          tvl = pacaInUSD * reserve1;
+        }
 
-      // Calculate Total Supply and Circulating Supply
-      const totalSupply = parseInt(
-        ethers.utils.formatEther(contractTokenInfo.data.supply)
-      );
-
-      // Get the balance of the address to subtract
-      const addressToSubtract = "0x7b19b8dbddddcdb5779350078cfe6704dcf524af";
-      let circulatingSupply = totalSupply;
-
-      if (this.provider) {
-        const tokenContract = new ethers.Contract(
-          contractTokenInfo.token,
+        // Get Total Supply
+        const agentTokenContract = new ethers.Contract(
+          contractTokenInfo.agentToken,
           FERC20_ABI.abi,
           this.provider
         );
-        const balanceToSubtract = await tokenContract.balanceOf(
-          addressToSubtract
+        totalSupply = parseInt(
+          ethers.utils.formatEther(await agentTokenContract.totalSupply())
         );
-        const balanceInEther = parseFloat(
-          ethers.utils.formatEther(balanceToSubtract)
+        circulatingSupply = totalSupply;
+
+        // Calculate Volume 24hr change
+        const etherscanV2Url = "https://api.etherscan.io/v2/api";
+        const apiKey = process.env.BASESCAN_API_KEY;
+
+        if (!apiKey) {
+          logger.warn(
+            "BaseScan API key is missing, falling back to generated token price"
+          );
+          throw new Error("Etherscan API Key is missing");
+        }
+
+        const fromBlockNumber = await getBlockNumber(
+          Math.floor(Date.now() / 1000) - 24 * 60 * 60
         );
-        circulatingSupply = totalSupply - balanceInEther;
+        const toBlockNumber = await this.provider.getBlockNumber();
+        const topicForSwapEvent = ethers.utils.id(
+          "Swap(address,uint256,uint256,uint256,uint256,address)"
+        );
+        // Retrieve the Swap Event Log
+        const swapEventResponse = await axiosInstance.get(etherscanV2Url, {
+          params: {
+            chainid: 8453, // Base Mainnet
+            module: "logs",
+            action: "getLogs",
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+            address: uniswapPairAddress,
+            topic0: topicForSwapEvent,
+            apikey: apiKey,
+          },
+        });
+
+        const swapEvents = swapEventResponse.data?.result;
+        for (let i = 0; i < swapEvents.length; i++) {
+          const [amount0In, amount1In, amount0Out, amount1Out] =
+            ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256", "uint256", "uint256"],
+              swapEvents[i].data
+            );
+
+          if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
+            volume24h = volume24h.add(amount0In).add(amount0Out);
+          } else {
+            volume24h = volume24h.add(amount1In).add(amount1Out);
+          }
+        }
+        volume24hDecimal =
+          parseFloat(ethers.utils.formatEther(volume24h)) * pacaInUSD;
       }
 
+      const prevPrice = await this.getTokenPrice(
+        contractTokenInfo,
+        Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
+      );
+      const graduationTime = await this.getGraduatedEventForToken(
+        contractTokenInfo
+      );
+      const priceChange = (currentPrice / prevPrice - 1) * 100;
+      const priceInUSD = pacaInUSD * currentPrice;
       const marketCap = circulatingSupply * priceInUSD;
-
-      // Calculate TVL
-      const tvl = pacaInUSD * reserve1;
-
-      // Calculate Volume 24hr change
-      const volume24h =
-        Date.now() / 1000 <
-        contractTokenInfo.data.lastUpdated.toNumber() + 24 * 60 * 60
-          ? parseFloat(
-              ethers.utils.formatEther(contractTokenInfo.data.volume24H)
-            ) * pacaInUSD
-          : 0;
 
       const tokenInfo: TokenInfo = {
         Token: contractTokenInfo.data._name,
@@ -715,12 +948,12 @@ class TokenService {
         hrChg24: `${parseFloat(priceChange.toFixed(2))}%`,
         imgurl: modelData.avatarUrl || "",
         TVL: this.formatCurrencyValue(tvl.toString()),
-        volume24h: this.formatCurrencyValue(volume24h.toString()),
+        volume24h: this.formatCurrencyValue(volume24hDecimal.toString()),
         Holders: holderCount,
         contractAddress: contractTokenInfo.token,
         website: contractTokenInfo.website,
         isGraduated: contractTokenInfo.tradingOnUniswap,
-        graduationTime: graduatedBlockNumber, // Block number at which the Graduated event was emitted
+        graduationTime: graduationTime,
         priceInPaca: currentPrice.toString(),
         priceInUSD: priceInUSD.toString(),
         verifiedAt: Date.now(),
@@ -906,7 +1139,9 @@ class TokenService {
       // Fetch model data and holder count in parallel
       const [modelData, holderCount] = await Promise.all([
         this.fetchModelData(tokenInfo.website),
-        this.getHolderCount(tokenAddress),
+        this.getHolderCount(
+          tokenInfo.tradingOnUniswap ? tokenInfo.agentToken : tokenAddress
+        ),
       ]);
 
       // Format token info

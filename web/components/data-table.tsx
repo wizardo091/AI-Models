@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -40,6 +41,7 @@ type Item = {
   TVL: string;
   Holders: string;
   contractAddress: string;
+  AgentToken: string;
   website: string;
   Singularity?: string;
   isGraduated?: boolean;
@@ -66,6 +68,11 @@ const columns: ColumnDef<Item>[] = [
       const model = fullName.replace("model ", "");
       const website = (row.getValue("website") as string) || "";
 
+      const isGraduated = row.getValue("isGraduated") as boolean;
+      const tokenAddrses = isGraduated
+        ? (row.getValue("AgentToken") as string)
+        : (row.getValue("contractAddress") as string);
+
       // Extract creator and model from website URL properly
       let creator = model.split("-")[0];
       if (website) {
@@ -86,23 +93,20 @@ const columns: ColumnDef<Item>[] = [
                   className="w-[64px] h-[64px] rounded-full"
                 />
                 <div className="flex flex-col">
-                  <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-                  <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
+                  <div className="text-[21px] font-bold font-Ubuntu">
+                    {model}
+                  </div>
+                  <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
                     <div className="flex items-center gap-2">
                       <span className="truncate max-w-[120px]">
-                        {(row.getValue("contractAddress") as string)?.slice(
-                          0,
-                          6
-                        )}
+                        {tokenAddrses?.slice(0, 6)}
                         ...
-                        {(row.getValue("contractAddress") as string)?.slice(-4)}
+                        {tokenAddrses?.slice(-4)}
                       </span>
                       <button
                         onClick={(e) => {
                           e.preventDefault();
-                          navigator.clipboard.writeText(
-                            row.getValue("contractAddress") as string
-                          );
+                          navigator.clipboard.writeText(tokenAddrses);
                           toast.success("Copied Token Address", {
                             style: { background: "#22c55e", color: "#fff" },
                             duration: 3000,
@@ -134,7 +138,7 @@ const columns: ColumnDef<Item>[] = [
                         </svg>
                       </button>
                     </div>
-                  </p>
+                  </div>
                 </div>
               </Link>
             );
@@ -157,14 +161,14 @@ const columns: ColumnDef<Item>[] = [
             }}
           />
           <div className="flex flex-col">
-            <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-            <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
+            <div className="text-[21px] font-bold font-Ubuntu">{model}</div>
+            <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
               <span className="truncate max-w-[120px]">
                 {(row.getValue("contractAddress") as string)?.slice(0, 6)}
                 ...
                 {(row.getValue("contractAddress") as string)?.slice(-4)}
               </span>
-            </p>
+            </div>
           </div>
         </Link>
       );
@@ -392,6 +396,11 @@ const columns: ColumnDef<Item>[] = [
   {
     accessorKey: "contractAddress",
     header: "contractAddress",
+    cell: ({ row }) => null,
+  },
+  {
+    accessorKey: "AgentToken",
+    header: "AgentTokenAddress",
     cell: ({ row }) => null,
   },
   { accessorKey: "website", header: "Website", cell: ({ row }) => null },
@@ -832,9 +841,8 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
             <TableBody>
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
-                  <>
+                  <Fragment key={row.id}>
                     <TableRow
-                      key={row.id}
                       data-state={row.getIsSelected() && "selected"}
                       className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
                     >
@@ -878,28 +886,38 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                             }}
                           />
                           <div className="flex flex-col">
-                            <p className="text-[14px] font-bold font-Ubuntu">
+                            <div className="text-[14px] font-bold font-Ubuntu">
                               {(row.getValue("Token") as string).replace(
                                 "model ",
                                 ""
                               )}
-                            </p>
-                            <p className="text-[10px] font-regular font-Ubuntu text-[#fff] rounded-[6px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[1px] border-[#fff] border-opacity-20 border-[1px] px-1 mt-1 w-fit">
+                            </div>
+                            <div className="text-[10px] font-regular font-Ubuntu text-[#fff] rounded-[6px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[1px] border-[#fff] border-opacity-20 border-[1px] px-1 mt-1 w-fit">
                               <div className="flex items-center gap-1">
                                 <span>
-                                  {(
-                                    row.getValue("contractAddress") as string
+                                  {((row.getValue("isGraduated") as boolean)
+                                    ? (row.getValue("AgentToken") as string)
+                                    : (row.getValue(
+                                        "contractAddress"
+                                      ) as string)
                                   )?.slice(0, 4)}
                                   ...
-                                  {(
-                                    row.getValue("contractAddress") as string
+                                  {((row.getValue("isGraduated") as boolean)
+                                    ? (row.getValue("AgentToken") as string)
+                                    : (row.getValue(
+                                        "contractAddress"
+                                      ) as string)
                                   )?.slice(-3)}
                                 </span>
                                 <button
                                   onClick={(e) => {
                                     e.preventDefault();
                                     navigator.clipboard.writeText(
-                                      row.getValue("contractAddress") as string
+                                      (row.getValue("isGraduated") as boolean)
+                                        ? (row.getValue("AgentToken") as string)
+                                        : (row.getValue(
+                                            "contractAddress"
+                                          ) as string)
                                     );
                                     toast.success("Copied Token Address", {
                                       style: {
@@ -935,7 +953,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                                   </svg>
                                 </button>
                               </div>
-                            </p>
+                            </div>
                           </div>
                         </Link>
                       </TableCell>
@@ -1105,7 +1123,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                         </TableCell>
                       </TableRow>
                     )}
-                  </>
+                  </Fragment>
                 ))
               ) : (
                 <TableRow>
