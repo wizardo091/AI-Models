@@ -1,4 +1,7 @@
 import { BigNumber, ethers } from "ethers";
+import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
+import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
+import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
 import tokenService from "./tokenService";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
@@ -14,10 +17,8 @@ interface PriceHistoryPoint {
 }
 
 interface SwapHistoryPoint {
-  amount0In: number;
-  amount0Out: number;
-  amount1In: number;
-  amount1Out: number;
+  amountIn: number;
+  amountOut: number;
   timestamp: number;
 }
 
@@ -36,6 +37,11 @@ const topicForSwapEvent = ethers.utils.id(
 const topicForUpdatedReservesEvent = ethers.utils.id(
   "UpdatedReserves(uint256,uint256)"
 );
+
+const topicForUniswapSwapEvent = ethers.utils.id(
+  "Swap(address,uint256,uint256,uint256,uint256,address)"
+);
+const topicForUniswapSyncEvent = ethers.utils.id("Sync(uint112,uint112)");
 
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
@@ -193,12 +199,19 @@ class PriceHistoryService {
       // Monitor memory at start
       monitorMemory(`fetchAndStoreLatestData for ${tokenAddress} - start`);
 
+      // Get current token data
+      const tokenInfo = await this.getVirtualTokenData(tokenAddress);
+      if (!tokenInfo || !tokenInfo.data) {
+        logger.warn(`No token info found for ${tokenAddress}`);
+        return;
+      }
+
       // Get historical events in chunks to avoid memory spikes
       logger.info(
         `Fetching historical events for ${tokenAddress} from ${from} to ${now}`
       );
       const allEvents = await this.fetchHistoricalEventsChunked(
-        tokenAddress,
+        tokenInfo,
         from,
         now
       );
@@ -254,7 +267,7 @@ class PriceHistoryService {
    * Fetch historical events in chunks to avoid memory spikes
    */
   private async fetchHistoricalEventsChunked(
-    tokenAddress: string,
+    contractTokenInfo: ContractTokenInfo,
     from: number,
     to: number
   ): Promise<{ event: ethers.Event; timestamp: number }[]> {
@@ -268,7 +281,7 @@ class PriceHistoryService {
       const chunkSizeSeconds = chunkSizeDays * 24 * 60 * 60;
 
       logger.info(
-        `Fetching events in chunks of ${chunkSizeDays} days for ${tokenAddress}`
+        `Fetching events in chunks of ${chunkSizeDays} days for ${contractTokenInfo.token}`
       );
 
       let allEvents: { event: ethers.Event; timestamp: number }[] = [];
@@ -286,7 +299,7 @@ class PriceHistoryService {
         );
 
         const chunkEvents = await this.fetchHistoricalEvents(
-          tokenAddress,
+          contractTokenInfo,
           chunkStart,
           chunkEnd
         );
@@ -296,14 +309,16 @@ class PriceHistoryService {
         await new Promise((resolve) => setTimeout(resolve, 100));
 
         // Log memory after each chunk
-        monitorMemory(`After fetching events chunk for ${tokenAddress}`);
+        monitorMemory(
+          `After fetching events chunk for ${contractTokenInfo.token}`
+        );
       }
 
       // Sort all events by timestamp
       return allEvents.sort((a, b) => a.timestamp - b.timestamp);
     } catch (error) {
       logger.error(
-        `Error fetching historical events in chunks for ${tokenAddress}:`,
+        `Error fetching historical events in chunks for ${contractTokenInfo.token}:`,
         error
       );
       return [];
@@ -588,18 +603,17 @@ class PriceHistoryService {
   }
 
   /**
-   * Fetch historical events for the token to reconstruct price history
-   * Also fetches the most recent event before the time range if it exists
+   * Fetch historical events for a token to reconstruct its price history.
+   * This includes Swap and ReservesUpdated (pre-graduation) and Swap/Sync from Uniswap (post-graduation).
+   * Also returns events just before the given time range if applicable.
    */
   public async fetchHistoricalEvents(
-    tokenAddress: string,
+    contractTokenInfo: ContractTokenInfo,
     fromTimestamp: number,
     toTimestamp: number
   ): Promise<{ event: ethers.Event; timestamp: number }[]> {
     try {
-      const etherscanV2Url = "https://api.etherscan.io/v2/api";
       const apiKey = process.env.BASESCAN_API_KEY;
-
       if (!apiKey) {
         logger.warn(
           "BaseScan API key is missing, falling back to generated token price"
@@ -607,78 +621,139 @@ class PriceHistoryService {
         return [];
       }
 
-      // Get current token data
-      const tokenInfo = await this.getVirtualTokenData(tokenAddress);
-      if (!tokenInfo || !tokenInfo.data) {
-        logger.warn(`No token info found for ${tokenAddress}`);
-        return [];
-      }
+      const etherscanV2Url = "https://api.etherscan.io/v2/api";
 
+      // Convert timestamps to block numbers
       const fromBlockNumber = await getBlockNumber(fromTimestamp);
       const toBlockNumber = await getBlockNumber(toTimestamp);
 
-      // Retrieve the Swap events logs within the block range
-      const swapEventResponse = await axiosInstance.get(etherscanV2Url, {
-        params: {
-          chainid: 8453, // Base Mainnet
-          module: "logs",
-          action: "getLogs",
-          fromBlock: fromBlockNumber,
-          toBlock: toBlockNumber,
-          address: tokenInfo.pair,
-          topic0: topicForSwapEvent,
-          apikey: apiKey,
-        },
-      });
-      const swapEvents: ethers.Event[] = swapEventResponse.data?.result;
+      // Get the "graduation" block after which Uniswap becomes the source of truth
+      const graduatedBlockNumber = await tokenService.getGraduatedEventForToken(
+        contractTokenInfo
+      );
 
-      // Retrieve the UpdatedReserves events logs within the block range
-      const updatedReservesEventResponse = await axiosInstance.get(
-        etherscanV2Url,
-        {
+      let swapEvents: ethers.Event[] = [];
+      let updatedReservesEvents: ethers.Event[] = [];
+      let uniswapSwapEvents: ethers.Event[] = [];
+      let uniswapSyncEvents: ethers.Event[] = [];
+
+      // Helper function to fetch logs for a topic from Etherscan
+      const fetchLogs = async (
+        address: string,
+        topic: string,
+        fromBlock: number,
+        toBlock: number
+      ): Promise<ethers.Event[]> => {
+        const response = await axiosInstance.get(etherscanV2Url, {
           params: {
             chainid: 8453, // Base Mainnet
             module: "logs",
             action: "getLogs",
-            fromBlock: fromBlockNumber,
-            toBlock: toBlockNumber,
-            address: tokenInfo.pair,
-            topic0: topicForUpdatedReservesEvent,
+            fromBlock,
+            toBlock,
+            address,
+            topic0: topic,
             apikey: apiKey,
           },
-        }
-      );
-      const updatedReservesEvents: ethers.Event[] =
-        updatedReservesEventResponse.data?.result;
+        });
+        return response.data?.result || [];
+      };
 
-      // For each event, get its block to determine timestamp
-      const swapEventPromises = swapEvents.map(async (event) => {
-        const block = await this.provider!.getBlock(event.blockNumber);
-        return {
-          event,
-          timestamp: block.timestamp,
-        };
-      });
-      const updatedReservesEventPromises = updatedReservesEvents.map(
-        async (event) => {
-          const block = await this.provider!.getBlock(event.blockNumber);
-          return {
-            event,
-            timestamp: block.timestamp,
-          };
-        }
-      );
+      if (toBlockNumber <= graduatedBlockNumber) {
+        // Before graduation — fetch from legacy pair contract
+        swapEvents = await fetchLogs(
+          contractTokenInfo.pair,
+          topicForSwapEvent,
+          fromBlockNumber,
+          toBlockNumber
+        );
+        updatedReservesEvents = await fetchLogs(
+          contractTokenInfo.pair,
+          topicForUpdatedReservesEvent,
+          fromBlockNumber,
+          toBlockNumber
+        );
+      } else {
+        // After graduation — fetch from Uniswap pair
+        const uniswapFactoryContract = new ethers.Contract(
+          process.env.UNISWAP_FACTORY_ADDRESS!,
+          uniswapFactory.abi,
+          this.provider!
+        );
+        const uniswapPairAddress = await uniswapFactoryContract.getPair(
+          contractTokenInfo.agentToken,
+          process.env.PACA_CONTRACT_ADDRESS
+        );
 
-      const timestampedEvents = await Promise.all([
-        ...swapEventPromises,
-        ...updatedReservesEventPromises,
+        if (fromBlockNumber <= graduatedBlockNumber) {
+          // Split across graduation block: fetch both legacy and Uniswap data
+          swapEvents = await fetchLogs(
+            contractTokenInfo.pair,
+            topicForSwapEvent,
+            fromBlockNumber,
+            graduatedBlockNumber
+          );
+          updatedReservesEvents = await fetchLogs(
+            contractTokenInfo.pair,
+            topicForUpdatedReservesEvent,
+            fromBlockNumber,
+            graduatedBlockNumber
+          );
+
+          uniswapSwapEvents = await fetchLogs(
+            uniswapPairAddress,
+            topicForUniswapSwapEvent,
+            graduatedBlockNumber,
+            toBlockNumber
+          );
+          uniswapSyncEvents = await fetchLogs(
+            uniswapPairAddress,
+            topicForUniswapSyncEvent,
+            graduatedBlockNumber,
+            toBlockNumber
+          );
+        } else {
+          // Fully post-graduation — only Uniswap events
+          uniswapSwapEvents = await fetchLogs(
+            uniswapPairAddress,
+            topicForUniswapSwapEvent,
+            fromBlockNumber,
+            toBlockNumber
+          );
+          uniswapSyncEvents = await fetchLogs(
+            uniswapPairAddress,
+            topicForUniswapSyncEvent,
+            fromBlockNumber,
+            toBlockNumber
+          );
+        }
+      }
+
+      // Helper function to attach timestamps to events by querying their block
+      const withTimestamps = async (
+        events: ethers.Event[]
+      ): Promise<{ event: ethers.Event; timestamp: number }[]> => {
+        return Promise.all(
+          events.map(async (event) => {
+            const block = await this.provider!.getBlock(event.blockNumber);
+            return { event, timestamp: block.timestamp };
+          })
+        );
+      };
+
+      // Convert all events to include timestamps
+      const allEvents = await Promise.all([
+        withTimestamps(swapEvents),
+        withTimestamps(updatedReservesEvents),
+        withTimestamps(uniswapSwapEvents),
+        withTimestamps(uniswapSyncEvents),
       ]);
 
-      // Sort events by timestamp
-      return timestampedEvents.sort((a, b) => a.timestamp - b.timestamp);
+      // Flatten and sort by timestamp
+      return allEvents.flat().sort((a, b) => a.timestamp - b.timestamp);
     } catch (error) {
       logger.error(
-        `Error fetching historical events for ${tokenAddress}:`,
+        `Error fetching historical events for ${contractTokenInfo.token}:`,
         error
       );
       return [];
@@ -837,7 +912,7 @@ class PriceHistoryService {
 
       // Get all historical events including those before the time range
       const allEvents = await this.fetchHistoricalEvents(
-        tokenAddress,
+        tokenInfo,
         fromTimestamp,
         toTimestamp
       );
@@ -853,7 +928,7 @@ class PriceHistoryService {
       }
 
       // Initialize price tracking variables
-      let [, lastPrice] = await tokenService.getTokenPrice(
+      let lastPrice = await tokenService.getTokenPrice(
         tokenInfo,
         fromTimestamp
       );
@@ -879,12 +954,53 @@ class PriceHistoryService {
             );
 
           swapHistory.push({
-            amount0In: parseInt(ethers.utils.formatEther(amount0In)),
-            amount0Out: parseInt(ethers.utils.formatEther(amount0Out)),
-            amount1In: parseInt(ethers.utils.formatEther(amount1In)),
-            amount1Out: parseInt(ethers.utils.formatEther(amount1Out)),
+            amountIn: parseInt(ethers.utils.formatEther(amount1In)),
+            amountOut: parseInt(ethers.utils.formatEther(amount1Out)),
             timestamp: e.timestamp,
           });
+        } else if (e.event.topics[0] === topicForUniswapSyncEvent) {
+          const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+            ["uint112", "uint112"],
+            e.event.data
+          );
+
+          let price;
+          if (
+            process.env.PACA_CONTRACT_ADDRESS!.toLowerCase() <
+            tokenInfo.agentToken.toLowerCase()
+          ) {
+            price = reserve0 / reserve1;
+          } else {
+            price = reserve1 / reserve0;
+          }
+
+          priceHistory.push({
+            timestamp: e.timestamp,
+            price: price,
+          });
+        } else if (e.event.topics[0] === topicForUniswapSwapEvent) {
+          const [amount0In, amount1In, amount0Out, amount1Out] =
+            ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256", "uint256", "uint256"],
+              e.event.data
+            );
+
+          if (
+            process.env.PACA_CONTRACT_ADDRESS!.toLowerCase() <
+            tokenInfo.agentToken.toLowerCase()
+          ) {
+            swapHistory.push({
+              amountIn: parseInt(ethers.utils.formatEther(amount0In)),
+              amountOut: parseInt(ethers.utils.formatEther(amount0Out)),
+              timestamp: e.timestamp,
+            });
+          } else {
+            swapHistory.push({
+              amountIn: parseInt(ethers.utils.formatEther(amount1In)),
+              amountOut: parseInt(ethers.utils.formatEther(amount1Out)),
+              timestamp: e.timestamp,
+            });
+          }
         }
       }
 
@@ -937,11 +1053,11 @@ class PriceHistoryService {
 
           // Update last known price
           lastPrice = close;
+        }
 
-          // Update volume
-          for (const swapData of intervalSwapHistory) {
-            volume += swapData.amount1In + swapData.amount1Out;
-          }
+        // Update volume
+        for (const swapData of intervalSwapHistory) {
+          volume += swapData.amountIn + swapData.amountOut;
         }
 
         // Create the bar

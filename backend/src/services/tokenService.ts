@@ -381,9 +381,13 @@ class TokenService {
 
   // Return the block number of the Graduated event; return MAX Integer if not found
   public async getGraduatedEventForToken(
-    tokenAddress: string
+    contractTokenInfo: ContractTokenInfo
   ): Promise<number> {
     try {
+      if (!contractTokenInfo.tradingOnUniswap) {
+        return Number.MAX_SAFE_INTEGER;
+      }
+
       const etherscanV2Url = "https://api.etherscan.io/v2/api";
       const apiKey = process.env.BASESCAN_API_KEY;
 
@@ -406,7 +410,7 @@ class TokenService {
           address: process.env.BONDING_CONTRACT_ADDRESS,
           topic0: topicForGraduatedEvent,
           topic0_1_opr: "and",
-          topic1: ethers.utils.hexZeroPad(tokenAddress, 32),
+          topic1: ethers.utils.hexZeroPad(contractTokenInfo.token, 32),
           apikey: apiKey,
         },
       });
@@ -415,14 +419,14 @@ class TokenService {
         const blockNumber = parseInt(response.data?.result[0].blockNumber);
 
         logger.info(
-          `Found graduation event for ${tokenAddress} at block ${response.data?.result[0].blockNumber}`
+          `Found graduation event for ${contractTokenInfo.token} at block ${response.data?.result[0].blockNumber}`
         );
         return blockNumber;
       } else {
         logger.warn(
-          `Unexpected response from Etherscan V2 API while fetching graduated event for ${tokenAddress}: ${JSON.stringify(
-            response.data.message
-          )}`
+          `Unexpected response from Etherscan V2 API while fetching graduated event for ${
+            contractTokenInfo.token
+          }: ${JSON.stringify(response.data.message)}`
         );
         return Number.MAX_SAFE_INTEGER;
       }
@@ -532,9 +536,9 @@ class TokenService {
     contractTokenInfo: ContractTokenInfo,
     timestamp: number
   ): Promise<number> {
-    const graduationTime = contractTokenInfo.tradingOnUniswap
-      ? await this.getGraduatedEventForToken(contractTokenInfo.token)
-      : Number.MAX_SAFE_INTEGER;
+    const graduationTime = await this.getGraduatedEventForToken(
+      contractTokenInfo
+    );
     const toBlockNumber = await getBlockNumber(timestamp);
 
     const etherscanV2Url = "https://api.etherscan.io/v2/api";
@@ -728,9 +732,10 @@ class TokenService {
               ["uint112", "uint112"],
               closestEvent.data
             );
-            token0 == process.env.PACA_CONTRACT_ADDRESS
-              ? reserve0 / reserve1
-              : reserve1 / reserve0;
+            price =
+              token0 == process.env.PACA_CONTRACT_ADDRESS
+                ? reserve0 / reserve1
+                : reserve1 / reserve0;
           }
 
           return price;
@@ -928,7 +933,7 @@ class TokenService {
         Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
       );
       const graduationTime = await this.getGraduatedEventForToken(
-        contractTokenInfo.token
+        contractTokenInfo
       );
       const priceChange = (currentPrice / prevPrice - 1) * 100;
       const priceInUSD = pacaInUSD * currentPrice;
