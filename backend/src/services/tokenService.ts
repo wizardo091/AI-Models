@@ -379,8 +379,8 @@ class TokenService {
     }
   }
 
-  // Return the block number of the Graduated event; return 0 if not found
-  private async getGraduatedEventForToken(
+  // Return the block number of the Graduated event; return MAX Integer if not found
+  public async getGraduatedEventForToken(
     tokenAddress: string
   ): Promise<number> {
     try {
@@ -391,7 +391,7 @@ class TokenService {
         logger.warn(
           "BaseScan API key is missing, falling back to generated block number"
         );
-        return 0;
+        return Number.MAX_SAFE_INTEGER;
       }
 
       const topicForGraduatedEvent = ethers.utils.id(
@@ -424,11 +424,11 @@ class TokenService {
             response.data.message
           )}`
         );
-        return 0;
+        return Number.MAX_SAFE_INTEGER;
       }
     } catch (error) {
       logger.error("Error fetching events:", error);
-      return 0;
+      return Number.MAX_SAFE_INTEGER;
     }
   }
 
@@ -527,11 +527,11 @@ class TokenService {
     }
   }
 
-  // Retrieve the token graduation time in block number and  token price at a specific timestamp
+  // Retrieve the token price at a specific timestamp
   public async getTokenPrice(
     contractTokenInfo: ContractTokenInfo,
     timestamp: number
-  ): Promise<[number, number]> {
+  ): Promise<number> {
     const graduationTime = contractTokenInfo.tradingOnUniswap
       ? await this.getGraduatedEventForToken(contractTokenInfo.token)
       : Number.MAX_SAFE_INTEGER;
@@ -544,7 +544,7 @@ class TokenService {
       logger.warn(
         "BaseScan API key is missing, falling back to generated token price"
       );
-      return [graduationTime, 0];
+      return 0;
     }
 
     if (graduationTime >= toBlockNumber) {
@@ -570,7 +570,7 @@ class TokenService {
 
           const mintEvent = mintEventResponse.data?.result[0];
           if (!mintEvent) {
-            return [graduationTime, 0];
+            return 0;
           }
 
           const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
@@ -582,7 +582,7 @@ class TokenService {
           const fromBlockNumber = parseInt(mintEvent.blockNumber);
 
           if (toBlockNumber <= fromBlockNumber) {
-            return [graduationTime, price];
+            return price;
           }
 
           const updatedReservesEventResponse = await axiosInstance.get(
@@ -605,7 +605,7 @@ class TokenService {
             updatedReservesEventResponse.data?.result;
 
           if (!updatedReservesEvents) {
-            return [graduationTime, price];
+            return price;
           }
 
           const closestEvent = updatedReservesEvents
@@ -620,13 +620,13 @@ class TokenService {
             price = reserve1 / reserve0;
           }
 
-          return [graduationTime, price];
+          return price;
         } catch (error) {
           logger.error(
             `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.token} at ${timestamp}:`,
             error
           );
-          if (attempt === 5) return [graduationTime, 0];
+          if (attempt === 5) return 0;
         }
       }
     } else {
@@ -682,7 +682,7 @@ class TokenService {
 
           const mintEvent = mintEventResponse.data?.result[0];
           if (!mintEvent) {
-            return [graduationTime, 0];
+            return 0;
           }
 
           const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
@@ -697,7 +697,7 @@ class TokenService {
           const fromBlockNumber = parseInt(mintEvent.blockNumber);
 
           if (toBlockNumber <= fromBlockNumber) {
-            return [graduationTime, price];
+            return price;
           }
 
           const syncEventResponse = await axiosInstance.get(etherscanV2Url, {
@@ -716,7 +716,7 @@ class TokenService {
           const syncEvents = syncEventResponse.data?.result;
 
           if (!syncEvents) {
-            return [graduationTime, price];
+            return price;
           }
 
           const closestEvent = syncEvents
@@ -733,18 +733,18 @@ class TokenService {
               : reserve1 / reserve0;
           }
 
-          return [graduationTime, price];
+          return price;
         } catch (error) {
           logger.error(
             `Attempt ${attempt} - Error fetching price for ${contractTokenInfo.agentToken} at ${timestamp}:`,
             error
           );
-          if (attempt === 5) return [graduationTime, 0];
+          if (attempt === 5) return 0;
         }
       }
     }
 
-    return [graduationTime, 0];
+    return 0;
   }
 
   private async formatTokenInfo(
@@ -923,9 +923,12 @@ class TokenService {
           parseFloat(ethers.utils.formatEther(volume24h)) * pacaInUSD;
       }
 
-      const [graduationTime, prevPrice] = await this.getTokenPrice(
+      const prevPrice = await this.getTokenPrice(
         contractTokenInfo,
         Math.floor(Date.now() / 1000) - 24 * 60 * 60 // 24 hours ago in seconds
+      );
+      const graduationTime = await this.getGraduatedEventForToken(
+        contractTokenInfo.token
       );
       const priceChange = (currentPrice / prevPrice - 1) * 100;
       const priceInUSD = pacaInUSD * currentPrice;
