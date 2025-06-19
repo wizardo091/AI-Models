@@ -1022,78 +1022,50 @@ class TokenService {
     const newTokenAddresses: string[] = [];
     let errorCount = 0;
     const MAX_ERRORS = 3;
-    const BATCH_SIZE = 5; // Reduced batch size for better reliability
-    const MAX_INDEX = 100; // Limit the maximum index to try
 
     try {
-      // Start from the beginning if we haven't found any tokens
-      let currentIndex =
-        this.knownTokenAddresses.size === 0 ? 0 : this.lastProcessedIndex;
+      // Start from the last processed index to avoid re-scanning known tokens
+      let currentIndex = this.lastProcessedIndex;
       let consecutiveEmptyResponses = 0;
+      let highestValidIndex = currentIndex;
 
       logger.info(`Starting token discovery from index ${currentIndex}`);
 
-      while (
-        consecutiveEmptyResponses < 3 &&
-        errorCount < MAX_ERRORS &&
-        currentIndex < MAX_INDEX
-      ) {
+      // Scan forward to find new tokens and determine the new highest valid index
+      while (consecutiveEmptyResponses < 10 && errorCount < MAX_ERRORS) {
         try {
-          // Process tokens one by one instead of in batches for better reliability
-          for (let i = 0; i < BATCH_SIZE; i++) {
-            const index = currentIndex + i;
-            logger.info(`Attempting to fetch token at index ${index}`);
-
-            try {
-              // Use a direct call with try/catch for each token
-              const tokenAddress = await this.contract.tokenInfos(index);
-
+          const tokenAddress = await this.contract.tokenInfos(currentIndex);
+          
+          if (tokenAddress && tokenAddress !== "0x0000000000000000000000000000000000000000") {
+            // Found a valid token at this index
+            highestValidIndex = currentIndex;
+            consecutiveEmptyResponses = 0;
+            
+            // Check if this is a new token we haven't seen before
+            if (!this.knownTokenAddresses.has(tokenAddress)) {
+              this.knownTokenAddresses.add(tokenAddress);
+              newTokenAddresses.push(tokenAddress);
               logger.info(
-                `Got token address for index ${index}: ${tokenAddress}`
+                `Discovered new token at index ${currentIndex}: ${tokenAddress}`
               );
-
-              if (
-                tokenAddress &&
-                !this.knownTokenAddresses.has(tokenAddress) &&
-                tokenAddress !== "0x0000000000000000000000000000000000000000"
-              ) {
-                this.knownTokenAddresses.add(tokenAddress);
-                newTokenAddresses.push(tokenAddress);
-                logger.info(
-                  `Discovered new token at index ${index}: ${tokenAddress}`
-                );
-                consecutiveEmptyResponses = 0;
-              } else {
-                logger.info(
-                  `Invalid or already known token at index ${index}: ${tokenAddress}`
-                );
-                consecutiveEmptyResponses++;
-              }
-            } catch (tokenError) {
-              logger.error(
-                `Error fetching token at index ${index}:`,
-                tokenError
-              );
-              consecutiveEmptyResponses++;
             }
+          } else {
+            consecutiveEmptyResponses++;
           }
-
-          currentIndex += BATCH_SIZE;
-        } catch (batchError) {
-          logger.error(
-            `Error during token discovery batch starting at index ${currentIndex}:`,
-            batchError
-          );
-          errorCount++;
-          currentIndex += BATCH_SIZE; // Still increment to try the next batch
+          
+          currentIndex++;
+        } catch (error) {
+          logger.error(`Error during token discovery at index ${currentIndex}:`, error);
+          consecutiveEmptyResponses++;
+          currentIndex++;
         }
       }
 
-      // Update the last processed index
-      this.lastProcessedIndex = currentIndex;
+      // Update the last processed index to the highest valid index
+      this.lastProcessedIndex = highestValidIndex;
 
       logger.info(
-        `Token discovery completed. Found ${newTokenAddresses.length} new tokens. Total known tokens: ${this.knownTokenAddresses.size}`
+        `Token discovery completed. Found ${newTokenAddresses.length} new tokens. Total known tokens: ${this.knownTokenAddresses.size}. Highest index: ${highestValidIndex}`
       );
       return newTokenAddresses;
     } catch (error) {
