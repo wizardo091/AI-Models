@@ -48,7 +48,7 @@ export default function Navbar() {
 
   return (
     <nav className={"fixed inset-x-0 top-0 z-50 shadow-sm text-white"}>
-      <div className="w-full px-4 py-2">
+      <div className="w-full px-4 md:px-6 lg:px-8 py-2">
         <div
           className="flex justify-between items-center rounded-tl-[8px] rounded-tr-[8px] py-[15px] px-[10px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-t-[3px] border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
@@ -60,8 +60,7 @@ export default function Navbar() {
               }}
               className={`flex h-[35px] cursor-pointer flex-row items-center gap-3 md:h-[46px] lg:h-[46px] text-[14px] md:text-[18px] font-bold justify-start rounded-[8px]`}
             >
-              <img src="/alpaca-icon.svg" className="w-auto h-[50px]" />
-              ALPACA NETWORK
+              <img src="/modelz.svg" className="w-auto h-[50px]" />
             </div>
           </div>
           <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-[600px] px-4 hidden md:block lg:block">
@@ -200,9 +199,16 @@ export default function Navbar() {
         setIsHowWorksOpen={setIsHowWorksOpen}
         onOpenHowWorks={handleOpenHowWorksFromNewModel}
       />
-      {isHowWorksOpen && typeof window !== 'undefined' && createPortal(
-        <HowWorksPopup isOpen={isHowWorksOpen} onClose={() => setIsHowWorksOpen(false)} router={router} />, document.body
-      )}
+      {isHowWorksOpen &&
+        typeof window !== "undefined" &&
+        createPortal(
+          <HowWorksPopup
+            isOpen={isHowWorksOpen}
+            onClose={() => setIsHowWorksOpen(false)}
+            router={router}
+          />,
+          document.body
+        )}
     </nav>
   );
 }

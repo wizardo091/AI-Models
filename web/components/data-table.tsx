@@ -69,7 +69,8 @@ const columns: ColumnDef<Item>[] = [
       const website = (row.getValue("website") as string) || "";
 
       const isGraduated = row.getValue("isGraduated") as boolean;
-      const tokenAddrses = isGraduated
+      const fillColor = isGraduated ? "#019701" : "#666666";
+      const tokenAddress = isGraduated
         ? (row.getValue("AgentToken") as string)
         : (row.getValue("contractAddress") as string);
 
@@ -83,38 +84,41 @@ const columns: ColumnDef<Item>[] = [
           const urlModel = match[2];
           if (urlModel) {
             return (
-              <Link
-                href={`/${creator}/${urlModel}`}
-                className="flex items-center gap-4"
-              >
-                <img
-                  src={row.getValue("imgurl")}
-                  alt={fullName}
-                  className="w-[64px] h-[64px] rounded-full"
-                />
+              <div className="flex items-center gap-4">
+                <Link href={`/${creator}/${urlModel}`}>
+                  <img
+                    src={row.getValue("imgurl")}
+                    alt={fullName}
+                    className="w-[64px] h-[64px] rounded-full"
+                  />
+                </Link>
                 <div className="flex flex-col">
-                  <div className="text-[21px] font-bold font-Ubuntu">
+                  <Link
+                    href={`/${creator}/${urlModel}`}
+                    className="text-[21px] font-bold font-Ubuntu"
+                  >
                     {model}
-                  </div>
-                  <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate max-w-[120px]">
-                        {tokenAddrses?.slice(0, 6)}
-                        ...
-                        {tokenAddrses?.slice(-4)}
-                      </span>
+                  </Link>
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
                       <button
                         onClick={(e) => {
                           e.preventDefault();
-                          navigator.clipboard.writeText(tokenAddrses);
+                          navigator.clipboard.writeText(tokenAddress);
                           toast.success("Copied Token Address", {
                             style: { background: "#22c55e", color: "#fff" },
                             duration: 3000,
                           });
                         }}
-                        className="p-1 rounded-md hover:bg-white/10"
+                        className="flex items-center p-1 rounded-md"
                         title="Copy address"
                       >
+                        <span className="truncate max-w-[120px] mr-1">
+                          {tokenAddress?.slice(0, 6)}
+                          ...
+                          {tokenAddress?.slice(-4)}
+                        </span>
+                        {/* Clipboard Icon */}
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
                           width="14"
@@ -138,9 +142,24 @@ const columns: ColumnDef<Item>[] = [
                         </svg>
                       </button>
                     </div>
+                    {/* Singularity Icon */}
+                    <span className="inline-flex items-center">
+                      <svg
+                        width="25"
+                        height="25"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                          fill={fillColor}
+                        />
+                      </svg>
+                    </span>
                   </div>
                 </div>
-              </Link>
+              </div>
             );
           }
         }
@@ -205,6 +224,10 @@ const columns: ColumnDef<Item>[] = [
                   {significantDigits}
                 </>
               );
+            }
+            // If there are no leading zeros, but there are more than 5 digits after the decimal, round to 5 digits
+            if (parts[1].length > 5) {
+              return `${parts[0]}.${parts[1].slice(0, 5)}`;
             }
           }
           return fixed;
@@ -652,7 +675,9 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   // Define visible columns
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
     imgurl: false,
+    isGraduated: false,
     contractAddress: false,
+    AgentToken: false,
     website: false,
   });
 
@@ -735,12 +760,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
               />
             )}
           </div>
-          {/* Popup - single instance for both first-time and manual triggering */}
-          <HowWorksPopup
-            isOpen={isPopupOpen}
-            onClose={handleClosePopup}
-            router={router}
-          />
           {/* Right Button */}
           <div className="flex flex-row gap-2">
             <SecondaryButton
@@ -752,7 +771,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         {/* Desktop View */}
         <div className="hidden md:block h-[100vh] overflow-y-auto">
           <Table>
-            <TableHeader>
+            <TableHeader className="text-right px-6">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
@@ -1139,6 +1158,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Table>
         </div>
       </div>
+      {/* Pagination */}
       <div className="flex items-center justify-end space-x-2 py-4">
         <div className="space-x-2">
           <Button
@@ -1161,6 +1181,12 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Button>
         </div>
       </div>
+      {/* Popups */}
+      <HowWorksPopup
+        isOpen={isPopupOpen}
+        onClose={handleClosePopup}
+        router={router}
+      />
       <MarketCapFilterPopup
         isOpen={showMarketCapFilter}
         onClose={() => setShowMarketCapFilter(false)}
