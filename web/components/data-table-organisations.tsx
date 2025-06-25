@@ -2,17 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { ENVS } from "@/configuration";
-import {
-  ColumnDef,
-  ColumnFiltersState,
-  SortingState,
-  VisibilityState
-} from "@tanstack/react-table";
-import { ArrowUpDown } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 import ProjectCard from "./project-card";
 
 type Item = {
@@ -29,256 +20,17 @@ type Item = {
   creator?: string;
 };
 
-const websiteColumn: ColumnDef<Item> = {
-  id: "website",
-  accessorKey: "website",
-  header: "Website",
-  cell: ({ row }) => null,
-};
-
-const columns: ColumnDef<Item>[] = [
-  {
-    accessorKey: "Token",
-
-    header: ({ column }) => {
-      return (
-        <Button
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Organisation
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const fullName = row.getValue("Token") as string;
-      const model = fullName.replace("model ", "");
-      const website = (row.getValue("website") as string) || "";
-
-      // Extract creator and model from website URL properly
-      let creator = model.split("-")[0];
-      if (website) {
-        const match = website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
-        if (match) {
-          creator = match[1];
-          // Use the model name from the URL if available
-          const urlModel = match[2];
-          if (urlModel) {
-            return (
-              <Link
-                href={`/organisation/${creator}/`}
-                className="flex items-center gap-4"
-              >
-                <img
-                  src={row.getValue("imgurl")}
-                  alt={fullName}
-                  className="w-[64px] h-[64px] rounded-full"
-                />
-                <div className="flex flex-col">
-                  <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-                  <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
-                    <div className="flex items-center gap-2"></div>
-                  </p>
-                </div>
-              </Link>
-            );
-          }
-        }
-      }
-
-      // Fallback to default formatting if website URL parsing fails
-      return (
-        <Link href={`/${creator}/${model}`} className="flex items-center gap-4">
-          <img
-            src={row.getValue("imgurl")}
-            alt={fullName}
-            className="w-[64px] h-[64px] rounded-full"
-            crossOrigin="anonymous"
-            onError={(e) => {
-              // If image fails to load, replace with default image
-              e.currentTarget.src =
-                "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
-            }}
-          />
-          <div className="flex flex-col">
-            <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-            <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
-              <span className="truncate max-w-[120px]">
-                {(row.getValue("contractAddress") as string)?.slice(0, 6)}
-                ...
-                {(row.getValue("contractAddress") as string)?.slice(-4)}
-              </span>
-            </p>
-          </div>
-        </Link>
-      );
-    },
-  },
-  {
-    accessorKey: "MarketCap",
-
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Market Cap
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        {row.getValue("MarketCap")}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "isGraduated",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Singularity
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const isGraduated = row.getValue("isGraduated") as boolean;
-
-      return (
-        <div className="text-[21px] font-bold font-Ubuntu">
-          {isGraduated ? (
-            <img src="/singularity-check.svg" className="w-auto h-[50px]" />
-          ) : (
-            <div className="text-[21px] font-bold font-Ubuntu">No</div>
-          )}
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: "hrChg24",
-
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          24hr Change
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const change = row.getValue("hrChg24") as string;
-      const isPositive = parseFloat(change.replace("%", "")) > 0;
-
-      return (
-        <div
-          className={`text-[21px] font-bold font-Ubuntu ${isPositive ? "text-[#4CAF50]" : "text-[#FF5252]"}`}
-        >
-          {change}
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: "imgurl",
-    header: "Image URL",
-
-    cell: ({ row }) => (
-      <div className="capitalize">{row.getValue("imgurl")}</div>
-    ),
-  },
-  {
-    accessorKey: "contractAddress",
-    header: "contractAddress",
-
-    cell: ({ row }) => (
-      <div className="capitalize">{row.getValue("contractAddress")}</div>
-    ),
-  },
-  {
-    accessorKey: "TVL",
-
-    header: ({ column }) => {
-      return (
-        <Button
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          TVL
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        {row.getValue("TVL")}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "Holders",
-    header: ({ column }) => {
-      return (
-        <Button
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Holders
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        {row.getValue("Holders")}
-      </div>
-    ),
-  },
-  websiteColumn,
-];
-type MarketCapFilter = {
-  operator: "<" | ">" | "=";
-  value: string;
-};
 export function DataTableOrganisations({
   filterAuthor,
 }: {
   filterAuthor?: string;
 }) {
   const [tokenList, setTokenList] = useState<Item[]>([]);
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-  const [rowSelection, setRowSelection] = useState({});
-  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>(
-    {}
-  );
   const navigate = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(0);
   const itemsPerPage = 20;
-
-  const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
-  const [isPopupOpen, setIsPopupOpen] = useState<boolean>(false);
-  const [marketCapFilter, setMarketCapFilter] =
-    useState<MarketCapFilter | null>(null);
-  const [showMarketCapFilter, setShowMarketCapFilter] = useState(false);
 
   const fetchTokenList = async () => {
     try {
@@ -395,9 +147,7 @@ export function DataTableOrganisations({
           : processedTokens;
 
         // Apply singularity filter if enabled
-        const finalFilteredTokens = singularityFilter
-          ? filteredTokens.filter((token) => token.isGraduated === true)
-          : filteredTokens;
+        const finalFilteredTokens = filteredTokens;
 
         console.log("Filtered tokens:", finalFilteredTokens.length);
         console.log("processedTokens tokens:", processedTokens);
@@ -434,119 +184,18 @@ export function DataTableOrganisations({
 
   useEffect(() => {
     fetchTokenList();
-
     // Refresh data every 5 minutes
     const interval = setInterval(fetchTokenList, 5 * 60 * 1000);
     return () => clearInterval(interval);
-  }, [singularityFilter]);
-
-  // Check for first-time visit on component mount
-  useEffect(() => {
-    // Check if popup has been shown before
-    const hasPopupBeenShown = localStorage.getItem("howWorksPopupShown");
-
-    if (!hasPopupBeenShown) {
-      // If popup hasn't been shown, show it now
-      setIsPopupOpen(true);
-    }
   }, []);
-  // Add this before the return statement
-  const filteredTokens = useMemo(() => {
-    let result = tokenList;
-
-    // Apply author filter if exists
-    if (filterAuthor) {
-      result = result.filter((token: Item) => {
-        const match = token.website?.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
-        if (match) {
-          const creator = match[1];
-          return creator === filterAuthor;
-        }
-        return false;
-      });
-    }
-
-    // Apply singularity filter if enabled
-    if (singularityFilter) {
-      result = result.filter((token) => token.isGraduated === true);
-    }
-
-    // Apply market cap filter if exists
-    if (marketCapFilter) {
-      const filterValue = parseFloat(
-        marketCapFilter.value.replace(/[^0-9.]/g, "")
-      );
-      if (!isNaN(filterValue)) {
-        result = result.filter((token) => {
-          const marketCapString = token.MarketCap;
-          let marketCapValue = 0;
-
-          if (marketCapString.includes("K")) {
-            marketCapValue =
-              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000;
-          } else if (marketCapString.includes("M")) {
-            marketCapValue =
-              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000;
-          } else if (marketCapString.includes("B")) {
-            marketCapValue =
-              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000000;
-          } else {
-            marketCapValue = parseFloat(
-              marketCapString.replace(/[^0-9.]/g, "")
-            );
-          }
-
-          if (isNaN(marketCapValue)) return false;
-
-          switch (marketCapFilter.operator) {
-            case "<":
-              return marketCapValue < filterValue;
-            case ">":
-              return marketCapValue > filterValue;
-            case "=":
-              return marketCapValue === filterValue;
-            default:
-              return true;
-          }
-        });
-      }
-    }
-
-    return result;
-  }, [tokenList, filterAuthor, singularityFilter, marketCapFilter]);
-  // Handle closing the popup
-  const handleClosePopup = () => {
-    setIsPopupOpen(false);
-    // Set flag in localStorage to remember that it's been shown
-    localStorage.setItem("howWorksPopupShown", "true");
-  };
-  // Toggle card expansion
-  const toggleCardExpansion = (cardId: string) => {
-    setExpandedCards((prev) => ({
-      ...prev,
-      [cardId]: !prev[cardId],
-    }));
-  };
-
-  // Define visible columns
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
-    imgurl: false,
-    contractAddress: false,
-    website: false,
-    TVL: false,
-    MarketCap: false,
-    isGraduated: false,
-    hrChg24: false,
-    Holders: false,
-  });
 
   // Pagination logic
   const paginatedTokens = useMemo(() => {
     const startIndex = currentPage * itemsPerPage;
-    return filteredTokens.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredTokens, currentPage, itemsPerPage]);
+    return tokenList.slice(startIndex, startIndex + itemsPerPage);
+  }, [tokenList, currentPage, itemsPerPage]);
 
-  const totalPages = Math.ceil(filteredTokens.length / itemsPerPage);
+  const totalPages = Math.ceil(tokenList.length / itemsPerPage);
 
   const nextPage = () => {
     if (currentPage < totalPages - 1) {
@@ -648,12 +297,6 @@ export function DataTableOrganisations({
               </Button>
             </div>
           </div>
-          <MarketCapFilterPopup
-            isOpen={showMarketCapFilter}
-            onClose={() => setShowMarketCapFilter(false)}
-            onApply={(filter) => setMarketCapFilter(filter)}
-            currentFilter={marketCapFilter}
-          />
         </div>
       </div>
     </div>

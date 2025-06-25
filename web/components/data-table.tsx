@@ -679,7 +679,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
     contractAddress: false,
     AgentToken: false,
     website: false,
-    AgentToken: false,
   });
 
   // Create table with explicit column definitions
