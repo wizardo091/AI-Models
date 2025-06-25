@@ -53,14 +53,16 @@ const columns: ColumnDef<Item>[] = [
     accessorKey: "Token",
     header: ({ column }) => {
       return (
-        <Button
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Token
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
+        <div className="flex items-center justify-start">
+          <Button
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            AI Model Token
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        </div>
       );
     },
     cell: ({ row }) => {
@@ -84,7 +86,7 @@ const columns: ColumnDef<Item>[] = [
           const urlModel = match[2];
           if (urlModel) {
             return (
-              <div className="flex items-center gap-4">
+              <div className="flex items-center text-left gap-4">
                 <Link href={`/${creator}/${urlModel}`}>
                   <img
                     src={row.getValue("imgurl")}
@@ -208,7 +210,7 @@ const columns: ColumnDef<Item>[] = [
       );
     },
     cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
+      <div className="text-[21px] text-right font-bold font-Ubuntu">
         {(() => {
           const value = Number(row.getValue("priceInPaca"));
           const fixed = value.toFixed(20).replace(/\.?0+$/, "");
@@ -679,7 +681,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
     contractAddress: false,
     AgentToken: false,
     website: false,
-    AgentToken: false,
   });
 
   // Create table with explicit column definitions
@@ -770,7 +771,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </div>
         </div>
         {/* Desktop View */}
-        <div className="hidden md:block h-[100vh] overflow-y-auto">
+        <div className="hidden md:block">
           <Table>
             <TableHeader className="text-right px-6">
               {table.getHeaderGroups().map((headerGroup) => (
@@ -1159,8 +1160,27 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Table>
         </div>
       </div>
+
       {/* Pagination */}
       <div className="flex items-center justify-end space-x-2 py-4">
+        <p className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+          {(() => {
+            const pageSize = table.getState().pagination.pageSize;
+            const pageIndex = table.getState().pagination.pageIndex;
+            const total = table.getRowCount();
+            const start = total === 0 ? 0 : pageIndex * pageSize + 1;
+            const end = Math.min(total, (pageIndex + 1) * pageSize);
+            return (
+              <>
+                Showing{" "}
+                <span className="text-white">
+                  {start}-{end}
+                </span>{" "}
+                of <span className="text-white">{total}</span> results
+              </>
+            );
+          })()}
+        </p>
         <div className="space-x-2">
           <Button
             variant="outline"
@@ -1182,6 +1202,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Button>
         </div>
       </div>
+
       {/* Popups */}
       <HowWorksPopup
         isOpen={isPopupOpen}

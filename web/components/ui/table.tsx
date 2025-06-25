@@ -64,10 +64,7 @@ const TableHead = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <th
     ref={ref}
-    className={cn(
-      "text-left align-middle font-medium p-[25px] pl-0 ",
-      className
-    )}
+    className={cn("font-medium p-[25px] pr-0", className)}
     {...props}
   />
 ));
@@ -77,7 +74,11 @@ const TableCell = React.forwardRef<
   HTMLTableCellElement,
   React.TdHTMLAttributes<HTMLTableCellElement>
 >(({ className, ...props }, ref) => (
-  <td ref={ref} className={cn("p-2 align-middle   ", className)} {...props} />
+  <td
+    ref={ref}
+    className={cn("p-2 align-middle text-right pr-[24px]", className)}
+    {...props}
+  />
 ));
 TableCell.displayName = "TableCell";
 
@@ -94,7 +95,12 @@ const TableCaption = React.forwardRef<
 TableCaption.displayName = "TableCaption";
 
 export {
-  Table, TableBody, TableCaption, TableCell, TableFooter,
-  TableHead, TableHeader, TableRow
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
 };
-

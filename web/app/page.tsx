@@ -22,16 +22,9 @@ export default function Home() {
         className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-6 lg:p-8 mx-auto w-full"
       >
         <Navbar />
-
-        {/* Content Grid */}
         <div className="mt-40 lg:mt-32 w-full">
-          {/* Data Table */}
-          <div className="w-full overflow-x-auto">
-            <DataTable />
-          </div>
+          <DataTable />
         </div>
-
-        {/* Footer */}
         <Footer />
       </div>
     </main>
