@@ -25,7 +25,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { useMediaQuery } from "react-responsive";
-import { Abi, type Address, formatEther, formatUnits, parseEther, zeroAddress } from "viem";
+import {
+  Abi,
+  type Address,
+  formatEther,
+  formatUnits,
+  parseEther,
+  zeroAddress,
+} from "viem";
 import { useAccount } from "wagmi";
 
 type TokenDetail = {
@@ -1562,10 +1569,6 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             });
             console.log("Swap confirmed:", receipt);
             setIsSwapping(false);
-            // Update price history after successful swap
-            await updatePriceHistory();
-            // Refresh balances after successful swap
-            await updateTokenBalances();
             // Clear inputs after successful swap
             setFromAmount("");
             setToAmount("");
@@ -1575,6 +1578,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               `Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`,
               { id: "swap" }
             );
+            // Refresh balances after successful swap
+            await updateTokenBalances();
+            // Update price history after successful swap
+            await updatePriceHistory();
           } catch (error) {
             console.error("Error waiting for swap confirmation:", error);
             setIsSwapping(false);
@@ -1679,10 +1686,6 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             });
             console.log("Swap confirmed:", receipt);
             setIsSwapping(false);
-            // Update price history after successful swap
-            await updatePriceHistory();
-            // Refresh balances after successful swap
-            await updateTokenBalances();
             // Clear inputs after successful swap
             setFromAmount("");
             setToAmount("");
@@ -1692,6 +1695,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               `Successfully swapped ${fromAmount} ${selectedToken} for ${toAmount} ${modelData.id}!`,
               { id: "swap" }
             );
+            // Refresh balances after successful swap
+            await updateTokenBalances();
+            // Update price history after successful swap
+            await updatePriceHistory();
           } catch (error) {
             console.error("Error waiting for swap confirmation:", error);
             setIsSwapping(false);
