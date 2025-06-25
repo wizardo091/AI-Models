@@ -423,7 +423,7 @@ const columns: ColumnDef<Item>[] = [
   },
   {
     accessorKey: "AgentToken",
-    header: "AgentTokenAddress",
+    header: "AgentToken",
     cell: ({ row }) => null,
   },
   { accessorKey: "website", header: "Website", cell: ({ row }) => null },
@@ -679,6 +679,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
     contractAddress: false,
     AgentToken: false,
     website: false,
+    AgentToken: false,
   });
 
   // Create table with explicit column definitions
