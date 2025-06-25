@@ -5,8 +5,6 @@ import { ENVS } from "@/configuration";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import PrimaryButton from "./PrimaryButton";
-import SecondaryButton from "./SecondaryButton";
 
 type Item = {
   priceInPaca: string;
@@ -128,17 +126,7 @@ export function DataTablePortfolio({
   }
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4 mb-8">
-        <div className="flex gap-4 mt-10">
-          <PrimaryButton name="Portfolio Page" />
-          <SecondaryButton name="Transaction History" buttonDisabled />
-          <SecondaryButton name="Models Created" buttonDisabled />
-        </div>
-        <SecondaryButton name="Find More Models" />
-      </div>
-
+    <>
       {/* Model Cards Grid */}
       <div className="flex flex-row flex-wrap gap-4 w-full overflow-x-auto">
         {tokenList.map((token, index) => {
@@ -186,15 +174,17 @@ export function DataTablePortfolio({
               <div className="px-4">
                 {/* Model Avatar and Info */}
                 <div className="flex flex-col items-center mb-6 ">
-                  <img
-                    src={token.imgurl}
-                    alt={fullModel}
-                    className="w-20 h-20 rounded-full mb-3"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
-                    }}
-                  />
+                  <Link href={`/${creator}/${modelName}`}>
+                    <img
+                      src={token.imgurl}
+                      alt={fullModel}
+                      className="w-20 h-20 rounded-full mb-3"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
+                      }}
+                    />
+                  </Link>
                   <h3 className="text-white text-[16px] font-bold font-Ubuntu text-center leading-tight">
                     ${token.Token}
                   </h3>
@@ -268,9 +258,7 @@ export function DataTablePortfolio({
                   <div className="flex justify-between items-center px-4 border-b pt-2 border-[#3B3B3B] pb-2">
                     <span className="text-[#fff] text-[14px]">Holdings</span>
                     <span className="text-white text-[14px] font-medium">
-                      {formatBalance(
-                        token.balance || token.Holders || "300,000"
-                      )}
+                      {formatBalance(token.balance || "")}
                     </span>
                   </div>
                   <div className="flex justify-between items-center px-4 border-b border-[#3B3B3B] pb-2 pt-2">
@@ -282,31 +270,14 @@ export function DataTablePortfolio({
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex justify-center  w-full">
+                <Link href={`/${creator}/${modelName}`}>
                   <Button
-                    size="sm"
                     variant="outline"
-                    className="w-1/3 border-[#FFFFFF20] border-0 border-r-[1px] rounded-none  text-white bg-transparent hover:bg-[#FFFFFF10] hover:text-white text-[12px] font-medium h-8"
+                    className="w-full border-[#FFFFFF20] border-0 border-r-[1px] rounded-none  text-white bg-transparent hover:bg-[#FFFFFF10] hover:text-white text-[12px] font-medium h-8"
                   >
-                    Buy
+                    View Model
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="w-1/3 border-[#FFFFFF20] border-0 border-r-[1px] rounded-none  text-white bg-transparent hover:bg-[#FFFFFF10] hover:text-white text-[12px] font-medium h-8"
-                  >
-                    Sell
-                  </Button>
-                  <Link href={`/${creator}/${modelName}`} className="w-1/3">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="w-full border-[#FFFFFF20] border-0 border-r-[1px] rounded-none  text-white bg-transparent hover:bg-[#FFFFFF10] hover:text-white text-[12px] font-medium h-8"
-                    >
-                      Info
-                    </Button>
-                  </Link>
-                </div>
+                </Link>
               </div>
             </div>
           );
@@ -321,6 +292,6 @@ export function DataTablePortfolio({
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
