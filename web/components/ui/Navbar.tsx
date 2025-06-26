@@ -63,6 +63,7 @@ export default function Navbar() {
               <img src="/modelz.svg" className="w-auto h-[50px]" />
             </div>
           </div>
+          {/* Desktop Search Bar */}
           <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-[600px] px-4 hidden md:block lg:block">
             <div
               className="p-[10px] rounded-[8px] flex flex-row justify-center items-center bg-[#000] border-[#fff] border-opacity-20 border-[3px] w-full"
@@ -85,17 +86,9 @@ export default function Navbar() {
               </div>
             </div>
           </div>
-          <div className="md:hidden lg:hidden flex items-center justify-center">
-            <div
-              className="p-2 rounded-[8px] bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
-              onClick={() => {
-                setIsOpen(true);
-              }}
-            >
-              <img src="/search.svg" className="w-6 h-6" />
-            </div>
-          </div>
-          <div className="flex md:flex lg:flex flex-row justify-end items-center min-w-[200px]">
+
+          <div className="flex flex-row justify-end items-center">
+            {/* Desktop Menu */}
             <div className="hidden md:flex lg:flex items-center md:gap-1 lg:gap-4 gap-2">
               <PrimaryButton
                 className=""
@@ -112,7 +105,7 @@ export default function Navbar() {
                 name="Create New Model"
                 onClick={() => setIsOpenNewModel(true)}
               />
-              <NavigationMenu className="flex ">
+              <NavigationMenu className="flex">
                 <NavigationMenuList>
                   <NavigationMenuItem>
                     <NavigationMenuTrigger>
@@ -141,9 +134,21 @@ export default function Navbar() {
                 </NavigationMenuList>
               </NavigationMenu>
             </div>
+
+            {/* Mobile Dropdown Nav */}
             <NavigationMenu className="flex md:hidden lg:hidden">
+              {/* Mobile Search Button */}
+              <div
+                className="p-3 mr-4 rounded-[8px] bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+                onClick={() => {
+                  setIsOpen(true);
+                }}
+              >
+                <img src="/search.svg" className="w-6 h-6" />
+              </div>
               <NavigationMenuList>
                 <NavigationMenuItem>
+                  {/* Dropdown Button */}
                   <NavigationMenuTrigger>
                     <div
                       className={
@@ -165,6 +170,7 @@ export default function Navbar() {
                       onMouseEnter={() => handleMouseEnter("dropdown")}
                       onMouseLeave={handleMouseLeave}
                     >
+                      {/* Create New Model Button */}
                       <li className="row-span-3 ">
                         <NavigationMenuLink asChild>
                           <PrimaryButton
@@ -174,6 +180,7 @@ export default function Navbar() {
                           />
                         </NavigationMenuLink>
                       </li>
+                      {/* Connect Button */}
                       <li className="row-span-3 ">
                         <NavigationMenuLink asChild>
                           <CustomButton />
@@ -188,6 +195,7 @@ export default function Navbar() {
         </div>
         <BetaLabel />
       </div>
+
       <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
       <NewModel
         isOpen={isOpenNewModel}
