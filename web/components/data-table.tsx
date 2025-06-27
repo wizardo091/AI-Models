@@ -846,20 +846,14 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="md:hidden">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#FFFFFF20] bg-[#000000]">
-                <TableHead className="text-[12px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                  Token
-                </TableHead>
-                <TableHead className="text-[12px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                  Market Cap
-                </TableHead>
-                <TableHead className="text-[12px] font-regular font-Ubuntu text-[#FFFFFF50]">
-                  Singularity
-                </TableHead>
+              <TableRow className="border-b border-[#FFFFFF20] bg-[#151515] pl-2 text-left font-regular font-Ubuntu text-[#FFFFFF50]">
+                <TableHead className="text-[16px] pl-2">Token</TableHead>
+                <TableHead className="text-[16px] pl-2">Price PACA</TableHead>
+                <TableHead className="text-[16px] pl-2">Market Cap</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="!bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <Fragment key={row.id}>
@@ -867,15 +861,13 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       data-state={row.getIsSelected() && "selected"}
                       className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
                     >
-                      <TableCell className="py-4">
-                        {/* Mobile-specific Token cell rendering */}
+                      <TableCell className="p-4">
                         <Link
                           href={(() => {
                             const fullName = row.getValue("Token") as string;
                             const model = fullName.replace("model ", "");
                             const website =
                               (row.getValue("website") as string) || "";
-
                             // Extract creator and model from website URL properly
                             let creator = model.split("-")[0];
                             if (website) {
@@ -890,7 +882,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                                 }
                               }
                             }
-
                             // Fallback to default formatting
                             return `/${creator}/${model}`;
                           })()}
@@ -907,29 +898,15 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                             }}
                           />
                           <div className="flex flex-col">
-                            <div className="text-[14px] font-bold font-Ubuntu">
+                            <div className="text-[14px] text-left font-bold font-Ubuntu">
                               {(row.getValue("Token") as string).replace(
                                 "model ",
                                 ""
                               )}
                             </div>
-                            <div className="text-[10px] font-regular font-Ubuntu text-[#fff] rounded-[6px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[1px] border-[#fff] border-opacity-20 border-[1px] px-1 mt-1 w-fit">
-                              <div className="flex items-center gap-1">
-                                <span>
-                                  {((row.getValue("isGraduated") as boolean)
-                                    ? (row.getValue("AgentToken") as string)
-                                    : (row.getValue(
-                                        "contractAddress"
-                                      ) as string)
-                                  )?.slice(0, 4)}
-                                  ...
-                                  {((row.getValue("isGraduated") as boolean)
-                                    ? (row.getValue("AgentToken") as string)
-                                    : (row.getValue(
-                                        "contractAddress"
-                                      ) as string)
-                                  )?.slice(-3)}
-                                </span>
+
+                            <div className="flex items-center gap-2">
+                              <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
                                 <button
                                   onClick={(e) => {
                                     e.preventDefault();
@@ -948,13 +925,29 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                                       duration: 3000,
                                     });
                                   }}
-                                  className="p-0.5 rounded-md hover:bg-white/10"
+                                  className="flex items-center p-1 rounded-md"
                                   title="Copy address"
                                 >
+                                  <span className="truncate max-w-[120px] mr-1">
+                                    {((row.getValue("isGraduated") as boolean)
+                                      ? (row.getValue("AgentToken") as string)
+                                      : (row.getValue(
+                                          "contractAddress"
+                                        ) as string)
+                                    )?.slice(0, 4)}
+                                    ...
+                                    {((row.getValue("isGraduated") as boolean)
+                                      ? (row.getValue("AgentToken") as string)
+                                      : (row.getValue(
+                                          "contractAddress"
+                                        ) as string)
+                                    )?.slice(-3)}
+                                  </span>
+                                  {/* Clipboard Icon */}
                                   <svg
                                     xmlns="http://www.w3.org/2000/svg"
-                                    width="10"
-                                    height="10"
+                                    width="14"
+                                    height="14"
                                     viewBox="0 0 24 24"
                                     fill="none"
                                     stroke="currentColor"
@@ -974,35 +967,69 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                                   </svg>
                                 </button>
                               </div>
+                              {/* Singularity Icon */}
+                              <span className="inline-flex items-center">
+                                <svg
+                                  width="25"
+                                  height="25"
+                                  viewBox="0 0 24 24"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                                    fill={
+                                      (row.getValue("isGraduated") as boolean)
+                                        ? "#019701"
+                                        : "#666666"
+                                    }
+                                  />
+                                </svg>
+                              </span>
                             </div>
                           </div>
                         </Link>
                       </TableCell>
                       <TableCell className="py-4">
-                        <div className="text-[14px] font-bold font-Ubuntu">
-                          {row.getValue("MarketCap")}
+                        <div className="flex justify-between items-center">
+                          <div className="text-[14px] text-left font-bold font-Ubuntu">
+                            {(() => {
+                              const value = Number(row.getValue("priceInPaca"));
+                              const fixed = value
+                                .toFixed(20)
+                                .replace(/\.?0+$/, "");
+                              const parts = fixed.split(".");
+                              if (parts.length === 2) {
+                                const match =
+                                  parts[1].match(/^(0+)([1-9]\d*)$/);
+                                if (match) {
+                                  const significantDigits = match[2].slice(
+                                    0,
+                                    5
+                                  );
+                                  return (
+                                    <>
+                                      {parts[0]}.0
+                                      <sup>{match[1].length}</sup>
+                                      {significantDigits}
+                                    </>
+                                  );
+                                }
+                                // If there are no leading zeros, but there are more than 5 digits after the decimal, round to 5 digits
+                                if (parts[1].length > 5) {
+                                  return `${parts[0]}.${parts[1].slice(0, 5)}`;
+                                }
+                              }
+                              return fixed;
+                            })()}{" "}
+                            PACA
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell className="py-4">
-                        {/* Mobile-specific Singularity cell rendering */}
-                        <span className="inline-flex items-center">
-                          <svg
-                            width="32"
-                            height="32"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
-                              fill={
-                                (row.getValue("isGraduated") as boolean)
-                                  ? "#019701"
-                                  : "#666666"
-                              }
-                            />
-                          </svg>
-                        </span>
+                        <div className="text-[14px] text-left font-bold font-Ubuntu">
+                          {row.getValue("MarketCap")}
+                        </div>
                       </TableCell>
                       <TableCell className="py-4">
                         <Button
@@ -1019,50 +1046,13 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20]  backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
+                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
                         <TableCell
                           colSpan={4}
-                          className="p-4 pl-[20px] border border-[#FFFFFF20]"
+                          className="p-4 border border-[#FFFFFF20]"
                           style={{ borderLeft: "3px solid #484848" }}
                         >
                           <div className="grid grid-cols-1 gap-3">
-                            {/* Price in PACA */}
-                            <div className="flex justify-between items-center">
-                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
-                                Price PACA
-                              </span>
-                              <div className="text-[14px] font-bold font-Ubuntu">
-                                {(() => {
-                                  const value = Number(
-                                    row.getValue("priceInPaca")
-                                  );
-                                  const fixed = value
-                                    .toFixed(20)
-                                    .replace(/\.?0+$/, "");
-                                  const parts = fixed.split(".");
-                                  if (parts.length === 2) {
-                                    const match =
-                                      parts[1].match(/^(0+)([1-9]\d*)$/);
-                                    if (match) {
-                                      const significantDigits = match[2].slice(
-                                        0,
-                                        5
-                                      );
-                                      return (
-                                        <>
-                                          {parts[0]}.0
-                                          <sup>{match[1].length}</sup>
-                                          {significantDigits}
-                                        </>
-                                      );
-                                    }
-                                  }
-                                  return fixed;
-                                })()}{" "}
-                                PACA
-                              </div>
-                            </div>
-
                             {/* Price in USD */}
                             <div className="flex justify-between items-center">
                               <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
@@ -1093,6 +1083,10 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                                           {significantDigits}
                                         </>
                                       );
+                                    }
+                                    // If there are no leading zeros, but there are more than 5 digits after the decimal, round to 5 digits
+                                    if (parts[1].length > 5) {
+                                      return `${parts[0]}.${parts[1].slice(0, 5)}`;
                                     }
                                   }
                                   return fixed;

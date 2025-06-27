@@ -193,64 +193,39 @@ tr td {
   backdrop-filter: blur(30px) !important;
   border-right: none;
   background-color: rgba(255, 255, 255, 0.04);
-
 }
-
-
-
-
 
 tr td:first-child {
   border: solid 3px #484848;
-
   border-top-left-radius: 8px;
   margin-top: 10px;
   border-bottom-left-radius: 8px;
-
   border-right: none;
-
-
 }
-
-
-
-
 
 table {
   border-collapse: separate;
   border-spacing: 0 10px;
-
 }
-
 
 @media (min-width: 768px) {
   tr td:last-child {
-
     border: solid 3px #484848;
     border-top-right-radius: 8px;
     border-bottom-right-radius: 8px;
     border-left: none;
     backdrop-filter: blur(10px);
     background: rgba(255, 255, 255, 0.04);
-
-
-
-
   }
 }
 
 tr td:last-child {
-
   border: solid 3px #484848;
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
   border-left: none;
   backdrop-filter: blur(10px);
   background: rgba(255, 255, 255, 0.04);
-
-
-
-
 }
 
 thead th:first-child {
@@ -272,13 +247,13 @@ thead th:last-child {
 }
 
 thead th {
-  margin-top: 10px !important;
+  margin-top: 10px;
   border: solid 3px #484848;
   border-left: none;
   padding-top: 10px;
-  backdrop-filter: blur(30px) !important;
+  backdrop-filter: blur(30px);
   border-right: none;
   background-color: rgba(255, 255, 255, 0.04);
-  color: white !important;
-  font-size: 21px !important;
+  color: white;
+  font-size: 21px;
 }
