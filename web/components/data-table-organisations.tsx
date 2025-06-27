@@ -2,14 +2,6 @@
 
 import { Button } from "@/components/ui/button";
 import { ENVS } from "@/configuration";
-import {
-  ColumnDef,
-  ColumnFiltersState,
-  SortingState,
-  VisibilityState,
-} from "@tanstack/react-table";
-import { ArrowUpDown } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import ProjectCard from "./project-card";

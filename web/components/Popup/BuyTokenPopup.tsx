@@ -10,7 +10,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import { formatEther, parseEther } from "viem";
 import { useAccount } from "wagmi";
-import PrimaryButton from "../PrimaryButton";
+import { GradientButton } from "../ui/button";
 
 interface PopupProps {
   isOpen: boolean;
@@ -473,7 +473,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             </div>
           </div>
 
-          <PrimaryButton
+          <GradientButton
             name={
               balanceState.isLoading
                 ? "Loading Balance..."
@@ -481,6 +481,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             }
             onClick={handleSubmit}
             disabled={balanceState.isLoading || !!balanceState.error}
+            variant="primary"
           />
         </div>
       </div>

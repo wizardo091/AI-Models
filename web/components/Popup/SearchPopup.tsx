@@ -3,8 +3,7 @@
 import { ENVS } from "@/configuration";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
-import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
+import { GradientButton } from "../ui/button";
 import { Input } from "../ui/input";
 
 type Item = {
@@ -45,15 +44,15 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
       console.log("Fetching tokens from:", apiUrl);
 
       const response = await fetch(apiUrl, {
-        method: 'GET',
+        method: "GET",
         headers: {
-          'Accept': 'application/json',
-          'Content-Type': 'application/json',
+          Accept: "application/json",
+          "Content-Type": "application/json",
         },
-        cache: 'no-cache',
-        credentials: 'omit', // Don't send cookies with the request
+        cache: "no-cache",
+        credentials: "omit", // Don't send cookies with the request
       });
-      
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error("API response not OK:", response.status, errorText);
@@ -64,15 +63,15 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
 
       const data = await response.json();
       console.log("API response:", data);
-      
+
       // Check if the response has a 'value' property containing the token array
       const tokens = data.value || data;
-      
+
       if (!Array.isArray(tokens)) {
         console.error("Tokens is not an array:", tokens);
         throw new Error("Tokens data is not in expected format");
       }
-      
+
       console.log("Tokens processed:", tokens.length);
       setTokenList(tokens);
       setTokenList2(tokens);
@@ -206,15 +205,17 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
           <div className="p-3 flex justify-between items-center flex-row bg-[#151515] overflow-y-auto md:px-6">
             <div className="flex flex-row gap-2">
               {activeFilter === "Oldest" ? (
-                <PrimaryButton
+                <GradientButton
                   name="Oldest"
                   onClick={() => {
                     setActiveFilter("Oldest");
                     setTokenList([...tokenList2]); // Keep original order
                   }}
+                  variant="primary"
                 />
               ) : (
-                <SecondaryButton
+                <GradientButton
+                  variant="secondary"
                   name="Oldest"
                   onClick={() => {
                     setActiveFilter("Oldest");
@@ -223,15 +224,17 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
                 />
               )}
               {activeFilter === "Newest" ? (
-                <PrimaryButton
+                <GradientButton
                   name="Newest"
                   onClick={() => {
                     setActiveFilter("Newest");
                     // setTokenList([...tokenList].reverse()); // Reverse the list
                   }}
+                  variant="primary"
                 />
               ) : (
-                <SecondaryButton
+                <GradientButton
+                  variant="secondary"
                   name="Newest"
                   onClick={() => {
                     setActiveFilter("Newest");
@@ -291,7 +294,7 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
           </div>
           {visibleItems < filteredTokens.length && (
             <div className="flex items-center justify-center m-10">
-              <PrimaryButton name="Load More" onClick={loadMore} />
+              <GradientButton name="Load More" onClick={loadMore} />
             </div>
           )}
         </div>

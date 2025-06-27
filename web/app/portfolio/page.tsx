@@ -1,8 +1,7 @@
 "use client";
 
 import { DataTablePortfolio } from "@/components/data-table-portfolio";
-import PrimaryButton from "@/components/PrimaryButton";
-import SecondaryButton from "@/components/SecondaryButton";
+import { GradientButton } from "@/components/ui/button";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 
@@ -31,31 +30,37 @@ export default function Home({
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4 mb-8">
               <div className="flex gap-4 mt-10">
                 {activeTab === "portfolio" ? (
-                  <PrimaryButton name="Portfolio Page" />
+                  <GradientButton name="Portfolio Page" variant="primary" />
                 ) : (
-                  <SecondaryButton
+                  <GradientButton
                     name="Portfolio Page"
                     onClick={() => handleTabChange("portfolio")}
+                    variant="secondary"
                   />
                 )}
                 {activeTab === "transactions" ? (
-                  <PrimaryButton name="Transaction History" />
+                  <GradientButton
+                    name="Transaction History"
+                    variant="primary"
+                  />
                 ) : (
-                  <SecondaryButton
+                  <GradientButton
                     name="Transaction History"
                     onClick={() => handleTabChange("transactions")}
+                    variant="secondary"
                   />
                 )}
                 {activeTab === "models" ? (
-                  <PrimaryButton name="Models Created" />
+                  <GradientButton name="Models Created" variant="primary" />
                 ) : (
-                  <SecondaryButton
+                  <GradientButton
                     name="Models Created"
                     onClick={() => handleTabChange("models")}
+                    variant="secondary"
                   />
                 )}
               </div>
-              <SecondaryButton name="Find More Models" />
+              <GradientButton name="Find More Models" variant="secondary" />
             </div>
           </div>
           {/* Portfolio */}

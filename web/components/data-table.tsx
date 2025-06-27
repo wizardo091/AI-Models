@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, GradientButton } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -29,8 +29,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
-import PrimaryButton from "./PrimaryButton";
-import SecondaryButton from "./SecondaryButton";
 import { Price } from "./Price";
 import { HowWorksPopup } from "./Popup/HowWorksPopup";
 
@@ -684,23 +682,27 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           {/* Left Buttons */}
           <div className="flex flex-row flex-wrap gap-2">
             {marketCapFilter ? (
-              <PrimaryButton
+              <GradientButton
+                variant="primary"
                 name="Market Cap"
                 onClick={() => setShowMarketCapFilter(true)}
               />
             ) : (
-              <SecondaryButton
+              <GradientButton
+                variant="secondary"
                 name="Market Cap"
                 onClick={() => setShowMarketCapFilter(true)}
               />
             )}
             {singularityFilter ? (
-              <PrimaryButton
+              <GradientButton
+                variant="primary"
                 name="Singularity"
                 onClick={() => setSingularityFilter(false)}
               />
             ) : (
-              <SecondaryButton
+              <GradientButton
+                variant="secondary"
                 name="Singularity"
                 onClick={() => setSingularityFilter(true)}
               />
@@ -708,7 +710,8 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </div>
           {/* Right Button */}
           <div className="flex flex-row gap-2">
-            <SecondaryButton
+            <GradientButton
+              variant="secondary"
               name="Learn How It Works"
               onClick={() => setIsPopupOpen(true)}
             />

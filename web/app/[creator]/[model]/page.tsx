@@ -7,8 +7,7 @@ import FRouter from "@/abi/FRouter.json";
 import PacaAI from "@/abi/PacaAI.json";
 import { config, publicClient } from "@/app/client-layout";
 import { DataTable } from "@/components/data-table";
-import PrimaryButton from "@/components/PrimaryButton";
-import SecondaryButton from "@/components/SecondaryButton";
+import GradientButton from "@/components/GradientButton";
 import { Price } from "@/components/Price";
 import { ENVS } from "@/configuration";
 import { IModel } from "@/lib/interface";
@@ -926,13 +925,14 @@ export default function CreatorModelPage({
                 { id: "models", label: "Models" },
               ].map((tab) =>
                 tab.id === activeSection ? (
-                  <PrimaryButton
+                  <GradientButton
                     key={tab.id}
                     name={tab.label}
                     className={isMobile ? "text-sm py-1.5 px-3" : ""}
                   />
                 ) : (
-                  <SecondaryButton
+                  <GradientButton
+                    variant="secondary"
                     key={tab.id}
                     onClick={() =>
                       setActiveSection(
@@ -1845,7 +1845,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
       {/* Swap Button */}
       {isConnected ? (
-        <PrimaryButton
+        <GradientButton
           name={
             isApproving
               ? "Approving..."
