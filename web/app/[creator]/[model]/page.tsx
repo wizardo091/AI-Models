@@ -7,16 +7,12 @@ import FRouter from "@/abi/FRouter.json";
 import PacaAI from "@/abi/PacaAI.json";
 import { config, publicClient } from "@/app/client-layout";
 import { DataTable } from "@/components/data-table";
-import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import { Price } from "@/components/Price";
-import Footer from "@/components/ui/Footer";
-import Navbar from "@/components/ui/Navbar";
 import { ENVS } from "@/configuration";
 import { IModel } from "@/lib/interface";
 import { formatCurrency } from "@/lib/numbers";
-import Spline from "@splinetool/react-spline";
 import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
 import { readContract, writeContract } from "@wagmi/core";
 import axios from "axios";
@@ -591,312 +587,247 @@ export default function CreatorModelPage({
   }
 
   return (
-    <main
-      className="flex min-h-screen flex-col items-center justify-center"
-      style={{ zoom: 0.8 }}
+    <div
+      className={`text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 ${
+        isMobile ? "mx-auto w-[100%] overflow-hidden " : "mx-auto w-full"
+      }`}
     >
-      {/* 3D Background */}
-      <div className="absolute inset-0 z-0" style={{ pointerEvents: "none" }}>
-        <Spline scene="https://prod.spline.design/lNb0tvYWsjwHIllK/scene.splinecode" />
-      </div>
-      <Navbar />
-      {/* Main Content Container */}
+      {/* Content Grid */}
       <div
-        className={`text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-8 ${
-          isMobile ? "mx-auto w-[100%] overflow-hidden " : "mx-auto w-full"
+        className={`flex flex-col lg:flex-row gap-4 w-full max-w-full ${
+          isMobile ? "mt-32 px-4 " : "mt-40"
         }`}
       >
-        {/* Content Grid */}
-        <div
-          className={`flex flex-col lg:flex-row gap-4 w-full max-w-full ${
-            isMobile ? "mt-32 px-4 " : "mt-40"
-          }`}
-        >
-          {/* Left Column */}
-          <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12 bg-[#ffffff]/[0.06] backdrop-blur-[12px]">
-            {/* Header Section - Responsive Layout */}
-            <div className="flex flex-col w-full bg-[#151515] p-4 rounded-lg">
-              <div className="flex flex-col md:flex-row items-stretch justify-between gap-4">
-                {/* Left side with image and info */}
-                <div className="flex flex-col md:flex-row gap-4 md:gap-6">
-                  {/* Image Column */}
-                  <div className="flex justify-center md:justify-start">
-                    <img
-                      src={
-                        modelData?.authorData?.avatarUrl ||
-                        "/default-avatar.png"
-                      }
-                      className={`${isMobile ? "w-[128px] h-[128px]" : "w-[80px] h-[80px] md:w-[96px] md:h-[96px]"} rounded-full bg-white`}
-                      alt={modelData?.id || "Model"}
-                    />
-                  </div>
+        {/* Left Column */}
+        <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12 bg-[#ffffff]/[0.06] backdrop-blur-[12px]">
+          {/* Header Section - Responsive Layout */}
+          <div className="flex flex-col w-full bg-[#151515] p-4 rounded-lg">
+            <div className="flex flex-col md:flex-row items-stretch justify-between gap-4">
+              {/* Left side with image and info */}
+              <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+                {/* Image Column */}
+                <div className="flex justify-center md:justify-start">
+                  <img
+                    src={
+                      modelData?.authorData?.avatarUrl || "/default-avatar.png"
+                    }
+                    className={`${isMobile ? "w-[128px] h-[128px]" : "w-[80px] h-[80px] md:w-[96px] md:h-[96px]"} rounded-full bg-white`}
+                    alt={modelData?.id || "Model"}
+                  />
+                </div>
 
-                  {/* Info Column */}
+                {/* Info Column */}
+                <div className="flex flex-col items-center md:items-start">
                   <div className="flex flex-col items-center md:items-start">
-                    <div className="flex flex-col items-center md:items-start">
-                      <div className="flex flex-col md:flex-row items-center gap-2">
-                        <span className="text-xl md:text-2xl font-bold text-center md:text-left">
-                          {modelData?.id || "Unknown Model"}
+                    <div className="flex flex-col md:flex-row items-center gap-2">
+                      <span className="text-xl md:text-2xl font-bold text-center md:text-left">
+                        {modelData?.id || "Unknown Model"}
+                      </span>
+                      <span className="text-[#FFFFFF80] text-xl md:text-2xl">
+                        ${ticker}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 mt-2">
+                      <div className="flex items-center gap-2 text-xs md:text-[14px] font-regular text-[#fff] bg-[#252525] rounded-md px-2 py-1 md:px-3 md:py-1.5">
+                        <span className="truncate max-w-[80px] md:max-w-[120px]">
+                          {(
+                            (isGraduated
+                              ? agentTokenAddress
+                              : tokenAddress) as string
+                          )?.slice(0, 6)}
+                          ...
+                          {(
+                            (isGraduated
+                              ? agentTokenAddress
+                              : tokenAddress) as string
+                          )?.slice(-4)}
                         </span>
-                        <span className="text-[#FFFFFF80] text-xl md:text-2xl">
-                          ${ticker}
-                        </span>
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigator.clipboard.writeText(
+                              (isGraduated
+                                ? agentTokenAddress
+                                : tokenAddress) as string
+                            );
+                            toast.success("Copied Token Address", {
+                              style: { background: "#22c55e", color: "#fff" },
+                              duration: 3000,
+                            });
+                          }}
+                          className="hover:bg-white/10 rounded p-0.5"
+                        >
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect
+                              x="9"
+                              y="9"
+                              width="13"
+                              height="13"
+                              rx="2"
+                              ry="2"
+                            ></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                          </svg>
+                        </button>
                       </div>
-                      <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 mt-2">
-                        <div className="flex items-center gap-2 text-xs md:text-[14px] font-regular text-[#fff] bg-[#252525] rounded-md px-2 py-1 md:px-3 md:py-1.5">
-                          <span className="truncate max-w-[80px] md:max-w-[120px]">
-                            {(
-                              (isGraduated
-                                ? agentTokenAddress
-                                : tokenAddress) as string
-                            )?.slice(0, 6)}
-                            ...
-                            {(
-                              (isGraduated
-                                ? agentTokenAddress
-                                : tokenAddress) as string
-                            )?.slice(-4)}
-                          </span>
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigator.clipboard.writeText(
-                                (isGraduated
-                                  ? agentTokenAddress
-                                  : tokenAddress) as string
-                              );
-                              toast.success("Copied Token Address", {
-                                style: { background: "#22c55e", color: "#fff" },
-                                duration: 3000,
-                              });
-                            }}
-                            className="hover:bg-white/10 rounded p-0.5"
-                          >
-                            <svg
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <rect
-                                x="9"
-                                y="9"
-                                width="13"
-                                height="13"
-                                rx="2"
-                                ry="2"
-                              ></rect>
-                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                            </svg>
-                          </button>
-                        </div>
-                        <div>
-                          <a
-                            href={`https://huggingface.co/${creator}/${model}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="opacity-50 hover:opacity-100 transition-opacity"
-                          >
-                            <img
-                              src="/huggingface.svg"
-                              alt="Hugging Face"
-                              className="w-4 h-4 md:w-5 md:h-5"
-                            />
-                          </a>
-                        </div>
+                      <div>
+                        <a
+                          href={`https://huggingface.co/${creator}/${model}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="opacity-50 hover:opacity-100 transition-opacity"
+                        >
+                          <img
+                            src="/huggingface.svg"
+                            alt="Hugging Face"
+                            className="w-4 h-4 md:w-5 md:h-5"
+                          />
+                        </a>
                       </div>
                     </div>
+                  </div>
 
-                    {/* Progress Bar - Responsive */}
-                    <div className="flex flex-col w-full mt-4">
-                      <div className="flex items-center gap-2 w-full">
-                        {(() => {
-                          // Round down to 2 decimals, clamp to 100
-                          const raw = singularityProgressBarValue;
-                          const floored = Math.floor(raw * 100) / 100;
-                          const display = Math.min(floored, 100);
-                          return (
-                            <>
-                              <span className="text-xs md:text-sm text-[#666666]">
-                                {display}%
-                              </span>
-                              <div className="flex-grow bg-[#484848] h-2 rounded-full">
-                                <div
-                                  className="bg-[#019701] h-2 rounded-full"
-                                  style={{ width: `${display}%` }}
+                  {/* Progress Bar - Responsive */}
+                  <div className="flex flex-col w-full mt-4">
+                    <div className="flex items-center gap-2 w-full">
+                      {(() => {
+                        // Round down to 2 decimals, clamp to 100
+                        const raw = singularityProgressBarValue;
+                        const floored = Math.floor(raw * 100) / 100;
+                        const display = Math.min(floored, 100);
+                        return (
+                          <>
+                            <span className="text-xs md:text-sm text-[#666666]">
+                              {display}%
+                            </span>
+                            <div className="flex-grow bg-[#484848] h-2 rounded-full">
+                              <div
+                                className="bg-[#019701] h-2 rounded-full"
+                                style={{ width: `${display}%` }}
+                              />
+                            </div>
+                            <span className="text-xs md:text-sm text-[#666666]">
+                              100%
+                            </span>
+                            <div className="flex items-center gap-1 md:gap-2">
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                              >
+                                <path
+                                  d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                                  fill={display >= 100 ? "#019701" : "#666666"}
                                 />
-                              </div>
-                              <span className="text-xs md:text-sm text-[#666666]">
-                                100%
-                              </span>
-                              <div className="flex items-center gap-1 md:gap-2">
+                              </svg>
+                              <div className="relative group">
                                 <svg
                                   width="16"
                                   height="16"
                                   viewBox="0 0 24 24"
                                   fill="none"
                                   xmlns="http://www.w3.org/2000/svg"
+                                  className="cursor-pointer"
                                 >
-                                  <path
-                                    d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
-                                    fill={
-                                      display >= 100 ? "#019701" : "#666666"
-                                    }
+                                  <circle
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    fill="#484848"
                                   />
-                                </svg>
-                                <div className="relative group">
-                                  <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="cursor-pointer"
+                                  <text
+                                    x="12"
+                                    y="16"
+                                    textAnchor="middle"
+                                    fontSize="12"
+                                    fill="#fff"
                                   >
-                                    <circle
-                                      cx="12"
-                                      cy="12"
-                                      r="10"
-                                      fill="#484848"
-                                    />
-                                    <text
-                                      x="12"
-                                      y="16"
-                                      textAnchor="middle"
-                                      fontSize="12"
-                                      fill="#fff"
-                                    >
-                                      i
-                                    </text>
-                                  </svg>
-                                  <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-64 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
-                                    Once a model reaches 100% by raising enough
-                                    PACA, it will have a Liquidity Pool created
-                                    automatically on Uniswap, the Model creator
-                                    will also be refunded their holding fee at
-                                    this point
-                                  </div>
+                                    i
+                                  </text>
+                                </svg>
+                                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-64 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                                  Once a model reaches 100% by raising enough
+                                  PACA, it will have a Liquidity Pool created
+                                  automatically on Uniswap, the Model creator
+                                  will also be refunded their holding fee at
+                                  this point
                                 </div>
                               </div>
-                            </>
-                          );
-                        })()}
-                      </div>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
+              </div>
 
-                {/* Right side - Prices - Stack on mobile */}
-                <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6 mt-4 md:mt-0">
-                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-4 py-3 md:px-6 md:py-5 w-full md:min-w-[180px] lg:min-w-[220px] flex flex-col justify-center">
-                    <div className="text-[#999999] text-sm md:text-lg">
-                      Price PACA
-                    </div>
-                    <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
-                      <Price value={Number(tokenDetail?.priceInPaca)} />{" "}
-                    </div>
+              {/* Right side - Prices - Stack on mobile */}
+              <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6 mt-4 md:mt-0">
+                <div className="bg-[#151515] border border-[#333333] rounded-xl px-4 py-3 md:px-6 md:py-5 w-full md:min-w-[180px] lg:min-w-[220px] flex flex-col justify-center">
+                  <div className="text-[#999999] text-sm md:text-lg">
+                    Price PACA
                   </div>
-                  <div className="bg-[#151515] border border-[#333333] rounded-xl px-4 py-3 md:px-6 md:py-5 w-full md:min-w-[180px] lg:min-w-[220px] flex flex-col justify-center">
-                    <div className="text-[#999999] text-sm md:text-lg">
-                      Price USD
-                    </div>
-                    <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
-                      $<Price value={Number(tokenDetail?.Price)} />
-                    </div>
+                  <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
+                    <Price value={Number(tokenDetail?.priceInPaca)} />{" "}
+                  </div>
+                </div>
+                <div className="bg-[#151515] border border-[#333333] rounded-xl px-4 py-3 md:px-6 md:py-5 w-full md:min-w-[180px] lg:min-w-[220px] flex flex-col justify-center">
+                  <div className="text-[#999999] text-sm md:text-lg">
+                    Price USD
+                  </div>
+                  <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
+                    $<Price value={Number(tokenDetail?.Price)} />
                   </div>
                 </div>
               </div>
             </div>
+          </div>
 
-            {/* Chart Section */}
-            <div className="flex flex-col w-full mt-4 mb-6">
-              <div
-                className="w-full bg-[#151515] rounded-lg overflow-hidden"
-                style={{ height: isMobile ? "400px" : "600px" }}
-              >
-                {renderChart || (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="text-[#666666]">
-                      {!tokenAddress || tokenAddress === zeroAddress
-                        ? "Waiting for token address..."
-                        : !ticker
-                          ? "Waiting for token data..."
-                          : "Loading chart..."}
-                    </div>
+          {/* Chart Section */}
+          <div className="flex flex-col w-full mt-4 mb-6">
+            <div
+              className="w-full bg-[#151515] rounded-lg overflow-hidden"
+              style={{ height: isMobile ? "400px" : "600px" }}
+            >
+              {renderChart || (
+                <div className="w-full h-full flex items-center justify-center">
+                  <div className="text-[#666666]">
+                    {!tokenAddress || tokenAddress === zeroAddress
+                      ? "Waiting for token address..."
+                      : !ticker
+                        ? "Waiting for token data..."
+                        : "Loading chart..."}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
+          </div>
 
-            {/* Metrics Section */}
-            <span className="text-[#FFFFFF50] text-lg md:text-xl mt-4">
-              Hugging Face Metrics
-            </span>
+          {/* Metrics Section */}
+          <span className="text-[#FFFFFF50] text-lg md:text-xl mt-4">
+            Hugging Face Metrics
+          </span>
 
-            <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
-              {/* Mobile layout - 2 columns */}
-              <div className="grid grid-cols-2 gap-4 w-full md:hidden">
-                <div className="flex flex-col gap-2">
-                  <MetricItem
-                    label="Downloads"
-                    value={modelData?.downloads?.toLocaleString() || "0"}
-                    mobile
-                  />
-                  <MetricItem
-                    label="Last Modified"
-                    value={
-                      modelData?.lastModified
-                        ? new Date(modelData.lastModified).toLocaleDateString(
-                            "en-US",
-                            {
-                              year: "numeric",
-                              month: "short",
-                              day: "numeric",
-                            }
-                          )
-                        : "Unknown"
-                    }
-                    mobile
-                  />
-                  <MetricItem
-                    label="Likes"
-                    value={modelData?.likes?.toLocaleString() || "0"}
-                    mobile
-                  />
-                  <MetricItem
-                    label="Author"
-                    value={modelData?.author || "Unknown"}
-                    mobile
-                  />
-                </div>
-                <div className="flex flex-col gap-2">
-                  <MetricItem
-                    label="Id"
-                    value={modelData?.id || "Unknown"}
-                    mobile
-                  />
-                  <MetricItem
-                    label="Pipeline Tag"
-                    value={modelData?.pipeline_tag || "N/A"}
-                    mobile
-                  />
-                  <MetricItem
-                    label="Private"
-                    value={modelData?.private ? "Yes" : "No"}
-                    mobile
-                  />
-                </div>
-              </div>
-
-              {/* Desktop layout - single row */}
-              <div className="hidden md:flex md:flex-row md:justify-between md:w-full">
+          <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] w-full mt-2">
+            {/* Mobile layout - 2 columns */}
+            <div className="grid grid-cols-2 gap-4 w-full md:hidden">
+              <div className="flex flex-col gap-2">
                 <MetricItem
                   label="Downloads"
                   value={modelData?.downloads?.toLocaleString() || "0"}
+                  mobile
                 />
                 <MetricItem
                   label="Last Modified"
@@ -912,208 +843,249 @@ export default function CreatorModelPage({
                         )
                       : "Unknown"
                   }
+                  mobile
                 />
                 <MetricItem
                   label="Likes"
                   value={modelData?.likes?.toLocaleString() || "0"}
+                  mobile
                 />
                 <MetricItem
                   label="Author"
                   value={modelData?.author || "Unknown"}
+                  mobile
                 />
-                <MetricItem label="Id" value={modelData?.id || "Unknown"} />
+              </div>
+              <div className="flex flex-col gap-2">
+                <MetricItem
+                  label="Id"
+                  value={modelData?.id || "Unknown"}
+                  mobile
+                />
                 <MetricItem
                   label="Pipeline Tag"
                   value={modelData?.pipeline_tag || "N/A"}
+                  mobile
                 />
                 <MetricItem
                   label="Private"
                   value={modelData?.private ? "Yes" : "No"}
+                  mobile
                 />
               </div>
             </div>
 
-            {/* Tabs Section */}
-            <div className="flex flex-col mt-5 w-full">
-              <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto pb-2">
-                {[
-                  { id: "biography", label: "Biography" },
-                  { id: "transactions", label: "Transactions" },
-                  { id: "holders", label: `Holders (${holderCount})` },
-                  { id: "models", label: "Models" },
-                ].map((tab) =>
-                  tab.id === activeSection ? (
-                    <PrimaryButton
-                      key={tab.id}
-                      name={tab.label}
-                      className={isMobile ? "text-sm py-1.5 px-3" : ""}
-                    />
-                  ) : (
-                    <SecondaryButton
-                      key={tab.id}
-                      onClick={() =>
-                        setActiveSection(
-                          tab.id as
-                            | "biography"
-                            | "transactions"
-                            | "holders"
-                            | "models"
-                        )
-                      }
-                      name={tab.label}
-                      className={isMobile ? "text-sm py-1.5 px-3" : ""}
-                    />
-                  )
-                )}
-              </div>
-
-              {/* Tab Content */}
-              <div className="mt-6 border-opacity-20 bg-[#151515] border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
-                {activeSection === "biography" && (
-                  <div>
-                    <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-                      {modelData.id} Biography
-                    </span>
-                    <p className="text-[#FFFFFF] font-regular text-sm md:text-base mt-2">
-                      {modelData.description}
-                    </p>
-                  </div>
-                )}
-                {activeSection === "holders" && (
-                  <div className="text-white">
-                    <div className="flex flex-col gap-2">
-                      {holderLoading ? (
-                        <div className="h-screen w-full flex items-center justify-center">
-                          <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
-                        </div>
-                      ) : (
-                        holders.map((holder, index) => (
-                          <div key={index} className="flex justify-between">
-                            <span className="text-sm md:text-base truncate max-w-[120px] md:max-w-none">
-                              {holder.TokenHolderAddress}
-                            </span>
-                            <span className="text-[#FFFFFF50] text-sm md:text-base">
-                              {formatEther(holder.TokenHolderQuantity)}
-                            </span>
-                          </div>
-                        ))
-                      )}
-
-                      <div className="flex justify-between items-center mt-4">
-                        <button
-                          onClick={goToPreviousPage}
-                          disabled={page === 1 || holderLoading}
-                          className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
-                        >
-                          Previous
-                        </button>
-                        <span className="text-sm md:text-base">
-                          Page {page}
-                        </span>
-                        <button
-                          onClick={goToNextPage}
-                          disabled={
-                            offset * (page + 1) > holderCount || holderLoading
-                          }
-                          className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
-                        >
-                          Next
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-                {activeSection === "models" && <DataTable />}
-                {activeSection === "transactions" && (
-                  <div className="flex items-center justify-center h-40">
-                    <span className="text-[#FFFFFF] text-xl font-medium">
-                      Coming Soon
-                    </span>
-                  </div>
-                )}
-              </div>
+            {/* Desktop layout - single row */}
+            <div className="hidden md:flex md:flex-row md:justify-between md:w-full">
+              <MetricItem
+                label="Downloads"
+                value={modelData?.downloads?.toLocaleString() || "0"}
+              />
+              <MetricItem
+                label="Last Modified"
+                value={
+                  modelData?.lastModified
+                    ? new Date(modelData.lastModified).toLocaleDateString(
+                        "en-US",
+                        {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        }
+                      )
+                    : "Unknown"
+                }
+              />
+              <MetricItem
+                label="Likes"
+                value={modelData?.likes?.toLocaleString() || "0"}
+              />
+              <MetricItem
+                label="Author"
+                value={modelData?.author || "Unknown"}
+              />
+              <MetricItem label="Id" value={modelData?.id || "Unknown"} />
+              <MetricItem
+                label="Pipeline Tag"
+                value={modelData?.pipeline_tag || "N/A"}
+              />
+              <MetricItem
+                label="Private"
+                value={modelData?.private ? "Yes" : "No"}
+              />
             </div>
           </div>
 
-          {/* Right Column - Swap Section - Full width on mobile, fixed width on desktop */}
-          <div className="flex flex-col gap-4 w-full lg:w-3/12">
-            {/* Swap Box */}
-            <div
-              className="flex flex-col w-full"
-              style={{
-                background: "rgba(255,255,255,0.04)",
-                border: "2px solid #484848",
-                borderRadius: "8px",
-                padding: isMobile ? "20px" : "30px",
-                gap: "20px",
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
-              }}
-            >
-              <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl text-center w-full block">
-                Swap
-              </span>
-              <div className="flex flex-col w-full items-center justify-between border-t border-[#FFFFFF50] border-opacity-20 rounded-[8px] gap-4 p-4">
-                {/* Swap Interface */}
-                <SwapInterface
-                  modelData={modelData}
-                  tokenAddress={tokenAddress}
-                  agentTokenAddress={agentTokenAddress}
-                  isGraduated={isGraduated}
-                  tokenBalances={tokenBalances}
-                  setTokenBalances={setTokenBalances}
-                  usdEquivalent={usdEquivalent}
-                  setUsdEquivalent={setUsdEquivalent}
-                  outputUsdEquivalent={outputUsdEquivalent}
-                  setOutputUsdEquivalent={setOutputUsdEquivalent}
-                  tokenDetail={tokenDetail}
-                  ticker={ticker}
-                />
-              </div>
+          {/* Tabs Section */}
+          <div className="flex flex-col mt-5 w-full">
+            <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto pb-2">
+              {[
+                { id: "biography", label: "Biography" },
+                { id: "transactions", label: "Transactions" },
+                { id: "holders", label: `Holders (${holderCount})` },
+                { id: "models", label: "Models" },
+              ].map((tab) =>
+                tab.id === activeSection ? (
+                  <PrimaryButton
+                    key={tab.id}
+                    name={tab.label}
+                    className={isMobile ? "text-sm py-1.5 px-3" : ""}
+                  />
+                ) : (
+                  <SecondaryButton
+                    key={tab.id}
+                    onClick={() =>
+                      setActiveSection(
+                        tab.id as
+                          | "biography"
+                          | "transactions"
+                          | "holders"
+                          | "models"
+                      )
+                    }
+                    name={tab.label}
+                    className={isMobile ? "text-sm py-1.5 px-3" : ""}
+                  />
+                )
+              )}
             </div>
 
-            {/* Token Data Box */}
-            <TokenDataBox
-              tokenDetail={tokenDetail}
-              holderCount={holderCount}
-              style={{
-                background: "rgba(255,255,255,0.04)",
-                border: "2px solid #484848",
-                borderRadius: "8px",
-                padding: isMobile ? "20px" : "30px",
-                gap: "20px",
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
-              }}
-            />
+            {/* Tab Content */}
+            <div className="mt-6 border-opacity-20 bg-[#151515] border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
+              {activeSection === "biography" && (
+                <div>
+                  <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
+                    {modelData.id} Biography
+                  </span>
+                  <p className="text-[#FFFFFF] font-regular text-sm md:text-base mt-2">
+                    {modelData.description}
+                  </p>
+                </div>
+              )}
+              {activeSection === "holders" && (
+                <div className="text-white">
+                  <div className="flex flex-col gap-2">
+                    {holderLoading ? (
+                      <div className="h-screen w-full flex items-center justify-center">
+                        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
+                      </div>
+                    ) : (
+                      holders.map((holder, index) => (
+                        <div key={index} className="flex justify-between">
+                          <span className="text-sm md:text-base truncate max-w-[120px] md:max-w-none">
+                            {holder.TokenHolderAddress}
+                          </span>
+                          <span className="text-[#FFFFFF50] text-sm md:text-base">
+                            {formatEther(holder.TokenHolderQuantity)}
+                          </span>
+                        </div>
+                      ))
+                    )}
 
-            {/* Developer Box */}
-            <DeveloperBox
-              modelData={modelData}
-              tokenAddress={tokenAddress}
-              style={{
-                background: "rgba(255,255,255,0.04)",
-                border: "2px solid #484848",
-                borderRadius: "8px",
-                padding: isMobile ? "20px" : "30px",
-                gap: "20px",
-                backdropFilter: "blur(12px)",
-                WebkitBackdropFilter: "blur(12px)",
-              }}
-            />
+                    <div className="flex justify-between items-center mt-4">
+                      <button
+                        onClick={goToPreviousPage}
+                        disabled={page === 1 || holderLoading}
+                        className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
+                      >
+                        Previous
+                      </button>
+                      <span className="text-sm md:text-base">Page {page}</span>
+                      <button
+                        onClick={goToNextPage}
+                        disabled={
+                          offset * (page + 1) > holderCount || holderLoading
+                        }
+                        className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {activeSection === "models" && <DataTable />}
+              {activeSection === "transactions" && (
+                <div className="flex items-center justify-center h-40">
+                  <span className="text-[#FFFFFF] text-xl font-medium">
+                    Coming Soon
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Popups and Footer */}
-        <HowWorksPopup
-          isOpen={isHowWorksOpen}
-          onClose={() => setIsHowWorksOpen(false)}
-          router={router}
-        />
-        <Footer />
-        <Toaster position={isMobile ? "top-center" : "bottom-right"} />
+        {/* Right Column - Swap Section - Full width on mobile, fixed width on desktop */}
+        <div className="flex flex-col gap-4 w-full lg:w-3/12">
+          {/* Swap Box */}
+          <div
+            className="flex flex-col w-full"
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "2px solid #484848",
+              borderRadius: "8px",
+              padding: isMobile ? "20px" : "30px",
+              gap: "20px",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+            }}
+          >
+            <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl text-center w-full block">
+              Swap
+            </span>
+            <div className="flex flex-col w-full items-center justify-between border-t border-[#FFFFFF50] border-opacity-20 rounded-[8px] gap-4 p-4">
+              {/* Swap Interface */}
+              <SwapInterface
+                modelData={modelData}
+                tokenAddress={tokenAddress}
+                agentTokenAddress={agentTokenAddress}
+                isGraduated={isGraduated}
+                tokenBalances={tokenBalances}
+                setTokenBalances={setTokenBalances}
+                usdEquivalent={usdEquivalent}
+                setUsdEquivalent={setUsdEquivalent}
+                outputUsdEquivalent={outputUsdEquivalent}
+                setOutputUsdEquivalent={setOutputUsdEquivalent}
+                tokenDetail={tokenDetail}
+                ticker={ticker}
+              />
+            </div>
+          </div>
+
+          {/* Token Data Box */}
+          <TokenDataBox
+            tokenDetail={tokenDetail}
+            holderCount={holderCount}
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "2px solid #484848",
+              borderRadius: "8px",
+              padding: isMobile ? "20px" : "30px",
+              gap: "20px",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+            }}
+          />
+
+          {/* Developer Box */}
+          <DeveloperBox
+            modelData={modelData}
+            tokenAddress={tokenAddress}
+            style={{
+              background: "rgba(255,255,255,0.04)",
+              border: "2px solid #484848",
+              borderRadius: "8px",
+              padding: isMobile ? "20px" : "30px",
+              gap: "20px",
+              backdropFilter: "blur(12px)",
+              WebkitBackdropFilter: "blur(12px)",
+            }}
+          />
+        </div>
       </div>
-    </main>
+      <Toaster position={isMobile ? "top-center" : "bottom-right"} />
+    </div>
   );
 }
 

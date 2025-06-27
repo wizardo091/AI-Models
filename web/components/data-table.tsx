@@ -28,7 +28,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
-import { HowWorksPopup } from "./Popup/HowWorksPopup";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
@@ -545,16 +544,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
     return () => clearInterval(interval);
   }, [singularityFilter]);
 
-  // Check for first-time visit on component mount
-  useEffect(() => {
-    // Check if popup has been shown before
-    const hasPopupBeenShown = localStorage.getItem("howWorksPopupShown");
-
-    if (!hasPopupBeenShown) {
-      // If popup hasn't been shown, show it now
-      setIsPopupOpen(true);
-    }
-  }, []);
   // Add this before the return statement
   const filteredTokens = useMemo(() => {
     let result = tokenList;
@@ -619,12 +608,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
 
     return result;
   }, [tokenList, filterAuthor, singularityFilter, marketCapFilter]);
-  // Handle closing the popup
-  const handleClosePopup = () => {
-    setIsPopupOpen(false);
-    // Set flag in localStorage to remember that it's been shown
-    localStorage.setItem("howWorksPopupShown", "true");
-  };
+
   // Toggle row expansion
   const toggleRowExpansion = (rowId: string) => {
     setExpandedRows((prev) => ({
@@ -1103,11 +1087,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
       </div>
 
       {/* Popups */}
-      <HowWorksPopup
-        isOpen={isPopupOpen}
-        onClose={handleClosePopup}
-        router={router}
-      />
       <MarketCapFilterPopup
         isOpen={showMarketCapFilter}
         onClose={() => setShowMarketCapFilter(false)}
