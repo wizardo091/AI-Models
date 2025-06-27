@@ -42,7 +42,7 @@ const getPortfolio = async (req: Request, res: Response) => {
           apikey: BASESCAN_API_KEY,
         },
       });
-      // console.log(response.data);
+      // console.log("response.data", response.data);
 
       if (response.data.status !== "1") {
         console.error("BaseScan API error:", response.data.message);
@@ -77,10 +77,21 @@ const getPortfolio = async (req: Request, res: Response) => {
           // console.log("tokenInResponse", tokenInResponse);
 
           // Calculate the token balance using TokenQuantity and TokenDivisor
+          const tokenObj = tokenInResponse.filter((tokenArrayObj: any) => {
+            console.log("token:", token);
+            if (
+              tokenArrayObj.TokenAddress.toLowerCase() ===
+              token.contractAddress.toLowerCase()
+            ) {
+              // console.log("tokenArray", tokenArrayObj);
+              return tokenArrayObj;
+            }
+          });
+          // console.log("tokenObj", tokenObj);
           const balance =
-            parseFloat(tokenInResponse.TokenQuantity) /
-            Math.pow(10, parseFloat(tokenInResponse.TokenDivisor));
-
+            parseFloat(tokenObj[0].TokenQuantity) /
+            Math.pow(10, parseFloat(tokenObj[0].TokenDivisor));
+          // console.log("balance", balance);
           // Find matching token in tokensList by contract address
           const tokenInfo = tokensList.find(
             (t) =>
