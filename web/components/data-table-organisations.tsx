@@ -2,6 +2,14 @@
 
 import { Button } from "@/components/ui/button";
 import { ENVS } from "@/configuration";
+import {
+  ColumnDef,
+  ColumnFiltersState,
+  SortingState,
+  VisibilityState,
+} from "@tanstack/react-table";
+import { ArrowUpDown } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import ProjectCard from "./project-card";
@@ -242,7 +250,7 @@ export function DataTableOrganisations({
     <div className="w-full">
       <div className="rounded-md">
         {/* Desktop View */}
-        <div className="h-[100vh] overflow-y-auto px-2">
+        <div className="px-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
             {paginatedTokens.length > 0 ? (
               paginatedTokens.map((token, index) => (
@@ -273,7 +281,10 @@ export function DataTableOrganisations({
           </div>
 
           <div className="flex items-center justify-end space-x-2 py-4">
-            <div className="space-x-2">
+            <div className="flex items-center space-x-2">
+              <span className="text-[#FFFFFF80] mx-2">
+                Page {currentPage + 1} of {Math.max(1, totalPages)}
+              </span>
               <Button
                 variant="outline"
                 size="sm"
@@ -283,9 +294,6 @@ export function DataTableOrganisations({
               >
                 Previous
               </Button>
-              <span className="text-[#FFFFFF80] mx-2">
-                Page {currentPage + 1} of {Math.max(1, totalPages)}
-              </span>
               <Button
                 variant="outline"
                 size="sm"
