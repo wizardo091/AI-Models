@@ -32,6 +32,7 @@ import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
 import { Price } from "./Price";
+import { HowWorksPopup } from "./Popup/HowWorksPopup";
 
 type Item = {
   Token: string;
@@ -1087,6 +1088,11 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
       </div>
 
       {/* Popups */}
+      <HowWorksPopup
+        isOpen={isPopupOpen}
+        onClose={() => setIsPopupOpen(false)}
+        router={router}
+      />
       <MarketCapFilterPopup
         isOpen={showMarketCapFilter}
         onClose={() => setShowMarketCapFilter(false)}

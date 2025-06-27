@@ -73,7 +73,6 @@ export default function RootLayout({
               style={{ zoom: 0.8 }}
               className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-6 lg:p-8 mx-auto w-full"
             >
-              {/* Modal popups are handled in the Navbar component */}
               <Navbar />
               {children}
               <Footer />
