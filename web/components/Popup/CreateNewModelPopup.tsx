@@ -26,6 +26,7 @@ const CreateNewModelPopup = ({
   const [isTickerOpen, setIsTickerOpen] = useState(false);
   const [openHuggingFaceDetails, setOpenHuggingFaceDetails] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
+  const [existingModelLink, setExistingModelLink] = useState("");
 
   const [formData, setFormData] = useState({
     profilePhoto: "",
@@ -63,6 +64,7 @@ const CreateNewModelPopup = ({
       huggingFaceLink: "",
       description: "",
     });
+    setExistingModelLink("");
   }
   const handleInputChange = (name: string, value: string) => {
     setFormData((prev) => ({
@@ -120,12 +122,22 @@ const CreateNewModelPopup = ({
           });
 
           if (existingToken) {
+            // Extract developer and model from the HuggingFace link
+            let devAndModel = "";
+            const match = huggingFaceLink.match(/huggingface\.co\/([^\/]+)\/([^\/?#]+)/);
+            if (match && match[1] && match[2]) {
+              devAndModel = `${match[1]}/${match[2]}`;
+            } else {
+              // fallback: try to extract whatever is after huggingface.co/
+              const fallback = huggingFaceLink.match(/huggingface\.co\/(.+)/);
+              devAndModel = fallback ? fallback[1] : "";
+            }
             setErrors((prev) => ({
               ...prev,
               huggingFaceLink:
                 "A token for this model already exists. Please choose a different model.",
             }));
-
+            setExistingModelLink(devAndModel ? `https://models.alpacanetwork.ai/${devAndModel}` : "");
             return;
           }
         }
@@ -392,7 +404,22 @@ const CreateNewModelPopup = ({
                   className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-[8px] text-[#FFF] text-[14px] font-bold font-Ubuntu placeholder:text-[#FFF] placeholder:font-normal"
                 />
                 {errors.huggingFaceLink && (
-                  <div className="text-red-500">{errors.huggingFaceLink}</div>
+                  <div className="text-red-500">
+                    {errors.huggingFaceLink}
+                    {existingModelLink && (
+                      <span className="ml-2 font-semibold align-middle">
+                        <a
+                          href={existingModelLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-400 hover:text-blue-300 underline transition-colors duration-150"
+                          style={{ textDecorationThickness: '1.5px' }}
+                        >
+                          View the existing model token here
+                        </a>
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
               {openHuggingFaceDetails && (
