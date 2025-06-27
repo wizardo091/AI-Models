@@ -78,15 +78,31 @@ const CreateNewModelPopup = ({
       [name]: "",
     }));
 
-    // If input is the Hugging Face profile link, fetch model data
-    if (name === "huggingFaceLink" && value.includes("huggingface.co")) {
-      fetchModelData(value);
-    } else if (name === "huggingFaceLink") {
-      setErrors((prev) => ({
+    // Normalize HuggingFace input to always be a full URL for downstream logic
+    let normalizedValue = value.trim();
+    if (name === "huggingFaceLink") {
+      // Accept full URL, /user/model, or user/model
+      if (/^https?:\/\//.test(normalizedValue)) {
+        // already a URL
+      } else if (normalizedValue.startsWith("/")) {
+        normalizedValue = `https://huggingface.co${normalizedValue}`;
+      } else if (/^[^\/]+\/.+/.test(normalizedValue)) {
+        normalizedValue = `https://huggingface.co/${normalizedValue}`;
+      }
+      setFormData((prev) => ({
         ...prev,
-        huggingFaceLink: "Please enter valid hugging face link",
+        huggingFaceLink: normalizedValue,
       }));
-      setOpenHuggingFaceDetails(false);
+      if (normalizedValue.includes("huggingface.co")) {
+        fetchModelData(normalizedValue);
+      } else {
+        setErrors((prev) => ({
+          ...prev,
+          huggingFaceLink: "Please enter valid hugging face link",
+        }));
+        setOpenHuggingFaceDetails(false);
+      }
+      return;
     }
   };
 
@@ -100,10 +116,19 @@ const CreateNewModelPopup = ({
       description: "",
     });
     setOpenHuggingFaceDetails(false);
-    const match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
-    if (!match || match.length < 2) return;
-
-    const modelId = match[1];
+    // Accept both full URL and /user/model or user/model
+    let modelId = "";
+    let match = huggingFaceLink.match(/huggingface\.co\/(.+)/);
+    if (match && match[1]) {
+      modelId = match[1];
+    } else {
+      // Try if it's just /user/model or user/model
+      match = huggingFaceLink.match(/([^\/?#]+)$/);
+      if (match && match[1]) {
+        modelId = match[1];
+      }
+    }
+    if (!modelId) return;
 
     try {
       // First, check if this model already exists in the token list
@@ -124,13 +149,14 @@ const CreateNewModelPopup = ({
           if (existingToken) {
             // Extract developer and model from the HuggingFace link
             let devAndModel = "";
-            const match = huggingFaceLink.match(/huggingface\.co\/([^\/]+)\/([^\/?#]+)/);
-            if (match && match[1] && match[2]) {
-              devAndModel = `${match[1]}/${match[2]}`;
-            } else {
-              // fallback: try to extract whatever is after huggingface.co/
-              const fallback = huggingFaceLink.match(/huggingface\.co\/(.+)/);
-              devAndModel = fallback ? fallback[1] : "";
+            // Accept both full URL and /user/model or user/model
+            let pathMatch = huggingFaceLink.match(/huggingface\.co\/([^\/?#]+)/);
+            if (!pathMatch) {
+              // Try if it's just /user/model or user/model
+              pathMatch = huggingFaceLink.match(/([^\/?#]+)$/);
+            }
+            if (pathMatch && pathMatch[1]) {
+              devAndModel = pathMatch[1];
             }
             setErrors((prev) => ({
               ...prev,
@@ -406,7 +432,7 @@ const CreateNewModelPopup = ({
                 {errors.huggingFaceLink && (
                   <div className="text-red-500">
                     {errors.huggingFaceLink}
-                    {existingModelLink && (
+                    {existingModelLink && errors.huggingFaceLink === "A token for this model already exists. Please choose a different model." && (
                       <span className="ml-2 font-semibold align-middle">
                         <a
                           href={existingModelLink}
