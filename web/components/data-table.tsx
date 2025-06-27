@@ -32,6 +32,7 @@ import { HowWorksPopup } from "./Popup/HowWorksPopup";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 import PrimaryButton from "./PrimaryButton";
 import SecondaryButton from "./SecondaryButton";
+import { Price } from "./Price";
 
 type Item = {
   Token: string;
@@ -211,30 +212,7 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] text-right font-bold font-Ubuntu">
-        {(() => {
-          const value = Number(row.getValue("priceInPaca"));
-          const fixed = value.toFixed(20).replace(/\.?0+$/, "");
-          const parts = fixed.split(".");
-          if (parts.length === 2) {
-            const match = parts[1].match(/^(0+)([1-9]\d*)$/);
-            if (match) {
-              // Round to 5 places after the significant digits
-              const significantDigits = match[2].slice(0, 5);
-              return (
-                <>
-                  {parts[0]}.0<sup>{match[1].length}</sup>
-                  {significantDigits}
-                </>
-              );
-            }
-            // If there are no leading zeros, but there are more than 5 digits after the decimal, round to 5 digits
-            if (parts[1].length > 5) {
-              return `${parts[0]}.${parts[1].slice(0, 5)}`;
-            }
-          }
-          return fixed;
-        })()}{" "}
-        PACA
+        <Price value={Number(row.getValue("priceInPaca"))} /> $PACA
       </div>
     ),
   },
@@ -254,26 +232,7 @@ const columns: ColumnDef<Item>[] = [
     },
     cell: ({ row }) => (
       <div className="text-[21px] font-bold font-Ubuntu">
-        $
-        {(() => {
-          const value = Number(row.getValue("priceInUSD"));
-          const fixed = value.toFixed(20).replace(/\.?0+$/, "");
-          const parts = fixed.split(".");
-          if (parts.length === 2) {
-            const match = parts[1].match(/^(0+)([1-9]\d*)$/);
-            if (match) {
-              // Round to 5 places after the significant digits
-              const significantDigits = match[2].slice(0, 5);
-              return (
-                <>
-                  {parts[0]}.0<sup>{match[1].length}</sup>
-                  {significantDigits}
-                </>
-              );
-            }
-          }
-          return fixed;
-        })()}
+        $<Price value={Number(row.getValue("priceInUSD"))} />
       </div>
     ),
   },
@@ -993,36 +952,10 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       <TableCell className="py-4">
                         <div className="flex justify-between items-center">
                           <div className="text-[14px] text-left font-bold font-Ubuntu">
-                            {(() => {
-                              const value = Number(row.getValue("priceInPaca"));
-                              const fixed = value
-                                .toFixed(20)
-                                .replace(/\.?0+$/, "");
-                              const parts = fixed.split(".");
-                              if (parts.length === 2) {
-                                const match =
-                                  parts[1].match(/^(0+)([1-9]\d*)$/);
-                                if (match) {
-                                  const significantDigits = match[2].slice(
-                                    0,
-                                    5
-                                  );
-                                  return (
-                                    <>
-                                      {parts[0]}.0
-                                      <sup>{match[1].length}</sup>
-                                      {significantDigits}
-                                    </>
-                                  );
-                                }
-                                // If there are no leading zeros, but there are more than 5 digits after the decimal, round to 5 digits
-                                if (parts[1].length > 5) {
-                                  return `${parts[0]}.${parts[1].slice(0, 5)}`;
-                                }
-                              }
-                              return fixed;
-                            })()}{" "}
-                            PACA
+                            <Price
+                              value={Number(row.getValue("priceInPaca"))}
+                            />{" "}
+                            $PACA
                           </div>
                         </div>
                       </TableCell>
@@ -1060,37 +993,9 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                               </span>
                               <div className="text-[14px] font-bold font-Ubuntu">
                                 $
-                                {(() => {
-                                  const value = Number(
-                                    row.getValue("priceInUSD")
-                                  );
-                                  const fixed = value
-                                    .toFixed(20)
-                                    .replace(/\.?0+$/, "");
-                                  const parts = fixed.split(".");
-                                  if (parts.length === 2) {
-                                    const match =
-                                      parts[1].match(/^(0+)([1-9]\d*)$/);
-                                    if (match) {
-                                      const significantDigits = match[2].slice(
-                                        0,
-                                        5
-                                      );
-                                      return (
-                                        <>
-                                          {parts[0]}.0
-                                          <sup>{match[1].length}</sup>
-                                          {significantDigits}
-                                        </>
-                                      );
-                                    }
-                                    // If there are no leading zeros, but there are more than 5 digits after the decimal, round to 5 digits
-                                    if (parts[1].length > 5) {
-                                      return `${parts[0]}.${parts[1].slice(0, 5)}`;
-                                    }
-                                  }
-                                  return fixed;
-                                })()}
+                                <Price
+                                  value={Number(row.getValue("priceInUSD"))}
+                                />
                               </div>
                             </div>
 

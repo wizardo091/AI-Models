@@ -10,10 +10,12 @@ import { DataTable } from "@/components/data-table";
 import { HowWorksPopup } from "@/components/Popup/HowWorksPopup";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
+import { Price } from "@/components/Price";
 import Footer from "@/components/ui/Footer";
 import Navbar from "@/components/ui/Navbar";
 import { ENVS } from "@/configuration";
 import { IModel } from "@/lib/interface";
+import { formatCurrency } from "@/lib/numbers";
 import Spline from "@splinetool/react-spline";
 import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
 import { readContract, writeContract } from "@wagmi/core";
@@ -76,43 +78,6 @@ interface SwapInterfaceProps {
   tokenDetail: TokenDetail | undefined;
   ticker: string | null;
 }
-
-// Helper functions
-const formatMarketCap = (value: number): string => {
-  if (!value || isNaN(value)) return "$0";
-
-  if (value >= 1_000_000_000) {
-    return `$${(value / 1_000_000_000).toFixed(2)}B`;
-  } else if (value >= 1_000_000) {
-    return `$${(value / 1_000_000).toFixed(2)}M`;
-  } else if (value >= 1_000) {
-    return `$${(value / 1_000).toFixed(2)}K`;
-  }
-  return `$${value.toFixed(2)}`;
-};
-
-const formatCurrency = (value: number): string => {
-  if (!value || isNaN(value)) return "$0";
-
-  if (value >= 1_000_000) {
-    return `$${(value / 1_000_000).toFixed(2)}M`;
-  } else if (value >= 1_000) {
-    return `$${(value / 1_000).toFixed(2)}K`;
-  }
-  return `$${value.toFixed(2)}`;
-};
-
-const formatTokenPrice = (price: number | undefined | null): string => {
-  if (!price || isNaN(price)) return "$0";
-
-  // Convert to string with maximum precision
-  const fullPrecision = price.toFixed(12);
-
-  // Remove trailing zeros after decimal point
-  const trimmed = fullPrecision.replace(/\.?0+$/, "");
-
-  return `$${trimmed}`;
-};
 
 // Update debounce utility to be more stable
 const useDebounce = (callback: Function, delay: number) => {
@@ -832,25 +797,7 @@ export default function CreatorModelPage({
                       Price PACA
                     </div>
                     <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
-                      {(() => {
-                        const value = Number(tokenDetail?.priceInPaca);
-                        const fixed = value.toFixed(20).replace(/\.?0+$/, "");
-                        const parts = fixed.split(".");
-                        if (parts.length === 2) {
-                          const match = parts[1].match(/^(0+)([1-9]\d*)$/);
-                          if (match) {
-                            // Round to 5 places after the significant digits
-                            const significantDigits = match[2].slice(0, 5);
-                            return (
-                              <>
-                                {parts[0]}.0<sup>{match[1].length}</sup>
-                                {significantDigits}
-                              </>
-                            );
-                          }
-                        }
-                        return fixed;
-                      })()}{" "}
+                      <Price value={Number(tokenDetail?.priceInPaca)} />{" "}
                     </div>
                   </div>
                   <div className="bg-[#151515] border border-[#333333] rounded-xl px-4 py-3 md:px-6 md:py-5 w-full md:min-w-[180px] lg:min-w-[220px] flex flex-col justify-center">
@@ -858,26 +805,7 @@ export default function CreatorModelPage({
                       Price USD
                     </div>
                     <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
-                      $
-                      {(() => {
-                        const value = Number(tokenDetail?.Price);
-                        const fixed = value.toFixed(20).replace(/\.?0+$/, "");
-                        const parts = fixed.split(".");
-                        if (parts.length === 2) {
-                          const match = parts[1].match(/^(0+)([1-9]\d*)$/);
-                          if (match) {
-                            // Round to 5 places after the significant digits
-                            const significantDigits = match[2].slice(0, 5);
-                            return (
-                              <>
-                                {parts[0]}.0<sup>{match[1].length}</sup>
-                                {significantDigits}
-                              </>
-                            );
-                          }
-                        }
-                        return fixed;
-                      })()}
+                      $<Price value={Number(tokenDetail?.Price)} />
                     </div>
                   </div>
                 </div>
@@ -1854,10 +1782,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         <div className="flex justify-between items-center">
           <span className="text-[#666666] text-xs md:text-sm">
             Balance:{" "}
-            {formatBalance(
-              isBuyMode ? tokens[selectedToken].balance : tokenBalances.model,
-              isBuyMode ? selectedToken : ticker || "MODEL"
-            )}
+            {formatCurrency(
+              isBuyMode ? tokens[selectedToken].balance : tokenBalances.model
+            )}{" "}
+            ${isBuyMode ? selectedToken : ticker || "MODEL"}
           </span>
           <div className="flex items-center gap-2">
             <div
@@ -1990,15 +1918,13 @@ const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
         {/* First Row */}
         <TokenMetric
           label="Price"
-          value={
-            tokenDetail?.Price ? formatTokenPrice(tokenDetail.Price) : "$0"
-          }
+          value={<Price value={tokenDetail?.Price} />}
         />
         <TokenMetric
           label="Market Cap"
           value={
             tokenDetail?.MarketCap && !isNaN(tokenDetail.MarketCap)
-              ? formatMarketCap(tokenDetail.MarketCap)
+              ? formatCurrency(tokenDetail.MarketCap)
               : "$0"
           }
         />
@@ -2123,17 +2049,4 @@ const DeveloperBox = ({ modelData, tokenAddress, style }: any) => {
       </div>
     </div>
   );
-};
-
-const formatBalance = (balance: string, tokenSymbol: string) => {
-  if (!balance) return `0 ${tokenSymbol}`;
-  const num = parseFloat(balance);
-  if (isNaN(num)) return `0 ${tokenSymbol}`;
-
-  if (num >= 1_000_000) {
-    return `${(num / 1_000_000).toFixed(2)}M ${tokenSymbol}`;
-  } else if (num >= 1_000) {
-    return `${(num / 1_000).toFixed(2)}K ${tokenSymbol}`;
-  }
-  return `${num.toFixed(4)} ${tokenSymbol}`;
 };

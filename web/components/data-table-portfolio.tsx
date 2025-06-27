@@ -2,9 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { ENVS } from "@/configuration";
+import { formatCurrency } from "@/lib/numbers";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Price } from "./Price";
 
 type Item = {
   priceInPaca: string;
@@ -77,25 +79,6 @@ export function DataTablePortfolio({
     return () => clearInterval(interval);
   }, []);
 
-  const formatBalance = (balance: string | number) => {
-    const numBalance =
-      typeof balance === "string" ? parseFloat(balance) : balance;
-    if (isNaN(numBalance)) return "0";
-
-    if (numBalance >= 1_000_000_000) {
-      return `${(numBalance / 1_000_000_000).toFixed(2)}B`;
-    } else if (numBalance >= 1_000_000) {
-      return `${(numBalance / 1_000_000).toFixed(2)}M`;
-    } else if (numBalance >= 1_000) {
-      return `${(numBalance / 1_000).toFixed(2)}K`;
-    } else {
-      return numBalance.toLocaleString("en-US", {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-      });
-    }
-  };
-
   const getModelInfo = (token: Item) => {
     const fullName = token.Token;
     const model = fullName.replace("model ", "");
@@ -144,25 +127,7 @@ export function DataTablePortfolio({
                 <div className="flex items-center gap-2">
                   <img src="/alpacaicon.svg" alt="icon" className="w-5 h-5" />
                   <span className="text-white text-[14px] font-bold">
-                    {(() => {
-                      const value = Number(token.priceInPaca);
-                      const fixed = value.toFixed(20).replace(/\.?0+$/, "");
-                      const parts = fixed.split(".");
-                      if (parts.length === 2) {
-                        const match = parts[1].match(/^(0+)([1-9]\d*)$/);
-                        if (match) {
-                          const significantDigits = match[2].slice(0, 5);
-                          return (
-                            <>
-                              {parts[0]}.0
-                              <sup>{match[1].length}</sup>
-                              {significantDigits}
-                            </>
-                          );
-                        }
-                      }
-                      return fixed;
-                    })()}
+                    <Price value={Number(token.priceInPaca)} /> $PACA
                   </span>
                 </div>
                 <span
@@ -233,38 +198,19 @@ export function DataTablePortfolio({
                   <div className="flex justify-between items-center px-4 border-b border-t pt-2 border-[#3B3B3B] pb-2">
                     <span className="text-[#fff] text-[14px]">USD Value</span>
                     <span className="text-white text-[14px] font-medium ">
-                      $
-                      {(() => {
-                        const value = Number(token.priceInUSD);
-                        const fixed = value.toFixed(20).replace(/\.?0+$/, "");
-                        const parts = fixed.split(".");
-                        if (parts.length === 2) {
-                          const match = parts[1].match(/^(0+)([1-9]\d*)$/);
-                          if (match) {
-                            const significantDigits = match[2].slice(0, 5);
-                            return (
-                              <>
-                                {parts[0]}.0
-                                <sup>{match[1].length}</sup>
-                                {significantDigits}
-                              </>
-                            );
-                          }
-                        }
-                        return fixed;
-                      })()}
+                      $<Price value={Number(token.priceInUSD)} />
                     </span>
                   </div>
                   <div className="flex justify-between items-center px-4 border-b pt-2 border-[#3B3B3B] pb-2">
                     <span className="text-[#fff] text-[14px]">Holdings</span>
                     <span className="text-white text-[14px] font-medium">
-                      {formatBalance(token.balance || "")}
+                      {formatCurrency(token.balance || 0)}
                     </span>
                   </div>
                   <div className="flex justify-between items-center px-4 border-b border-[#3B3B3B] pb-2 pt-2">
                     <span className="text-[#fff] text-[14px]">Market Cap</span>
                     <span className="text-white text-[14px] font-medium">
-                      {token.MarketCap || "$74,380.00"}
+                      {formatCurrency(Number(token.MarketCap))}
                     </span>
                   </div>
                 </div>
