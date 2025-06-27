@@ -89,7 +89,7 @@ const columns: ColumnDef<Item>[] = [
                 />
                 <div className="flex flex-col">
                   <p className="text-[21px] font-bold font-Ubuntu">{model}</p>
-                  <p className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
+                  <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
                     <div className="flex items-center gap-2">
                       <span className="truncate max-w-[120px]">
                         {(row.getValue("contractAddress") as string)?.slice(
@@ -132,7 +132,7 @@ const columns: ColumnDef<Item>[] = [
                         </svg>
                       </button>
                     </div>
-                  </p>
+                  </div>
                 </div>
               </Link>
             );

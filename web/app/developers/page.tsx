@@ -4,13 +4,8 @@ import { DataTableOrganisations } from "@/components/data-table-organisations";
 import Footer from "@/components/ui/Footer";
 import Navbar from "@/components/ui/Navbar";
 import Spline from "@splinetool/react-spline";
-import { useState } from "react";
 
 export default function Organisations() {
-  const [isPopupOpen, setIsPopupOpen] = useState(false);
-  const [marketCapFilter, setMarketCapFilter] = useState<string>("");
-  const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
-
   return (
     <main className="flex min-h-screen flex-col items-center justify-center">
       {/* 3D Background */}
@@ -32,8 +27,6 @@ export default function Organisations() {
         <div className="flex flex-col lg:flex-row justify-between gap-4 mt-40 lg:mt-32 w-full">
           {/* Left Column */}
           <div className="flex flex-col gap-4 w-full">
-            {/* Button Group */}
-
             {/* Data Table */}
             <div className="w-full overflow-x-auto">
               <DataTableOrganisations />

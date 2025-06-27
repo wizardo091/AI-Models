@@ -85,12 +85,12 @@ export default function Home({
 
         try {
           const response = await axios.get(
-            `${ENVS.API_URL}/tokens/tokenAddress/${params.orgName}/${params.model}`
+            `${ENVS.API_URL}/tokens/tokenDetails/${params.orgName}/${params.model}`
           );
-          const tokenAddressq = response.data.contractAddress;
-          console.log("✅ Found matching token:", tokenAddressq);
+          const tokenAddress = response.data.contractAddress;
+          console.log("✅ Found matching token:", tokenAddress);
 
-          if (!tokenAddressq || tokenAddressq === zeroAddress) {
+          if (!tokenAddress || tokenAddress === zeroAddress) {
             console.log("Invalid token address received");
             return;
           }
@@ -100,7 +100,7 @@ export default function Home({
           const matchingToken = tokenResponse.data.find(
             (token: any) =>
               token.contractAddress?.toLowerCase() ===
-              tokenAddressq.toLowerCase()
+              tokenAddress.toLowerCase()
           );
 
           if (!matchingToken) {
@@ -110,11 +110,11 @@ export default function Home({
           setTokenInfo({ data: matchingToken });
           // Check if this token's website matches our model URL
           const website = matchingToken.website; // website field from Token struct
-          console.log(`Token ${tokenAddressq} website:`, website);
+          console.log(`Token ${tokenAddress} website:`, website);
 
           if (website.toLowerCase() === modelUrl.toLowerCase()) {
-            console.log("Found matching token:", tokenAddressq);
-            setTokenAddress(tokenAddressq);
+            console.log("Found matching token:", tokenAddress);
+            setTokenAddress(tokenAddress);
             setTicker(matchingToken.ticker);
           }
         } catch (err) {
