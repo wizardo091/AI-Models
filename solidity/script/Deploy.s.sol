@@ -171,14 +171,13 @@ contract DeployScript is Script {
             fFactoryProxyAddr,
             fRouterProxyAddr,
             treasury,
-            100000, // taken from virtual's bonding
-            1000000000, // taken from virtual's bonding
-            5000, // taken from virtual's bonding
-            100, // taken from virtual's bonding
+            100 ether, // fee, taken from virtual's bonding
+            1000_000_000, // initialSupply, taken from virtual's bonding
+            5000, // assetRate, taken from virtual's bonding
+            100, // maxTx, taken from virtual's bonding
             agentFactoryV3ProxyAddr,
-            125000000000000000000000000 // taken from virtual's bonding
+            150_000_000 ether // gradThreshold
         );
-
         TransparentUpgradeableProxy bondingProxy = new TransparentUpgradeableProxy(
             address(bondingImpl),
             proxyAdminOwner,
@@ -187,7 +186,7 @@ contract DeployScript is Script {
         address bondingProxyAddr = address(bondingProxy);
         console.log("Bonding implementation deployed to:", address(bondingImpl));
         console.log("Bonding proxy deployed to:", bondingProxyAddr);
-        Bonding(address(bondingProxy)).setSecurityFee(100 ether); // TODO: Change this
+        Bonding(address(bondingProxy)).setSecurityFee(25000 ether); // TODO: Change this
         Bonding(address(bondingProxy)).setInitialRequiredPurchaseAmount(0); // TODO: Change this
         // Bonding(address(bondingProxy)).setWhitelistEnabled(true); // TODO: Change this
 

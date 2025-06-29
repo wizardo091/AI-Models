@@ -68,6 +68,7 @@ contract FRouter is
             uint256 newReserveA = k / newReserveB;
 
             amountOut = reserveA - newReserveA;
+
         } else {
             uint256 newReserveA = reserveA + amountIn;
 
@@ -138,7 +139,8 @@ contract FRouter is
     function buy(
         uint256 amountIn,
         address tokenAddress,
-        address to
+        address to,
+        bool toChargeAssetToken
     ) public onlyRole(EXECUTOR_ROLE) nonReentrant returns (uint256, uint256) {
         require(tokenAddress != address(0), "Zero addresses are not allowed.");
         require(to != address(0), "Zero addresses are not allowed.");
@@ -152,9 +154,11 @@ contract FRouter is
 
         uint256 amount = amountIn - txFee;
 
-        IERC20(assetToken).safeTransferFrom(to, pair, amount);
+        if (toChargeAssetToken) {
+            IERC20(assetToken).safeTransferFrom(to, pair, amount);
 
-        IERC20(assetToken).safeTransferFrom(to, feeTo, txFee);
+            IERC20(assetToken).safeTransferFrom(to, feeTo, txFee);
+        }
 
         uint256 amountOut = getAmountsOut(tokenAddress, assetToken, amount);
 
