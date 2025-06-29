@@ -112,7 +112,8 @@ contract Bonding is
         uint256 assetRate_,
         uint256 maxTx_,
         address agentFactory_,
-        uint256 gradThreshold_
+        uint256 gradThreshold_,
+        address keeperAccount_
     ) external initializer {
         __Ownable_init(msg.sender);
         __ReentrancyGuard_init();
@@ -261,7 +262,7 @@ contract Bonding is
         
         uint256 initialTokenBalance = token.balanceOf(address(this));
         // initially buying with ~406.70 Paca tokens will result in ~6.28% of the total supply sent to fee wallet
-        router.buy(406.70 ether, address(token), address(this), false);
+        router.buy(294000 ether, address(token), address(this), false);
         uint256 newTokenBalance = token.balanceOf(address(this));
         uint256 amountIn = newTokenBalance - initialTokenBalance;
 
@@ -489,6 +490,10 @@ contract Bonding is
 
     function setInitialRequiredPurchaseAmount(uint256 newAmount) external onlyOwner {
         initialRequiredPurchaseAmount = newAmount;
+    }
+
+    function setKeeperAccount(address newKeeperAccount) external onlyOwner {
+        keeperAccount = newKeeperAccount;
     }
 
     function setSecurityFee(uint256 newSecurityFee) external onlyOwner {

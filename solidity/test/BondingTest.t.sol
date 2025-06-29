@@ -183,7 +183,7 @@ contract BondingTest is Test {
 
         Bonding bondingImpl = new Bonding();
         bytes memory bondingInitData = abi.encodeWithSignature(
-            "initialize(address,address,address,uint256,uint256,uint256,uint256,address,uint256)",
+            "initialize(address,address,address,uint256,uint256,uint256,uint256,address,uint256,address)",
             fFactoryProxyAddr,
             fRouterProxyAddr,
             treasury,
@@ -192,7 +192,8 @@ contract BondingTest is Test {
             5000, // assetRate, taken from virtual's bonding
             100, // maxTx, taken from virtual's bonding
             agentFactoryV3ProxyAddr,
-            150_000_000 ether // gradThreshold
+            150_000_000 ether, // gradThreshold
+            deployer // keeperAccount
         );
         bondingProxy = Bonding(address(new TransparentUpgradeableProxy(
             address(bondingImpl),
