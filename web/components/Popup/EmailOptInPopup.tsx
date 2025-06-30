@@ -171,14 +171,13 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
           <div className="flex flex-col sm:flex-row items-center gap-3 justify-center">
             <GradientButton
               name="Maybe Later"
-              variant="secondary"
               onClick={onClose}
               className="w-full sm:w-auto"
               disabled={isSubmitting}
             />
             <GradientButton
               name={isSubmitting ? "Submitting..." : "Submit"}
-              variant="primary"
+              isActive={true}
               onClick={handleSubmit}
               disabled={!isValid || isSubmitting}
               className="w-full sm:w-auto"

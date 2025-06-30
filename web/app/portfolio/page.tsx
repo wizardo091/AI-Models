@@ -29,38 +29,23 @@ export default function Home({
           <div className="w-full">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4 mb-8">
               <div className="flex gap-4 mt-10">
-                {activeTab === "portfolio" ? (
-                  <GradientButton name="Portfolio Page" variant="primary" />
-                ) : (
-                  <GradientButton
-                    name="Portfolio Page"
-                    onClick={() => handleTabChange("portfolio")}
-                    variant="secondary"
-                  />
-                )}
-                {activeTab === "transactions" ? (
-                  <GradientButton
-                    name="Transaction History"
-                    variant="primary"
-                  />
-                ) : (
-                  <GradientButton
-                    name="Transaction History"
-                    onClick={() => handleTabChange("transactions")}
-                    variant="secondary"
-                  />
-                )}
-                {activeTab === "models" ? (
-                  <GradientButton name="Models Created" variant="primary" />
-                ) : (
-                  <GradientButton
-                    name="Models Created"
-                    onClick={() => handleTabChange("models")}
-                    variant="secondary"
-                  />
-                )}
+                <GradientButton
+                  name="Portfolio Page"
+                  isActive={activeTab === "portfolio"}
+                  onClick={() => handleTabChange("portfolio")}
+                />
+                <GradientButton
+                  name="Transaction History"
+                  isActive={activeTab === "transactions"}
+                  onClick={() => handleTabChange("transactions")}
+                />
+                <GradientButton
+                  name="Models Created"
+                  isActive={activeTab === "models"}
+                  onClick={() => handleTabChange("models")}
+                />
               </div>
-              <GradientButton name="Find More Models" variant="secondary" />
+              <GradientButton name="Find More Models" />
             </div>
           </div>
           {/* Portfolio */}

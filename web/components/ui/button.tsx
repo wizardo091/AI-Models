@@ -11,7 +11,7 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground shadow hover:bg-primary/90",
         outline:
-          "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
+          "border border-white border-opacity-20 bg-[#151515] p-[2px] shadow-sm hover:bg-accent hover:text-accent-foreground",
         ghost: "hover:bg-accent hover:text-accent-foreground",
       },
       size: {
@@ -52,24 +52,23 @@ const GradientButton = ({
   className,
   width,
   disabled,
-  variant = "primary",
+  isActive = false,
 }: {
   name: string;
   onClick?: () => void;
   className?: string;
+  isActive?: boolean;
   width?: string;
   disabled?: boolean;
-  variant?: "primary" | "secondary";
 }) => {
-  const variantClass =
-    variant === "primary"
-      ? "bg-custom-gradient"
-      : "bg-[#151515] border-[3px] border-white border-opacity-20";
+  const variantClass = isActive
+    ? "bg-custom-gradient"
+    : "bg-[#151515] border-[3px] border-white border-opacity-20";
 
   return (
     <button
       type="button"
-      className={`rounded-lg p-[2px] ${variantClass} ${width || "w-auto"} ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+      className={`rounded-lg p-[1px] ${variantClass} ${width || "w-auto"} ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
     >

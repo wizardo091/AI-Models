@@ -95,19 +95,18 @@ export default function Navbar() {
             <div className="hidden md:flex lg:flex items-center gap-3">
               <GradientButton
                 className=""
-                variant="secondary"
                 name="Developers"
                 onClick={() => router.push("/developers")}
               />
               <GradientButton
                 className=""
-                variant="secondary"
                 name="Portfolio"
                 onClick={() => router.push("/portfolio")}
               />
               <GradientButton
                 className=""
                 name="Create New Model"
+                isActive={true}
                 onClick={() => setIsOpenNewModel(true)}
               />
               <ConnectWalletButton />
@@ -153,7 +152,26 @@ export default function Navbar() {
                         <NavigationMenuLink asChild>
                           <GradientButton
                             className="w-fit"
+                            name="Developers"
+                            onClick={() => router.push("/developers")}
+                          />
+                        </NavigationMenuLink>
+                      </li>
+                      <li className="row-span-3 ">
+                        <NavigationMenuLink asChild>
+                          <GradientButton
+                            className="w-fit"
+                            name="Portfolio"
+                            onClick={() => router.push("/portfolio")}
+                          />
+                        </NavigationMenuLink>
+                      </li>
+                      <li className="row-span-3 ">
+                        <NavigationMenuLink asChild>
+                          <GradientButton
+                            className="w-fit"
                             name="Create New Model"
+                            isActive={true}
                             onClick={() => setIsOpenNewModel(true)}
                           />
                         </NavigationMenuLink>

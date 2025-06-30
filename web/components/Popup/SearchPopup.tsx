@@ -204,44 +204,22 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
         <div className="flex flex-col">
           <div className="p-3 flex justify-between items-center flex-row bg-[#151515] overflow-y-auto md:px-6">
             <div className="flex flex-row gap-2">
-              {activeFilter === "Oldest" ? (
-                <GradientButton
-                  name="Oldest"
-                  onClick={() => {
-                    setActiveFilter("Oldest");
-                    setTokenList([...tokenList2]); // Keep original order
-                  }}
-                  variant="primary"
-                />
-              ) : (
-                <GradientButton
-                  variant="secondary"
-                  name="Oldest"
-                  onClick={() => {
-                    setActiveFilter("Oldest");
-                    setTokenList([...tokenList2]); // Keep original order
-                  }}
-                />
-              )}
-              {activeFilter === "Newest" ? (
-                <GradientButton
-                  name="Newest"
-                  onClick={() => {
-                    setActiveFilter("Newest");
-                    // setTokenList([...tokenList].reverse()); // Reverse the list
-                  }}
-                  variant="primary"
-                />
-              ) : (
-                <GradientButton
-                  variant="secondary"
-                  name="Newest"
-                  onClick={() => {
-                    setActiveFilter("Newest");
-                    setTokenList([...tokenList].reverse()); // Reverse the list
-                  }}
-                />
-              )}
+              <GradientButton
+                name="Oldest"
+                isActive={activeFilter === "Oldest" ? true : false}
+                onClick={() => {
+                  setActiveFilter("Oldest");
+                  setTokenList([...tokenList2]); // Keep original order
+                }}
+              />
+              <GradientButton
+                name="Newest"
+                isActive={activeFilter === "Newest" ? true : false}
+                onClick={() => {
+                  setActiveFilter("Newest");
+                  // setTokenList([...tokenList].reverse()); // Reverse the list
+                }}
+              />
             </div>
             <div className="flex flex-row gap-2">
               GET BOOSTED

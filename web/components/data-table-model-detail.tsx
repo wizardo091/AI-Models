@@ -411,7 +411,7 @@ export function DataTableModelDetail({
           <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
             Models ({tokenList?.length ?? 0})
           </span>
-          <GradientButton name="Add More Models" variant="secondary" />
+          <GradientButton name="Add More Models" />
         </div>
         {/* Desktop View */}
         <div className="hidden md:block">

@@ -923,31 +923,23 @@ export default function CreatorModelPage({
                 { id: "transactions", label: "Transactions" },
                 { id: "holders", label: `Holders (${holderCount})` },
                 { id: "models", label: "Models" },
-              ].map((tab) =>
-                tab.id === activeSection ? (
-                  <GradientButton
-                    key={tab.id}
-                    name={tab.label}
-                    className={isMobile ? "text-sm py-1.5 px-3" : ""}
-                  />
-                ) : (
-                  <GradientButton
-                    variant="secondary"
-                    key={tab.id}
-                    onClick={() =>
-                      setActiveSection(
-                        tab.id as
-                          | "biography"
-                          | "transactions"
-                          | "holders"
-                          | "models"
-                      )
-                    }
-                    name={tab.label}
-                    className={isMobile ? "text-sm py-1.5 px-3" : ""}
-                  />
-                )
-              )}
+              ].map((tab) => (
+                <GradientButton
+                  key={tab.id}
+                  isActive={tab.id === activeSection ? true : false}
+                  onClick={() =>
+                    setActiveSection(
+                      tab.id as
+                        | "biography"
+                        | "transactions"
+                        | "holders"
+                        | "models"
+                    )
+                  }
+                  name={tab.label}
+                  className={isMobile ? "text-sm py-1.5 px-3" : ""}
+                />
+              ))}
             </div>
 
             {/* Tab Content */}
@@ -1855,6 +1847,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                   ? "Buy"
                   : "Sell"
           }
+          isActive={true}
           onClick={handleSwap}
           disabled={isApproving || isSwapping}
           className={isMobile ? "text-sm py-1.5 px-3" : ""}

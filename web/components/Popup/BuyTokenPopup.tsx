@@ -481,7 +481,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             }
             onClick={handleSubmit}
             disabled={balanceState.isLoading || !!balanceState.error}
-            variant="primary"
+            isActive={true}
           />
         </div>
       </div>

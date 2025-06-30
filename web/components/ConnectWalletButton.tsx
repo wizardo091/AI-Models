@@ -37,7 +37,7 @@ export const ConnectWalletButton = () => {
                 return (
                   <div className="w-full grid">
                     <GradientButton
-                      variant="primary"
+                      isActive={true}
                       onClick={openConnectModal}
                       name="Connect Wallet"
                     />
@@ -71,7 +71,6 @@ export const ConnectWalletButton = () => {
 
               return (
                 <GradientButton
-                  variant="secondary"
                   className="text-white"
                   onClick={openAccountModal}
                   name={account.displayName}

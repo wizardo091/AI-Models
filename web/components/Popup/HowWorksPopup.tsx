@@ -200,7 +200,6 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({
           <div className="flex flex-col sm:flex-row items-center gap-3 justify-center px-3 py-4">
             <a href="/about" target="_self" className="w-full sm:w-auto">
               <GradientButton
-                variant="secondary"
                 name="Read More"
                 onClick={() => {
                   onClose();
@@ -209,7 +208,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({
               />
             </a>
             <GradientButton
-              variant="primary"
+              isActive={true}
               name="I'm Ready For Singularity"
               onClick={onClose}
               className="w-full sm:w-auto"

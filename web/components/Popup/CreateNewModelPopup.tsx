@@ -357,9 +357,9 @@ const CreateNewModelPopup = ({
                     <GradientButton
                       name="Model Details"
                       onClick={() => setIsTickerOpen(false)}
-                      variant="primary"
+                      isActive={true}
                     />
-                    <GradientButton name="Ticker" variant="secondary" />
+                    <GradientButton name="Ticker" />
                   </div>
                 )}
                 {isTickerOpen && (
@@ -367,12 +367,11 @@ const CreateNewModelPopup = ({
                     <GradientButton
                       name="Model Details"
                       onClick={() => setIsTickerOpen(false)}
-                      variant="primary"
+                      isActive={true}
                     />
                     <GradientButton
                       name="Ticker"
                       onClick={() => setIsTickerOpen(true)}
-                      variant="secondary"
                     />
                   </div>
                 )}
@@ -410,6 +409,7 @@ const CreateNewModelPopup = ({
                 <GradientButton
                   name="Create AI Model Token"
                   onClick={handleTickerSubmit}
+                  isActive={true}
                 />
               </div>
             </div>
@@ -539,7 +539,6 @@ const CreateNewModelPopup = ({
               <div className=" w-full flex gap-2 items-center justify-center">
                 <div className="w-1/2">
                   <GradientButton
-                    variant="secondary"
                     name="Discard"
                     onClick={() => {
                       clearErrors();
@@ -553,6 +552,7 @@ const CreateNewModelPopup = ({
                     disabled={!!errors.huggingFaceLink}
                     name="Continue"
                     onClick={handleSubmit}
+                    isActive={true}
                   />
                 </div>
               </div>
