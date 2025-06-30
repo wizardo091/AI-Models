@@ -54,7 +54,6 @@ const columns: ColumnDef<Item>[] = [
       return (
         <div className="flex items-center justify-start">
           <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
@@ -200,7 +199,6 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Button
           variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Price Paca
@@ -220,7 +218,6 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Button
           variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Price USD
@@ -240,7 +237,6 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Button
           variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Market Cap
@@ -274,7 +270,6 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Button
           variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           Singularity
@@ -309,7 +304,6 @@ const columns: ColumnDef<Item>[] = [
       return (
         <Button
           variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
           24hr Change
@@ -335,7 +329,6 @@ const columns: ColumnDef<Item>[] = [
     header: ({ column }) => {
       return (
         <Button
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
@@ -355,7 +348,6 @@ const columns: ColumnDef<Item>[] = [
     header: ({ column }) => {
       return (
         <Button
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
@@ -706,16 +698,13 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
-                  style={{
-                    borderColor: "rgba(255, 255, 255, 0.40)",
-                  }}
-                  className="border-b border-[#FFFFFF20] bg-[#151515]"
+                  className="border-b border-[#FFFFFF20]"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
                       <TableHead
                         key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515]"
+                        className="!bg-[#151515] font-bold"
                       >
                         {header.isPlaceholder
                           ? null
@@ -775,7 +764,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="md:hidden">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#FFFFFF20] bg-[#151515] pl-2 text-left font-regular font-Ubuntu text-[#FFFFFF50]">
+              <TableRow className="border-b border-[#FFFFFF20] bg-[#151515] pl-2 text-left text-[#FFFFFF50]">
                 <TableHead className="text-[16px] pl-2">Token</TableHead>
                 <TableHead className="text-[16px] pl-2">Price PACA</TableHead>
                 <TableHead className="text-[16px] pl-2">Market Cap</TableHead>
@@ -1053,6 +1042,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="space-x-2">
           <Button
             variant="outline"
+            size="sm"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -1060,6 +1050,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Button>
           <Button
             variant="outline"
+            size="sm"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
