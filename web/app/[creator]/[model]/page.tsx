@@ -7,7 +7,7 @@ import FRouter from "@/abi/FRouter.json";
 import PacaAI from "@/abi/PacaAI.json";
 import { config, publicClient } from "@/app/client-layout";
 import { DataTable } from "@/components/data-table";
-import GradientButton from "@/components/GradientButton";
+import { GradientButton } from "@/components/ui/button";
 import { Price } from "@/components/Price";
 import { ENVS } from "@/configuration";
 import { IModel } from "@/lib/interface";
