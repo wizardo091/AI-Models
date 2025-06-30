@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import axios from "axios";
+import Token from "../models/TokenList";
 
 // Controller function to get transaction history
 const getTransactionHistory = async (req: Request, res: Response) => {
@@ -82,26 +83,26 @@ const getTransactionHistory = async (req: Request, res: Response) => {
       }
 
       const transactions = response.data.result || [];
-      console.log("transactions", transactions);
-      // Transform the transaction data to a more user-friendly format
+      //   const tokensList = await Token.find({});
+      //   console.log("tokensList", tokensList);
+
+      // Transform and filter for swap-like transactions
       const transformedTransactions = transactions.map((tx: any) => ({
         hash: tx.hash,
         blockNumber: tx.blockNumber,
-        timeStamp: parseInt(tx.timeStamp) * 1000, // Convert to milliseconds
+        timeStamp: parseInt(tx.timeStamp) * 1000,
         from: tx.from,
         to: tx.to,
         value: tx.value,
-        tokenName: tx.tokenName || "ETH",
-        tokenSymbol: tx.tokenSymbol || "ETH",
-        tokenDecimal: tx.tokenDecimal || "18",
-        contractAddress: tx.contractAddress || null,
+        tokenName: tx.tokenName,
+        tokenSymbol: tx.tokenSymbol,
+        tokenDecimal: tx.tokenDecimal,
+        contractAddress: tx.contractAddress,
         gasUsed: tx.gasUsed,
         gasPrice: tx.gasPrice,
         txreceipt_status: tx.txreceipt_status,
-        input: tx.input,
-        methodId: tx.methodId,
-        functionName: tx.functionName,
       }));
+      //   console.log("transformedTransactions", transformedTransactions);
 
       return res.status(200).json({
         success: true,
@@ -184,6 +185,8 @@ const getTokenSwapHistory = async (req: Request, res: Response) => {
       }
 
       const transactions = response.data.result || [];
+      const tokensList = await Token.find({});
+      console.log("tokensList", tokensList);
 
       // Transform and filter for swap-like transactions
       const transformedTransactions = transactions.map((tx: any) => ({
@@ -201,6 +204,7 @@ const getTokenSwapHistory = async (req: Request, res: Response) => {
         gasPrice: tx.gasPrice,
         txreceipt_status: tx.txreceipt_status,
       }));
+      console.log("transformedTransactions", transformedTransactions);
 
       return res.status(200).json({
         success: true,

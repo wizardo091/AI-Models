@@ -23,7 +23,7 @@ const getPortfolio = async (req: Request, res: Response) => {
     }
 
     const tokensList = await Token.find({});
-    console.log(tokensList);
+    // console.log(tokensList);
 
     // Get Base Scan API key from environment variables
     const BASESCAN_API_KEY = process.env.BASESCAN_API_KEY;
@@ -78,7 +78,7 @@ const getPortfolio = async (req: Request, res: Response) => {
 
           // Calculate the token balance using TokenQuantity and TokenDivisor
           const tokenObj = tokenInResponse.filter((tokenArrayObj: any) => {
-            console.log("token:", token);
+            // console.log("token:", token);
             if (
               tokenArrayObj.TokenAddress.toLowerCase() ===
               token.contractAddress.toLowerCase()

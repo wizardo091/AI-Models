@@ -24,6 +24,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
+import { getRelativeTime } from "@/lib/utils";
 
 interface Transaction {
   hash: string;
@@ -85,6 +86,25 @@ export function DataTableTransactions({
       return `${value} ${symbol}`;
     }
   };
+  function formatNumberValue(value: string): string {
+    try {
+      const numValue = parseFloat(value);
+      if (isNaN(numValue)) return "0";
+
+      // Format with appropriate suffix (K, M, B)
+      if (numValue >= 1e9) {
+        return `${(numValue / 1e9).toFixed(1)}B`;
+      } else if (numValue >= 1e6) {
+        return `${(numValue / 1e6).toFixed(1)}M`;
+      } else if (numValue >= 1e3) {
+        return `${(numValue / 1e3).toFixed(1)}K`;
+      } else {
+        return numValue.toFixed(0);
+      }
+    } catch (error) {
+      return "0";
+    }
+  }
 
   const formatAddress = (addr: string) => {
     return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
@@ -101,13 +121,56 @@ export function DataTableTransactions({
     const toUser = tx.to.toLowerCase() === userAddress.toLowerCase();
 
     if (fromUser && toUser) return "Self";
-    if (fromUser) return "Send";
-    if (toUser) return "Receive";
+    if (fromUser) return "Buy";
+    if (toUser) return "Sell";
     return "Transfer";
   };
 
   // Column definitions
   const columns: ColumnDef<Transaction>[] = [
+    {
+      accessorKey: "tokenSymbol",
+      header: ({ column }) => {
+        return (
+          <Button
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            AI Model
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+      cell: ({ row }) => {
+        const tx = row.original;
+        return (
+          <span className="text-[21px] font-bold font-Ubuntu text-white">
+            {tx.tokenSymbol}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "timeStamp",
+      header: ({ column }) => {
+        return (
+          <Button
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            variant="ghost"
+            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+          >
+            Time
+            <ArrowUpDown className="ml-2 h-4 w-4" />
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <span className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF]">
+          {getRelativeTime(row.getValue("timeStamp"))}
+        </span>
+      ),
+    },
     {
       accessorKey: "type",
       header: ({ column }) => {
@@ -126,14 +189,14 @@ export function DataTableTransactions({
         const tx = row.original;
         return (
           <span
-            className={`px-2 py-1 rounded text-xs font-medium ${
+            className={`px-2 py-1 text-[21px] font-bold font-Ubuntu ${
               showAllUsers
-                ? "bg-blue-600/20 text-blue-400"
-                : getTransactionType(tx, address || "") === "Receive"
-                  ? "bg-green-600/20 text-green-400"
-                  : getTransactionType(tx, address || "") === "Send"
-                    ? "bg-red-600/20 text-red-400"
-                    : "bg-gray-600/20 text-gray-400"
+                ? "  text-blue-400"
+                : getTransactionType(tx, address || "") === "Buy"
+                  ? "  text-green-400"
+                  : getTransactionType(tx, address || "") === "Sell"
+                    ? "  text-red-400"
+                    : "  text-gray-400"
             }`}
           >
             {showAllUsers ? "Swap" : getTransactionType(tx, address || "")}
@@ -166,46 +229,7 @@ export function DataTableTransactions({
         </a>
       ),
     },
-    {
-      accessorKey: "from",
-      header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            From
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => (
-        <span className="text-[21px] font-bold font-Ubuntu text-white">
-          {formatAddress(row.getValue("from"))}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "to",
-      header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            To
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => (
-        <span className="text-[21px] font-bold font-Ubuntu text-white">
-          {formatAddress(row.getValue("to"))}
-        </span>
-      ),
-    },
+
     {
       accessorKey: "value",
       header: ({ column }) => {
@@ -224,56 +248,10 @@ export function DataTableTransactions({
         const tx = row.original;
         return (
           <span className="text-[21px] font-bold font-Ubuntu text-white">
-            {formatValue(tx.value, tx.tokenDecimal, tx.tokenSymbol)}
+            {formatNumberValue(formatValue(tx.value, tx.tokenDecimal, ""))}
           </span>
         );
       },
-    },
-    {
-      accessorKey: "timeStamp",
-      header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Date
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => (
-        <span className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF50]">
-          {formatDate(row.getValue("timeStamp"))}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "txreceipt_status",
-      header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Status
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
-      },
-      cell: ({ row }) => (
-        <span
-          className={`px-2 py-1 rounded text-xs font-medium ${
-            row.getValue("txreceipt_status") === "1"
-              ? "bg-green-600/20 text-green-400"
-              : "bg-red-600/20 text-red-400"
-          }`}
-        >
-          {row.getValue("txreceipt_status") === "1" ? "Success" : "Failed"}
-        </span>
-      ),
     },
   ];
 
