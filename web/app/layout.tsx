@@ -4,6 +4,9 @@ import localFont from "next/font/local";
 import Script from "next/script";
 import ClientLayout from "./client-layout";
 import "./globals.css";
+import Spline from "@splinetool/react-spline";
+import Navbar from "@/components/ui/Navbar";
+import Footer from "@/components/ui/Footer";
 
 declare global {
   interface Window {
@@ -57,7 +60,24 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-Ubuntu bg-black text-white`}
       >
         <ClientLayout>
-          {children}
+          <main className="flex min-h-screen flex-col items-center justify-center">
+            {/* 3D Background */}
+            <div
+              className="absolute inset-0 z-0 hidden lg:block"
+              style={{ pointerEvents: "none" }}
+            >
+              <Spline scene="https://prod.spline.design/lNb0tvYWsjwHIllK/scene.splinecode" />
+            </div>
+            {/* Main content container */}
+            <div
+              style={{ zoom: 0.8 }}
+              className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-6 lg:p-8 mx-auto w-full"
+            >
+              <Navbar />
+              {children}
+              <Footer />
+            </div>
+          </main>
           <Analytics />
         </ClientLayout>
       </body>

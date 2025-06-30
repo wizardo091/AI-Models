@@ -12,7 +12,7 @@ import { formatEther, parseEther } from "viem";
 import { useAccount } from "wagmi";
 import PrimaryButton from "../PrimaryButton";
 
-interface HowWorksPopupProps {
+interface PopupProps {
   isOpen: boolean;
   onClose: () => void;
   modelData: {
@@ -23,7 +23,7 @@ interface HowWorksPopupProps {
   onSuccess?: () => void;
 }
 
-const BuyTokenPopup: React.FC<HowWorksPopupProps> = ({
+const BuyTokenPopup: React.FC<PopupProps> = ({
   isOpen,
   onClose,
   modelData,

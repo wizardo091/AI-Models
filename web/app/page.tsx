@@ -7,26 +7,8 @@ import Spline from "@splinetool/react-spline";
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center">
-      {/* 3D Background */}
-      <div
-        className="absolute inset-0 z-0 hidden lg:block"
-        style={{ pointerEvents: "none" }}
-      >
-        <Spline scene="https://prod.spline.design/lNb0tvYWsjwHIllK/scene.splinecode" />
-      </div>
-
-      {/* Main Content Container */}
-      <div
-        style={{ zoom: 0.8 }}
-        className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-6 lg:p-8 mx-auto w-full"
-      >
-        <Navbar />
-        <div className="mt-40 lg:mt-32 w-full">
-          <DataTable />
-        </div>
-        <Footer />
-      </div>
-    </main>
+    <div className="mt-40 lg:mt-32 w-full">
+      <DataTable />
+    </div>
   );
 }
