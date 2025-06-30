@@ -1,6 +1,7 @@
 "use client";
 
 import { DataTablePortfolio } from "@/components/data-table-portfolio";
+import { DataTableTransactions } from "@/components/data-table-transactions";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import { useState } from "react";
@@ -62,7 +63,9 @@ export default function Home({
           {activeTab === "portfolio" && (
             <DataTablePortfolio address={address as string} />
           )}
-          {activeTab === "transactions" && <div>Transactions</div>}
+          {activeTab === "transactions" && (
+            <DataTableTransactions address={address as string} />
+          )}
           {activeTab === "models" && (
             <DataTablePortfolio
               address={address as string}
