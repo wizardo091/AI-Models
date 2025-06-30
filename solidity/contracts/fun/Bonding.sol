@@ -91,6 +91,8 @@ contract Bonding is
     mapping(bytes32 => string) private urlToTicker;
     uint256 public initialRequiredPurchaseAmount;
     uint256 public securityFee;
+    address public keeperAccount;
+    mapping(address tokenAddress => mapping(address account => uint256 amount)) public stakingRewards;
 
     event Launched(address indexed token, address indexed pair, uint);
     event Deployed(address indexed token, uint256 amount0, uint256 amount1);
@@ -110,7 +112,8 @@ contract Bonding is
         uint256 assetRate_,
         uint256 maxTx_,
         address agentFactory_,
-        uint256 gradThreshold_
+        uint256 gradThreshold_,
+        address keeperAccount_
     ) external initializer {
         __Ownable_init(msg.sender);
         __ReentrancyGuard_init();
@@ -119,7 +122,7 @@ contract Bonding is
         router = FRouter(router_);
 
         _feeTo = feeTo_;
-        fee = (fee_ * 1 ether) / 1000;
+        fee = fee_ ;
 
         initialSupply = initialSupply_;
         assetRate = assetRate_;
@@ -197,7 +200,9 @@ contract Bonding is
             initialPurchase + securityFee
         );
 
+        // initialSupply is 1 billion as set in the deploy script
         FERC20 token = new FERC20(_name, _ticker, initialSupply, maxTx);
+        // this would be 1 billion ether, gradThreshold is 125_000_000 ether
         uint256 supply = token.totalSupply();
 
         address _pair = factory.createPair(address(token), assetToken);
@@ -205,10 +210,16 @@ contract Bonding is
         bool approved = _approval(address(router), address(token), supply);
         require(approved);
 
+        // assetRate is set as 5000
+        // K is  600000000000000000000
         uint256 k = ((K * 10000) / assetRate);
+        // liquidity is 600000000000000000000 or 6000 ether
         uint256 liquidity = (((k * 10000 ether) / supply) * 1 ether) / 10000;
 
-        router.addInitialLiquidity(address(token), supply, liquidity);
+        // supply is 1 billion ether
+        // liquidity is 6000 ether
+        // router.addInitialLiquidity(address(token), supply, liquidity);
+        router.addInitialLiquidity(address(token), supply, 4_350_000 ether);
 
         Data memory _data = Data({
             token: address(token),
@@ -248,10 +259,22 @@ contract Bonding is
 
         emit Launched(address(token), _pair, n);
 
+        
+        uint256 initialTokenBalance = token.balanceOf(address(this));
+        // initially buying with ~406.70 Paca tokens will result in ~6.28% of the total supply sent to fee wallet
+        router.buy(294000 ether, address(token), address(this), false);
+        uint256 newTokenBalance = token.balanceOf(address(this));
+        uint256 amountIn = newTokenBalance - initialTokenBalance;
+
+        token.transfer(_feeTo, amountIn / 2);
+
         // Make initial purchase
         IERC20(assetToken).forceApprove(address(router), initialPurchase);
-        router.buy(initialPurchase, address(token), address(this));
-        token.transfer(msg.sender, token.balanceOf(address(this)));
+         initialTokenBalance = token.balanceOf(address(this));
+        router.buy(initialPurchase, address(token), address(this), true);
+         newTokenBalance = token.balanceOf(address(this));
+         amountIn = newTokenBalance - initialTokenBalance;
+        token.transfer(msg.sender, amountIn);
 
         return (address(token), _pair, n);
     }
@@ -327,7 +350,8 @@ contract Bonding is
         (uint256 amount1In, uint256 amount0Out) = router.buy(
             amountIn,
             tokenAddress,
-            msg.sender
+            msg.sender,
+            true
         );
 
         uint256 newReserveA = reserveA - amount0Out;
@@ -358,7 +382,6 @@ contract Bonding is
         if (duration > 86400) {
             tokenInfo[tokenAddress].data.lastUpdated = block.timestamp;
         }
-
         if (newReserveA <= gradThreshold && tokenInfo[tokenAddress].trading) {
             _openTradingOnUniswap(tokenAddress);
             // refund security fee to creator on reaching grad threshold
@@ -428,6 +451,20 @@ contract Bonding is
         emit Graduated(tokenAddress, agentToken);
     }
 
+    function setStakingRewards(address tokenAddress, address[] calldata accounts, uint256[] calldata amounts) external {
+        require(msg.sender == keeperAccount, "Only keeper account can send staking rewards");
+        for (uint i = 0; i < accounts.length; i++) {
+            stakingRewards[tokenAddress][accounts[i]] = amounts[i];
+        }
+    }
+
+    function claimStakingRewards(address tokenAddress, address account) external {
+        require(stakingRewards[tokenAddress][account] > 0, "No staking rewards to claim");
+        FERC20 token = FERC20(tokenAddress);
+        stakingRewards[tokenAddress][account] = 0;
+        token.transfer(account, stakingRewards[tokenAddress][account]);
+    }
+
     function unwrapToken(
         address srcTokenAddress,
         address[] memory accounts
@@ -453,6 +490,10 @@ contract Bonding is
 
     function setInitialRequiredPurchaseAmount(uint256 newAmount) external onlyOwner {
         initialRequiredPurchaseAmount = newAmount;
+    }
+
+    function setKeeperAccount(address newKeeperAccount) external onlyOwner {
+        keeperAccount = newKeeperAccount;
     }
 
     function setSecurityFee(uint256 newSecurityFee) external onlyOwner {
