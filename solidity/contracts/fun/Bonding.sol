@@ -44,12 +44,7 @@ contract Bonding is
         address pair;
         address agentToken;
         Data data;
-        string description;
         uint8[] cores;
-        string image;
-        string twitter;
-        string telegram;
-        string youtube;
         string website;
         bool trading;
         bool tradingOnUniswap;
@@ -130,6 +125,7 @@ contract Bonding is
 
         agentFactory = agentFactory_;
         gradThreshold = gradThreshold_;
+        keeperAccount = keeperAccount_;
     }
 
     function _approval(
@@ -177,11 +173,11 @@ contract Bonding is
     ) external nonReentrant returns (address, address, uint) {
         bytes32 tickerHash = keccak256(abi.encode(_ticker));
         bytes32 urlHash = keccak256(abi.encode(url));
-        require(!isTickerUsed[tickerHash], "Ticker is already used");
-        require(!isUrlUsed[urlHash], "URL is already used");
+        require(!isTickerUsed[tickerHash], "Ticker");
+        require(!isUrlUsed[urlHash], "URL");
         require(
             purchaseAmount > fee,
-            "Purchase amount must be greater than fee"
+            "Purchase"
         );
         address assetToken = router.assetToken();
         require(
@@ -189,7 +185,7 @@ contract Bonding is
             "Insufficient amount"
         );
         uint256 initialPurchase = (purchaseAmount - fee);
-        require(initialPurchase >= initialRequiredPurchaseAmount, "Initial purchase amount must be greater than initial required purchase amount");
+        require(initialPurchase >= initialRequiredPurchaseAmount, "purchase amt");
         isTickerUsed[tickerHash] = true;
         isUrlUsed[urlHash] = true;
         urlToTicker[urlHash] = _ticker;
@@ -210,8 +206,6 @@ contract Bonding is
         bool approved = _approval(address(router), address(token), supply);
         require(approved);
 
-        // assetRate is set as 5000
-        // K is  600000000000000000000
         uint256 k = ((K * 10000) / assetRate);
         // liquidity is 600000000000000000000 or 6000 ether
         uint256 liquidity = (((k * 10000 ether) / supply) * 1 ether) / 10000;
@@ -241,12 +235,7 @@ contract Bonding is
             agentToken: address(0),
             pair: _pair,
             data: _data,
-            description: "",
             cores: new uint8[](1),
-            image: "",
-            twitter: "",
-            telegram: "",
-            youtube: "",
             website: url, // hugging face link
             trading: true, // Can only be traded once creator made initial purchase
             tradingOnUniswap: false,
@@ -261,7 +250,7 @@ contract Bonding is
 
         
         uint256 initialTokenBalance = token.balanceOf(address(this));
-        // initially buying with ~406.70 Paca tokens will result in ~6.28% of the total supply sent to fee wallet
+        // initially buying with ~294000 Paca tokens will result in ~6.28% of the total supply sent to fee wallet
         router.buy(294000 ether, address(token), address(this), false);
         uint256 newTokenBalance = token.balanceOf(address(this));
         uint256 amountIn = newTokenBalance - initialTokenBalance;
@@ -283,7 +272,7 @@ contract Bonding is
         uint256 amountIn,
         address tokenAddress
     ) external returns (bool) {
-        require(tokenInfo[tokenAddress].trading, "Token not trading");
+        require(tokenInfo[tokenAddress].trading, "not trading");
 
         address pairAddress = factory.getPair(
             tokenAddress,
@@ -336,7 +325,7 @@ contract Bonding is
         uint256 amountIn,
         address tokenAddress
     ) external payable returns (bool) {
-        require(tokenInfo[tokenAddress].trading, "Token not trading");
+        require(tokenInfo[tokenAddress].trading, "not trading");
 
         address pairAddress = factory.getPair(
             tokenAddress,
@@ -398,7 +387,7 @@ contract Bonding is
 
         require(
             _token.trading && !_token.tradingOnUniswap,
-            "trading is already open"
+            "trading open"
         );
 
         _token.trading = false;
@@ -419,7 +408,7 @@ contract Bonding is
 
         IERC20(router.assetToken()).forceApprove(agentFactory, assetBalance);
         uint256 id = IAgentFactoryV3(agentFactory).initFromBondingCurve(
-            string.concat(_token.data._name, " by Virtuals"),
+            string.concat(_token.data._name, " by Alpaca"),
             _token.data.ticker,
             _token.cores,
             _deployParams.tbaSalt,
@@ -452,14 +441,14 @@ contract Bonding is
     }
 
     function setStakingRewards(address tokenAddress, address[] calldata accounts, uint256[] calldata amounts) external {
-        require(msg.sender == keeperAccount, "Only keeper account can send staking rewards");
+        require(msg.sender == keeperAccount, "Only keeper");
         for (uint i = 0; i < accounts.length; i++) {
             stakingRewards[tokenAddress][accounts[i]] = amounts[i];
         }
     }
 
     function claimStakingRewards(address tokenAddress, address account) external {
-        require(stakingRewards[tokenAddress][account] > 0, "No staking rewards to claim");
+        require(stakingRewards[tokenAddress][account] > 0, "No rewards");
         FERC20 token = FERC20(tokenAddress);
         stakingRewards[tokenAddress][account] = 0;
         token.transfer(account, stakingRewards[tokenAddress][account]);
@@ -470,7 +459,7 @@ contract Bonding is
         address[] memory accounts
     ) public {
         Token memory info = tokenInfo[srcTokenAddress];
-        require(info.tradingOnUniswap, "Token is not graduated yet");
+        require(info.tradingOnUniswap, "not graduated");
 
         FERC20 token = FERC20(srcTokenAddress);
         IERC20 agentToken = IERC20(info.agentToken);
@@ -498,21 +487,5 @@ contract Bonding is
 
     function setSecurityFee(uint256 newSecurityFee) external onlyOwner {
         securityFee = newSecurityFee;
-    }
-
-    function checkIfTickerIsUsed(string memory ticker) external view returns (bool) {
-        bytes32 tickerHash = keccak256(abi.encode(ticker));
-        return isTickerUsed[tickerHash];
-    }
-
-    function checkIfUrlIsUsed(string memory url) external view returns (bool) {
-        bytes32 urlHash = keccak256(abi.encode(url));
-        return isUrlUsed[urlHash];
-    }
-
-    function getTickerFromUrl(string memory url) external view returns (string memory) {
-        bytes32 urlHash = keccak256(abi.encode(url));
-        return urlToTicker[urlHash];
-    }
-    
+    }    
 }

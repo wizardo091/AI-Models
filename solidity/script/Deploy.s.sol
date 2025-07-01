@@ -42,7 +42,7 @@ contract DeployScript is Script {
 
         vm.startBroadcast(deployerPrivateKey);
 
-        TestPacaToken testPacaToken = new TestPacaToken();
+        TestPacaToken testPacaToken = TestPacaToken(0x1341F4787bA1a22fC1cD529217853a3eE1163112);
 
         console.log("TestPacaToken deployed to:", address(testPacaToken));
 
