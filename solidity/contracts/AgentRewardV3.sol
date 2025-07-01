@@ -167,7 +167,7 @@ contract AgentRewardV3 is
 
         emit NewReward(rewardIndex, virtualIds);
 
-        // We expect around 3-5 virtuals here, the loop should not exceed gas limit
+        // We expect around 3-5 Paca here, the loop should not exceed gas limit
         for (uint i = 0; i < virtualCount; i++) {
             uint256 virtualId = virtualIds[i];
             _distributeAgentReward(
