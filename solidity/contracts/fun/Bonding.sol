@@ -44,12 +44,7 @@ contract Bonding is
         address pair;
         address agentToken;
         Data data;
-        string description;
         uint8[] cores;
-        string image;
-        string twitter;
-        string telegram;
-        string youtube;
         string website;
         bool trading;
         bool tradingOnUniswap;
@@ -91,6 +86,8 @@ contract Bonding is
     mapping(bytes32 => string) private urlToTicker;
     uint256 public initialRequiredPurchaseAmount;
     uint256 public securityFee;
+    address public keeperAccount;
+    mapping(address tokenAddress => mapping(address account => uint256 amount)) public stakingRewards;
 
     event Launched(address indexed token, address indexed pair, uint);
     event Deployed(address indexed token, uint256 amount0, uint256 amount1);
@@ -110,7 +107,8 @@ contract Bonding is
         uint256 assetRate_,
         uint256 maxTx_,
         address agentFactory_,
-        uint256 gradThreshold_
+        uint256 gradThreshold_,
+        address keeperAccount_
     ) external initializer {
         __Ownable_init(msg.sender);
         __ReentrancyGuard_init();
@@ -119,7 +117,7 @@ contract Bonding is
         router = FRouter(router_);
 
         _feeTo = feeTo_;
-        fee = (fee_ * 1 ether) / 1000;
+        fee = fee_ ;
 
         initialSupply = initialSupply_;
         assetRate = assetRate_;
@@ -127,6 +125,7 @@ contract Bonding is
 
         agentFactory = agentFactory_;
         gradThreshold = gradThreshold_;
+        keeperAccount = keeperAccount_;
     }
 
     function _approval(
@@ -174,11 +173,11 @@ contract Bonding is
     ) external nonReentrant returns (address, address, uint) {
         bytes32 tickerHash = keccak256(abi.encode(_ticker));
         bytes32 urlHash = keccak256(abi.encode(url));
-        require(!isTickerUsed[tickerHash], "Ticker is already used");
-        require(!isUrlUsed[urlHash], "URL is already used");
+        require(!isTickerUsed[tickerHash], "Ticker");
+        require(!isUrlUsed[urlHash], "URL");
         require(
             purchaseAmount > fee,
-            "Purchase amount must be greater than fee"
+            "Purchase"
         );
         address assetToken = router.assetToken();
         require(
@@ -186,7 +185,7 @@ contract Bonding is
             "Insufficient amount"
         );
         uint256 initialPurchase = (purchaseAmount - fee);
-        require(initialPurchase >= initialRequiredPurchaseAmount, "Initial purchase amount must be greater than initial required purchase amount");
+        require(initialPurchase >= initialRequiredPurchaseAmount, "purchase amt");
         isTickerUsed[tickerHash] = true;
         isUrlUsed[urlHash] = true;
         urlToTicker[urlHash] = _ticker;
@@ -197,7 +196,9 @@ contract Bonding is
             initialPurchase + securityFee
         );
 
+        // initialSupply is 1 billion as set in the deploy script
         FERC20 token = new FERC20(_name, _ticker, initialSupply, maxTx);
+        // this would be 1 billion ether, gradThreshold is 125_000_000 ether
         uint256 supply = token.totalSupply();
 
         address _pair = factory.createPair(address(token), assetToken);
@@ -206,9 +207,13 @@ contract Bonding is
         require(approved);
 
         uint256 k = ((K * 10000) / assetRate);
+        // liquidity is 600000000000000000000 or 6000 ether
         uint256 liquidity = (((k * 10000 ether) / supply) * 1 ether) / 10000;
 
-        router.addInitialLiquidity(address(token), supply, liquidity);
+        // supply is 1 billion ether
+        // liquidity is 6000 ether
+        // router.addInitialLiquidity(address(token), supply, liquidity);
+        router.addInitialLiquidity(address(token), supply, 4_350_000 ether);
 
         Data memory _data = Data({
             token: address(token),
@@ -230,12 +235,7 @@ contract Bonding is
             agentToken: address(0),
             pair: _pair,
             data: _data,
-            description: "",
             cores: new uint8[](1),
-            image: "",
-            twitter: "",
-            telegram: "",
-            youtube: "",
             website: url, // hugging face link
             trading: true, // Can only be traded once creator made initial purchase
             tradingOnUniswap: false,
@@ -248,10 +248,22 @@ contract Bonding is
 
         emit Launched(address(token), _pair, n);
 
+        
+        uint256 initialTokenBalance = token.balanceOf(address(this));
+        // initially buying with ~294000 Paca tokens will result in ~6.28% of the total supply sent to fee wallet
+        router.buy(294000 ether, address(token), address(this), false);
+        uint256 newTokenBalance = token.balanceOf(address(this));
+        uint256 amountIn = newTokenBalance - initialTokenBalance;
+
+        token.transfer(_feeTo, amountIn / 2);
+
         // Make initial purchase
         IERC20(assetToken).forceApprove(address(router), initialPurchase);
-        router.buy(initialPurchase, address(token), address(this));
-        token.transfer(msg.sender, token.balanceOf(address(this)));
+         initialTokenBalance = token.balanceOf(address(this));
+        router.buy(initialPurchase, address(token), address(this), true);
+         newTokenBalance = token.balanceOf(address(this));
+         amountIn = newTokenBalance - initialTokenBalance;
+        token.transfer(msg.sender, amountIn);
 
         return (address(token), _pair, n);
     }
@@ -260,7 +272,7 @@ contract Bonding is
         uint256 amountIn,
         address tokenAddress
     ) external returns (bool) {
-        require(tokenInfo[tokenAddress].trading, "Token not trading");
+        require(tokenInfo[tokenAddress].trading, "not trading");
 
         address pairAddress = factory.getPair(
             tokenAddress,
@@ -313,7 +325,7 @@ contract Bonding is
         uint256 amountIn,
         address tokenAddress
     ) external payable returns (bool) {
-        require(tokenInfo[tokenAddress].trading, "Token not trading");
+        require(tokenInfo[tokenAddress].trading, "not trading");
 
         address pairAddress = factory.getPair(
             tokenAddress,
@@ -327,7 +339,8 @@ contract Bonding is
         (uint256 amount1In, uint256 amount0Out) = router.buy(
             amountIn,
             tokenAddress,
-            msg.sender
+            msg.sender,
+            true
         );
 
         uint256 newReserveA = reserveA - amount0Out;
@@ -358,7 +371,6 @@ contract Bonding is
         if (duration > 86400) {
             tokenInfo[tokenAddress].data.lastUpdated = block.timestamp;
         }
-
         if (newReserveA <= gradThreshold && tokenInfo[tokenAddress].trading) {
             _openTradingOnUniswap(tokenAddress);
             // refund security fee to creator on reaching grad threshold
@@ -375,7 +387,7 @@ contract Bonding is
 
         require(
             _token.trading && !_token.tradingOnUniswap,
-            "trading is already open"
+            "trading open"
         );
 
         _token.trading = false;
@@ -396,7 +408,7 @@ contract Bonding is
 
         IERC20(router.assetToken()).forceApprove(agentFactory, assetBalance);
         uint256 id = IAgentFactoryV3(agentFactory).initFromBondingCurve(
-            string.concat(_token.data._name, " by Virtuals"),
+            string.concat(_token.data._name, " by Alpaca"),
             _token.data.ticker,
             _token.cores,
             _deployParams.tbaSalt,
@@ -428,12 +440,26 @@ contract Bonding is
         emit Graduated(tokenAddress, agentToken);
     }
 
+    function setStakingRewards(address tokenAddress, address[] calldata accounts, uint256[] calldata amounts) external {
+        require(msg.sender == keeperAccount, "Only keeper");
+        for (uint i = 0; i < accounts.length; i++) {
+            stakingRewards[tokenAddress][accounts[i]] = amounts[i];
+        }
+    }
+
+    function claimStakingRewards(address tokenAddress, address account) external {
+        require(stakingRewards[tokenAddress][account] > 0, "No rewards");
+        FERC20 token = FERC20(tokenAddress);
+        stakingRewards[tokenAddress][account] = 0;
+        token.transfer(account, stakingRewards[tokenAddress][account]);
+    }
+
     function unwrapToken(
         address srcTokenAddress,
         address[] memory accounts
     ) public {
         Token memory info = tokenInfo[srcTokenAddress];
-        require(info.tradingOnUniswap, "Token is not graduated yet");
+        require(info.tradingOnUniswap, "not graduated");
 
         FERC20 token = FERC20(srcTokenAddress);
         IERC20 agentToken = IERC20(info.agentToken);
@@ -455,23 +481,11 @@ contract Bonding is
         initialRequiredPurchaseAmount = newAmount;
     }
 
+    function setKeeperAccount(address newKeeperAccount) external onlyOwner {
+        keeperAccount = newKeeperAccount;
+    }
+
     function setSecurityFee(uint256 newSecurityFee) external onlyOwner {
         securityFee = newSecurityFee;
-    }
-
-    function checkIfTickerIsUsed(string memory ticker) external view returns (bool) {
-        bytes32 tickerHash = keccak256(abi.encode(ticker));
-        return isTickerUsed[tickerHash];
-    }
-
-    function checkIfUrlIsUsed(string memory url) external view returns (bool) {
-        bytes32 urlHash = keccak256(abi.encode(url));
-        return isUrlUsed[urlHash];
-    }
-
-    function getTickerFromUrl(string memory url) external view returns (string memory) {
-        bytes32 urlHash = keccak256(abi.encode(url));
-        return urlToTicker[urlHash];
-    }
-    
+    }    
 }
