@@ -2,6 +2,7 @@
 
 import { DataTablePortfolio } from "@/components/data-table-portfolio";
 import { GradientButton } from "@/components/ui/button";
+import { DataTableTransactions } from "@/components/data-table-transactions";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 
@@ -52,7 +53,9 @@ export default function Home({
           {activeTab === "portfolio" && (
             <DataTablePortfolio address={address as string} />
           )}
-          {activeTab === "transactions" && <div>Transactions</div>}
+          {activeTab === "transactions" && (
+            <DataTableTransactions address={address as string} />
+          )}
           {activeTab === "models" && (
             <DataTablePortfolio
               address={address as string}

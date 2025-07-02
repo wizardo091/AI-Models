@@ -8,6 +8,7 @@ import PacaAI from "@/abi/PacaAI.json";
 import { config, publicClient } from "@/app/client-layout";
 import { DataTable } from "@/components/data-table";
 import { GradientButton } from "@/components/ui/button";
+import { DataTableTransactions } from "@/components/data-table-transactions";
 import { Price } from "@/components/Price";
 import { ENVS } from "@/configuration";
 import { IModel } from "@/lib/interface";
@@ -998,11 +999,12 @@ export default function CreatorModelPage({
               )}
               {activeSection === "models" && <DataTable />}
               {activeSection === "transactions" && (
-                <div className="flex items-center justify-center h-40">
-                  <span className="text-[#FFFFFF] text-xl font-medium">
-                    Coming Soon
-                  </span>
-                </div>
+                <DataTableTransactions
+                  contractAddress={
+                    isGraduated ? agentTokenAddress : tokenAddress
+                  }
+                  showAllUsers={true}
+                />
               )}
             </div>
           </div>
