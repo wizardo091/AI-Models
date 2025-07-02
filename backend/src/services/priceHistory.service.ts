@@ -414,6 +414,10 @@ class PriceHistoryService {
     bars: Bar[]
   ): Promise<void> {
     try {
+      if (bars.length === 0) {
+        return;
+      }
+
       // Convert bars to price points
       const pricePoints = bars.map((bar) => ({
         timestamp: bar.time,
@@ -421,21 +425,103 @@ class PriceHistoryService {
         high: bar.high,
         low: bar.low,
         close: bar.close,
-        volume: 0, // Default volume
+        volume: bar.volume || 0,
       }));
 
       // Upsert price history document
+      // Instead of replacing, merge new bars with existing data
+      const existing = await PriceHistory.findOne({ tokenAddress, resolution });
+
+      let mergedPricePoints = pricePoints;
+      let mergedHistoryData = {
+        s: "ok",
+        t: bars.map((b) => b.time),
+        o: bars.map((b) => b.open),
+        h: bars.map((b) => b.high),
+        l: bars.map((b) => b.low),
+        c: bars.map((b) => b.close),
+        v: bars.map((b) => b.volume || 0),
+      };
+
+      if (existing) {
+        // Merge pricePoints by timestamp, preferring new data
+        const existingPointsMap = new Map(
+          (existing.pricePoints || []).map((pt: any) => [pt.timestamp, pt])
+        );
+        for (const pt of pricePoints) {
+          existingPointsMap.set(pt.timestamp, pt);
+        }
+        mergedPricePoints = Array.from(existingPointsMap.values()).sort(
+          (a, b) => a.timestamp - b.timestamp
+        );
+
+        // Merge historyData arrays by timestamp, preferring new data
+        const oldData = existing.historyData || {};
+        const oldT = Array.isArray(oldData.t) ? oldData.t : [];
+        const oldO = Array.isArray(oldData.o) ? oldData.o : [];
+        const oldH = Array.isArray(oldData.h) ? oldData.h : [];
+        const oldL = Array.isArray(oldData.l) ? oldData.l : [];
+        const oldC = Array.isArray(oldData.c) ? oldData.c : [];
+        const oldV = Array.isArray(oldData.v) ? oldData.v : [];
+
+        // Build a map of timestamp to index for old data
+        const oldIndexMap = new Map<number, number>();
+        oldT.forEach((t: number, idx: number) => oldIndexMap.set(t, idx));
+
+        // Build a map of timestamp to new bar
+        const newBarMap = new Map<number, any>();
+        bars.forEach((bar) => newBarMap.set(bar.time, bar));
+
+        // Merge all timestamps
+        const allTimestampsSet = new Set<number>([
+          ...oldT,
+          ...bars.map((b) => b.time),
+        ]);
+        const allTimestamps = Array.from(allTimestampsSet).sort(
+          (a, b) => a - b
+        );
+
+        mergedHistoryData = {
+          s: "ok",
+          t: allTimestamps,
+          o: allTimestamps.map((t) =>
+            newBarMap.has(t)
+              ? newBarMap.get(t).open
+              : oldO[oldIndexMap.get(t) ?? -1]
+          ),
+          h: allTimestamps.map((t) =>
+            newBarMap.has(t)
+              ? newBarMap.get(t).high
+              : oldH[oldIndexMap.get(t) ?? -1]
+          ),
+          l: allTimestamps.map((t) =>
+            newBarMap.has(t)
+              ? newBarMap.get(t).low
+              : oldL[oldIndexMap.get(t) ?? -1]
+          ),
+          c: allTimestamps.map((t) =>
+            newBarMap.has(t)
+              ? newBarMap.get(t).close
+              : oldC[oldIndexMap.get(t) ?? -1]
+          ),
+          v: allTimestamps.map((t) =>
+            newBarMap.has(t)
+              ? newBarMap.get(t).volume || 0
+              : oldV[oldIndexMap.get(t) ?? -1] || 0
+          ),
+        };
+      }
+
       await PriceHistory.findOneAndUpdate(
         {
           tokenAddress,
           resolution,
-          isVirtual: true,
         },
         {
           tokenAddress,
           resolution,
-          isVirtual: true,
-          pricePoints,
+          pricePoints: mergedPricePoints,
+          historyData: mergedHistoryData,
           updatedAt: new Date(),
         },
         { upsert: true }
@@ -771,65 +857,42 @@ class PriceHistoryService {
     );
 
     try {
-      /*if (!this.cachedTokens.has(tokenAddress)) {
-        this.cachedTokens.add(tokenAddress);
-        // Don't wait for the cache to be built for the first request
-        this.updateTokenCache(tokenAddress);
+      // Get resolution in seconds
+      const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+      if (!resolutionInSeconds) {
+        return { s: "error", errmsg: "Invalid resolution" };
       }
 
-      // Try to get data from cache
+      // Try to get from cache firstAdd commentMore actions
       const cachedData = await this.getHistoryFromCache(
         tokenAddress,
-        from,
-        to,
+        fromTimestamp,
+        toTimestamp,
         resolution
       );
-      if (cachedData && cachedData.pricePoints.length > 0) {
-        logger.info(
-          `Using cached data for ${tokenAddress} at resolution ${resolution}`
-        );
 
-        // Convert cached data to UDF response format
-        const bars = cachedData.pricePoints
-          .filter((point) => point.timestamp >= from && point.timestamp <= to)
-          .map((point) => ({
-            time: point.timestamp,
-            open: point.open,
-            high: point.high,
-            low: point.low,
-            close: point.close,
-          }));
-
-        if (bars.length > 0) {
-          const times = bars.map((bar) => bar.time);
-          const opens = bars.map((bar) => bar.open);
-          const highs = bars.map((bar) => bar.high);
-          const lows = bars.map((bar) => bar.low);
-          const closes = bars.map((bar) => bar.close);
-
-          return {
-            s: "ok",
-            t: times,
-            o: opens,
-            h: highs,
-            l: lows,
-            c: closes,
-          };
+      if (cachedData && cachedData.t && cachedData.t.length > 0) {
+        // Use cached data directly, but check for array consistency
+        const { t, o, h, l, c, v } = cachedData;
+        if ([t, o, h, l, c, v].some((arr) => !arr || arr.length !== t.length)) {
+          logger.error(
+            `Cached data arrays are mismatched for ${tokenAddress} at ${resolution}`
+          );
+          return { s: "error", errmsg: "Cached data arrays are mismatched" };
         }
-      }*/
+        return cachedData;
+      }
 
-      // If we don't have cached data or it's not complete,
-      // generate bars from blockchain data (fallback to old method)
+      // If no cache or incomplete data, fetch from chain
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,
         toTimestamp,
         resolution
       );
-      // If this was a successful fetch but we don't have cache,
-      // update the cache in the background
+
       if (bars.length > 0) {
-        // this.updateTokenCache(tokenAddress);
+        await this.saveBarsToDatabase(tokenAddress, resolution, bars);
 
         const times = bars.map((bar) => bar.time);
         const opens = bars.map((bar) => bar.open);
@@ -867,24 +930,40 @@ class PriceHistoryService {
    */
   public async getHistoryFromCache(
     tokenAddress: string,
-    from: number,
-    to: number,
+    fromTimestamp: number,
+    toTimestamp: number,
     resolution: string
-  ) {
+  ): Promise<UdfHistoryResponse | null> {
     try {
-      const cachedHistory = await PriceHistory.findOne({
+      const doc = await PriceHistory.findOne({
         tokenAddress,
         resolution,
-        isVirtual: true,
-        "pricePoints.timestamp": { $gte: from, $lte: to },
+        pricePoints: {
+          $elemMatch: {
+            timestamp: { $gte: fromTimestamp, $lte: toTimestamp },
+          },
+        },
       });
 
-      return cachedHistory;
+      if (!doc?.historyData) {
+        return null;
+      }
+
+      return {
+        s: "ok",
+        t: doc.historyData.t || [],
+        o: doc.historyData.o || [],
+        h: doc.historyData.h || [],
+        l: doc.historyData.l || [],
+        c: doc.historyData.c || [],
+        v: doc.historyData.v || [],
+      };
     } catch (error) {
       logger.error(
         `Error getting history from cache for ${tokenAddress}:`,
         error
       );
+
       return null;
     }
   }
