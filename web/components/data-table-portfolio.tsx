@@ -210,7 +210,7 @@ export function DataTablePortfolio({
                   <div className="flex justify-between items-center px-4 border-b border-[#3B3B3B] pb-2 pt-2">
                     <span className="text-[#fff] text-[14px]">Market Cap</span>
                     <span className="text-white text-[14px] font-medium">
-                      {formatCurrency(Number(token.MarketCap))}
+                      {token.MarketCap}
                     </span>
                   </div>
                 </div>
