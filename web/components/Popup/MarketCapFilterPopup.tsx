@@ -87,13 +87,13 @@ export const MarketCapFilterPopup = ({
           <Button
             variant="outline"
             onClick={handleClear}
-            className="bg-transparent border-[#FFFFFF20] hover:bg-[#FFFFFF10] hover:text-[#fff] transition-colors"
+            className="bg-transparent border-[#FFFFFF20] hover:bg-[#FFFFFF10] hover:text-[#fff]"
           >
             Clear Filter
           </Button>
           <Button
             onClick={handleApply}
-            className="bg-[#FFFFFF15] hover:bg-[#FFFFFF25] transition-colors"
+            className="bg-[#FFFFFF15] hover:bg-[#FFFFFF25]"
           >
             Apply Filter
           </Button>

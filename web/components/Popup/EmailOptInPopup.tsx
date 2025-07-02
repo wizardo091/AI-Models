@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
+import { GradientButton } from "../ui/button";
 import { Input } from "../ui/input";
 
 interface EmailOptInPopupProps {
@@ -170,17 +169,18 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-3 justify-center">
-            <SecondaryButton
+            <GradientButton
               name="Maybe Later"
               onClick={onClose}
               className="w-full sm:w-auto"
-              buttonDisabled={isSubmitting}
+              disabled={isSubmitting}
             />
-            <PrimaryButton
+            <GradientButton
               name={isSubmitting ? "Submitting..." : "Submit"}
+              isActive={true}
               onClick={handleSubmit}
               disabled={!isValid || isSubmitting}
-              className={`w-full sm:w-auto ${!isValid || isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
+              className="w-full sm:w-auto"
             />
           </div>
         </div>

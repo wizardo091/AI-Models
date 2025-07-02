@@ -2,8 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
-import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
+import { GradientButton } from "../ui/button";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -31,9 +30,15 @@ const HowWorksPopupWithFirstTimeCheck = () => {
     setShowPopup(false);
   };
 
-  return <HowWorksPopup isOpen={showPopup} onClose={handleClose} router={router} />;
+  return (
+    <HowWorksPopup isOpen={showPopup} onClose={handleClose} router={router} />
+  );
 };
-const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose, router }) => {
+const HowWorksPopup: React.FC<HowWorksPopupProps> = ({
+  isOpen,
+  onClose,
+  router,
+}) => {
   const popupRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -194,7 +199,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose, router }
 
           <div className="flex flex-col sm:flex-row items-center gap-3 justify-center px-3 py-4">
             <a href="/about" target="_self" className="w-full sm:w-auto">
-              <SecondaryButton
+              <GradientButton
                 name="Read More"
                 onClick={() => {
                   onClose();
@@ -202,7 +207,8 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose, router }
                 className="w-full sm:w-auto"
               />
             </a>
-            <PrimaryButton
+            <GradientButton
+              isActive={true}
               name="I'm Ready For Singularity"
               onClick={onClose}
               className="w-full sm:w-auto"

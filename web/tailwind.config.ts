@@ -24,8 +24,6 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        PrimaryButton:
-          "linear-gradient(to bottom right, #F69C29, #F55376, #7B61FF, #6FCFB2)",
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",

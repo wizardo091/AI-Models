@@ -190,7 +190,6 @@ tr td {
   border: solid 3px #484848;
   border-left: none;
   padding-top: 10px;
-  backdrop-filter: blur(30px) !important;
   border-right: none;
   background-color: rgba(255, 255, 255, 0.04);
 }
@@ -214,7 +213,6 @@ table {
     border-top-right-radius: 8px;
     border-bottom-right-radius: 8px;
     border-left: none;
-    backdrop-filter: blur(10px);
     background: rgba(255, 255, 255, 0.04);
   }
 }
@@ -224,7 +222,6 @@ tr td:last-child {
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
   border-left: none;
-  backdrop-filter: blur(10px);
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -242,7 +239,6 @@ thead th:last-child {
   border-top-right-radius: 8px;
   border-bottom-right-radius: 8px;
   border-left: none;
-  backdrop-filter: blur(10px);
   background: rgba(255, 255, 255, 0.04);
 }
 
@@ -251,7 +247,6 @@ thead th {
   border: solid 3px #484848;
   border-left: none;
   padding-top: 10px;
-  backdrop-filter: blur(30px);
   border-right: none;
   background-color: rgba(255, 255, 255, 0.04);
   color: white;

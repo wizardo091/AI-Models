@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, GradientButton } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -26,7 +26,6 @@ import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import SecondaryButton from "./SecondaryButton";
 
 type Item = {
   Token: string;
@@ -412,7 +411,7 @@ export function DataTableModelDetail({
           <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
             Models ({tokenList?.length ?? 0})
           </span>
-          <SecondaryButton name="Add More Models" />
+          <GradientButton name="Add More Models" />
         </div>
         {/* Desktop View */}
         <div className="hidden md:block">

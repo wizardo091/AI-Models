@@ -3,8 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { ENVS } from "@/configuration";
 import { useEffect, useRef, useState } from "react";
-import PrimaryButton from "../PrimaryButton";
-import SecondaryButton from "../SecondaryButton";
+import { GradientButton } from "../ui/button";
 import BuyTokenPopup from "./BuyTokenPopup";
 
 interface CreateNewModelPopupProps {
@@ -150,7 +149,9 @@ const CreateNewModelPopup = ({
             // Extract developer and model from the HuggingFace link
             let devAndModel = "";
             // Accept both full URL and /user/model or user/model
-            let pathMatch = huggingFaceLink.match(/huggingface\.co\/([^\/?#]+)/);
+            let pathMatch = huggingFaceLink.match(
+              /huggingface\.co\/([^\/?#]+)/
+            );
             if (!pathMatch) {
               // Try if it's just /user/model or user/model
               pathMatch = huggingFaceLink.match(/([^\/?#]+)$/);
@@ -163,7 +164,11 @@ const CreateNewModelPopup = ({
               huggingFaceLink:
                 "A token for this model already exists. Please choose a different model.",
             }));
-            setExistingModelLink(devAndModel ? `https://models.alpacanetwork.ai/${devAndModel}` : "");
+            setExistingModelLink(
+              devAndModel
+                ? `https://models.alpacanetwork.ai/${devAndModel}`
+                : ""
+            );
             return;
           }
         }
@@ -349,20 +354,22 @@ const CreateNewModelPopup = ({
               <div className="flex flex-row gap-2">
                 {!isTickerOpen && (
                   <div className="flex flex-row items-center gap-3">
-                    <PrimaryButton
+                    <GradientButton
                       name="Model Details"
                       onClick={() => setIsTickerOpen(false)}
+                      isActive={true}
                     />
-                    <SecondaryButton name="Ticker" buttonDisabled={false} />
+                    <GradientButton name="Ticker" />
                   </div>
                 )}
                 {isTickerOpen && (
                   <div className="flex flex-row items-center gap-3">
-                    <SecondaryButton
+                    <GradientButton
                       name="Model Details"
                       onClick={() => setIsTickerOpen(false)}
+                      isActive={true}
                     />
-                    <PrimaryButton
+                    <GradientButton
                       name="Ticker"
                       onClick={() => setIsTickerOpen(true)}
                     />
@@ -370,7 +377,7 @@ const CreateNewModelPopup = ({
                 )}
               </div>
               <div className="flex flex-row gap-2">
-                <PrimaryButton
+                <GradientButton
                   name="Learn How It Works"
                   onClick={onOpenHowWorks}
                 />
@@ -399,9 +406,10 @@ const CreateNewModelPopup = ({
                 bonding stage, as it may lead to token loss.
               </p>
               <div className="grid mt-10">
-                <PrimaryButton
+                <GradientButton
                   name="Create AI Model Token"
                   onClick={handleTickerSubmit}
+                  isActive={true}
                 />
               </div>
             </div>
@@ -432,19 +440,21 @@ const CreateNewModelPopup = ({
                 {errors.huggingFaceLink && (
                   <div className="text-red-500">
                     {errors.huggingFaceLink}
-                    {existingModelLink && errors.huggingFaceLink === "A token for this model already exists. Please choose a different model." && (
-                      <span className="ml-2 font-semibold align-middle">
-                        <a
-                          href={existingModelLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-400 hover:text-blue-300 underline transition-colors duration-150"
-                          style={{ textDecorationThickness: '1.5px' }}
-                        >
-                          View the existing model token here
-                        </a>
-                      </span>
-                    )}
+                    {existingModelLink &&
+                      errors.huggingFaceLink ===
+                        "A token for this model already exists. Please choose a different model." && (
+                        <span className="ml-2 font-semibold align-middle">
+                          <a
+                            href={existingModelLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-400 hover:text-blue-300 underline transition-colors duration-150"
+                            style={{ textDecorationThickness: "1.5px" }}
+                          >
+                            View the existing model token here
+                          </a>
+                        </span>
+                      )}
                   </div>
                 )}
               </div>
@@ -528,7 +538,7 @@ const CreateNewModelPopup = ({
               )}
               <div className=" w-full flex gap-2 items-center justify-center">
                 <div className="w-1/2">
-                  <SecondaryButton
+                  <GradientButton
                     name="Discard"
                     onClick={() => {
                       clearErrors();
@@ -538,10 +548,11 @@ const CreateNewModelPopup = ({
                   />
                 </div>
                 <div className="w-1/2 grid">
-                  <PrimaryButton
+                  <GradientButton
                     disabled={!!errors.huggingFaceLink}
                     name="Continue"
                     onClick={handleSubmit}
+                    isActive={true}
                   />
                 </div>
               </div>

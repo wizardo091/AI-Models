@@ -1,9 +1,8 @@
 "use client";
 
 import { DataTablePortfolio } from "@/components/data-table-portfolio";
+import { GradientButton } from "@/components/ui/button";
 import { DataTableTransactions } from "@/components/data-table-transactions";
-import PrimaryButton from "@/components/PrimaryButton";
-import SecondaryButton from "@/components/SecondaryButton";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 
@@ -31,32 +30,23 @@ export default function Home({
           <div className="w-full">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4 mb-8">
               <div className="flex gap-4 mt-10">
-                {activeTab === "portfolio" ? (
-                  <PrimaryButton name="Portfolio Page" />
-                ) : (
-                  <SecondaryButton
-                    name="Portfolio Page"
-                    onClick={() => handleTabChange("portfolio")}
-                  />
-                )}
-                {activeTab === "transactions" ? (
-                  <PrimaryButton name="Transaction History" />
-                ) : (
-                  <SecondaryButton
-                    name="Transaction History"
-                    onClick={() => handleTabChange("transactions")}
-                  />
-                )}
-                {activeTab === "models" ? (
-                  <PrimaryButton name="Models Created" />
-                ) : (
-                  <SecondaryButton
-                    name="Models Created"
-                    onClick={() => handleTabChange("models")}
-                  />
-                )}
+                <GradientButton
+                  name="Portfolio Page"
+                  isActive={activeTab === "portfolio"}
+                  onClick={() => handleTabChange("portfolio")}
+                />
+                <GradientButton
+                  name="Transaction History"
+                  isActive={activeTab === "transactions"}
+                  onClick={() => handleTabChange("transactions")}
+                />
+                <GradientButton
+                  name="Models Created"
+                  isActive={activeTab === "models"}
+                  onClick={() => handleTabChange("models")}
+                />
               </div>
-              <SecondaryButton name="Find More Models" />
+              <GradientButton name="Find More Models" />
             </div>
           </div>
           {/* Portfolio */}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, GradientButton } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -29,8 +29,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
-import PrimaryButton from "./PrimaryButton";
-import SecondaryButton from "./SecondaryButton";
 import { Price } from "./Price";
 import { HowWorksPopup } from "./Popup/HowWorksPopup";
 
@@ -103,7 +101,7 @@ const columns: ColumnDef<Item>[] = [
                     {model}
                   </Link>
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
+                    <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
                       <button
                         onClick={(e) => {
                           e.preventDefault();
@@ -683,32 +681,19 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
           {/* Left Buttons */}
           <div className="flex flex-row flex-wrap gap-2">
-            {marketCapFilter ? (
-              <PrimaryButton
-                name="Market Cap"
-                onClick={() => setShowMarketCapFilter(true)}
-              />
-            ) : (
-              <SecondaryButton
-                name="Market Cap"
-                onClick={() => setShowMarketCapFilter(true)}
-              />
-            )}
-            {singularityFilter ? (
-              <PrimaryButton
-                name="Singularity"
-                onClick={() => setSingularityFilter(false)}
-              />
-            ) : (
-              <SecondaryButton
-                name="Singularity"
-                onClick={() => setSingularityFilter(true)}
-              />
-            )}
+            <GradientButton
+              name="Market Cap"
+              onClick={() => setShowMarketCapFilter(true)}
+            />
+            <GradientButton
+              name="Singularity"
+              isActive={singularityFilter}
+              onClick={() => setSingularityFilter(!singularityFilter)}
+            />
           </div>
           {/* Right Button */}
           <div className="flex flex-row gap-2">
-            <SecondaryButton
+            <GradientButton
               name="Learn How It Works"
               onClick={() => setIsPopupOpen(true)}
             />
@@ -754,7 +739,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       backgroundColor: "rgba(255, 255, 255, 0.04)",
                       borderWidth: "0px",
                     }}
-                    className="backdrop-blur-[12%]  border border-[#FFFFFF20]"
+                    className="backdrop-blur-[8px]  border border-[#FFFFFF20]"
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
@@ -762,7 +747,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           backgroundColor: "rgba(255, 255, 255, 0.04)",
                         }}
                         key={cell.id}
-                        className="py-4  backdrop-blur-[12%]"
+                        className="py-4"
                       >
                         {flexRender(
                           cell.column.columnDef.cell,
@@ -803,7 +788,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                   <Fragment key={row.id}>
                     <TableRow
                       data-state={row.getIsSelected() && "selected"}
-                      className="border backdrop-blur-[12px] bg-[#FFFFFF04] text-white"
+                      className="border backdrop-blur-[8px] bg-[#FFFFFF04] text-white"
                     >
                       <TableCell className="p-4">
                         <Link
@@ -850,7 +835,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                             </div>
 
                             <div className="flex items-center gap-2">
-                              <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
+                              <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
                                 <button
                                   onClick={(e) => {
                                     e.preventDefault();
@@ -964,7 +949,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] bg-[#FFFFFF04] text-white">
+                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[8px] bg-[#FFFFFF04] text-white">
                         <TableCell
                           colSpan={4}
                           className="p-4 border border-[#FFFFFF20]"
@@ -1068,8 +1053,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="space-x-2">
           <Button
             variant="outline"
-            size="sm"
-            className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
@@ -1077,8 +1060,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           </Button>
           <Button
             variant="outline"
-            size="sm"
-            className="rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
