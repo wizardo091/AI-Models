@@ -7,6 +7,7 @@ import FRouter from "@/abi/FRouter.json";
 import PacaAI from "@/abi/PacaAI.json";
 import { config, publicClient } from "@/app/client-layout";
 import { DataTable } from "@/components/data-table";
+import { DataTableTransactions } from "@/components/data-table-transactions";
 import PrimaryButton from "@/components/PrimaryButton";
 import SecondaryButton from "@/components/SecondaryButton";
 import { Price } from "@/components/Price";
@@ -1006,11 +1007,12 @@ export default function CreatorModelPage({
               )}
               {activeSection === "models" && <DataTable />}
               {activeSection === "transactions" && (
-                <div className="flex items-center justify-center h-40">
-                  <span className="text-[#FFFFFF] text-xl font-medium">
-                    Coming Soon
-                  </span>
-                </div>
+                <DataTableTransactions
+                  contractAddress={
+                    isGraduated ? agentTokenAddress : tokenAddress
+                  }
+                  showAllUsers={true}
+                />
               )}
             </div>
           </div>
