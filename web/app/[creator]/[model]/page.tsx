@@ -519,12 +519,12 @@ export default function CreatorModelPage({
 
   return (
     <div
-      className={`flex flex-col lg:flex-row gap-4 max-w-full items-center justify-items-center min-h-screen w-full mx-auto mt-32 ${
+      className={`flex flex-col lg:flex-row gap-4 max-w-full min-h-screen w-full mx-auto mt-32 ${
         isMobile ? "w-[100%] overflow-hidden px-4" : ""
       }`}
     >
       {/* Left Column */}
-      <div className="flex flex-col gap-4 border-[#fff] p-4 border-opacity-20 border rounded-[8px] w-full lg:w-9/12 bg-[#ffffff]/[0.06] backdrop-blur-[8px]">
+      <div className="flex flex-col gap-4 border-[#fff] p-8 border-opacity-20 border rounded-[8px] w-full h-fit lg:w-9/12 backdrop-blur-sm">
         {/* Header Section - Responsive Layout */}
         <div className="flex flex-col w-full p-4 rounded-lg">
           <div className="flex flex-col md:flex-row items-stretch justify-between gap-4">
@@ -606,15 +606,28 @@ export default function CreatorModelPage({
                         href={`https://huggingface.co/${creator}/${model}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="opacity-50 hover:opacity-100 transition-opacity"
                       >
                         <img
                           src="/huggingface.svg"
                           alt="Hugging Face"
-                          className="w-4 h-4 md:w-5 md:h-5"
+                          className="w-6 h-6 scale-100 transition-transform hover:scale-110"
                         />
                       </a>
                     </div>
+                    {tokenDetail?.hrChg24 !== undefined && (
+                      <p
+                        className={`font-bold text-lg ${
+                          tokenDetail.hrChg24 > 0
+                            ? "text-[#4CAF50]"
+                            : tokenDetail.hrChg24 < 0
+                              ? "text-[#FF6B6B]"
+                              : "text-[#ffffff95]"
+                        }`}
+                      >
+                        {tokenDetail.hrChg24 >= 0 ? "+" : "-"}
+                        {tokenDetail.hrChg24}%
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -745,63 +758,8 @@ export default function CreatorModelPage({
           Hugging Face Metrics
         </span>
 
-        <div className="flex flex-col bg-[#151515] md:flex-row justify-between items-center p-2 border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[8px] w-full mt-2">
-          {/* Mobile layout - 2 columns */}
-          <div className="grid grid-cols-2 gap-4 w-full md:hidden">
-            <div className="flex flex-col gap-2">
-              <MetricItem
-                label="Downloads"
-                value={modelData?.downloads?.toLocaleString() || "0"}
-                mobile
-              />
-              <MetricItem
-                label="Last Modified"
-                value={
-                  modelData?.lastModified
-                    ? new Date(modelData.lastModified).toLocaleDateString(
-                        "en-US",
-                        {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        }
-                      )
-                    : "Unknown"
-                }
-                mobile
-              />
-              <MetricItem
-                label="Likes"
-                value={modelData?.likes?.toLocaleString() || "0"}
-                mobile
-              />
-              <MetricItem
-                label="Author"
-                value={modelData?.author || "Unknown"}
-                mobile
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <MetricItem
-                label="Id"
-                value={modelData?.id || "Unknown"}
-                mobile
-              />
-              <MetricItem
-                label="Pipeline Tag"
-                value={modelData?.pipeline_tag || "N/A"}
-                mobile
-              />
-              <MetricItem
-                label="Private"
-                value={modelData?.private ? "Yes" : "No"}
-                mobile
-              />
-            </div>
-          </div>
-
-          {/* Desktop layout - single row */}
-          <div className="hidden md:flex md:flex-row md:justify-between md:w-full">
+        <div className="bg-[#151515] border-opacity-20 border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[8px] mt-2">
+          <div className="grid grid-cols-2 gap-4 p-4 w-full md:flex md:flex-row md:justify-between">
             <MetricItem
               label="Downloads"
               value={modelData?.downloads?.toLocaleString() || "0"}
@@ -940,7 +898,7 @@ export default function CreatorModelPage({
           <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl text-center w-full block">
             Swap
           </span>
-          <div className="flex flex-col w-full items-center border-t border-[#FFFFFF50] border-opacity-20 gap-4 pt-4">
+          <div className="flex flex-col w-full items-center border-t-[1px] border-white border-opacity-20 gap-4 pt-4">
             {/* Swap Interface */}
             <SwapInterface
               modelData={modelData}
@@ -998,26 +956,14 @@ export default function CreatorModelPage({
 const MetricItem = ({
   label,
   value,
-  mobile = false,
 }: {
   label: string;
   value: string | number;
-  mobile?: boolean;
 }) => (
   <div
-    className={`flex flex-col ${mobile ? "items-center" : "items-start"} w-full md:w-auto my-1 md:my-0`}
+    className={`flex flex-col items-center md:items-start w-full md:w-auto text-center`}
   >
-    <div
-      className={`flex flex-row w-full items-end ${mobile ? "justify-center" : "justify-start"} gap-1 font-bold text-Ubuntu text-sm md:text-base`}
-    >
-      <span className="text-[#FFFFFF50] font-regular text-xs md:text-sm">
-        {label}
-      </span>
-    </div>
-    <div
-      className={`flex flex-row w-full font-bold ${mobile ? "justify-center" : "justify-start"} gap-1 font-Ubuntu text-xs md:text-sm`}
-    >
-      {value}
-    </div>
+    <span className="text-[#FFFFFF50]">{label}</span>
+    <span>{value}</span>
   </div>
 );

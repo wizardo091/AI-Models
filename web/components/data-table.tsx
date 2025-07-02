@@ -30,7 +30,7 @@ import { useEffect, useMemo, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 import { Price } from "./Price";
-import { HowWorksPopup } from "./Popup/HowWorksPopup";
+import HowWorksPopup from "./Popup/HowWorksPopup";
 
 type Item = {
   Token: string;

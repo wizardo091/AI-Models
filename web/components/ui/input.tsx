@@ -1,13 +1,19 @@
 import { cn } from "@/lib/utils";
 import * as React from "react";
 
-const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
-  ({ className, type, ...props }, ref) => {
+interface InputProps extends React.ComponentProps<"input"> {
+  bordered?: boolean;
+}
+
+const Input = React.forwardRef<HTMLInputElement, InputProps>(
+  ({ className, type, bordered = false, ...props }, ref) => {
     return (
       <input
         type={type}
         className={cn(
-          "flex h-9 w-full rounded-md border border-input bg-transparent px-3  text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none  focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 lg:text-sm",
+          `w-full rounded-md font-normal px-3 py-2 text-lg shadow-sm bg-transparent placeholder:text-[#ffffff75]
+           focus-visible:outline-none focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-50`,
+          bordered && "bg-[#1A1A1A] border border-white border-opacity-20",
           className
         )}
         ref={ref}
@@ -19,4 +25,3 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
 Input.displayName = "Input";
 
 export { Input };
-

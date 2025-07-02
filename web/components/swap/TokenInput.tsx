@@ -75,7 +75,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
   const showMaxButton = !inputDisabled && !!onMaxClick;
 
   return (
-    <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl p-4">
+    <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl p-4 border border-[#484848]">
       <div className="flex items-center gap-2">
         <span className="text-[#666666] text-xs md:text-sm">From</span>
         <img
