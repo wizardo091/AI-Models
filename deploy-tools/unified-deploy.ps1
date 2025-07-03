@@ -27,8 +27,30 @@ $remoteScript = @'
 echo "===== Starting Remote Deployment ====="
 echo "Started at $(date)"
 
-# Clean up old files
-rm -rf ~/backend ~/udf-server
+# Clean up old files with proper permission handling
+echo "Cleaning up old files..."
+# Stop PM2 processes first to release file handles
+pm2 delete all || true
+sleep 2
+
+# Remove backend directory with sudo if needed
+if [ -d ~/backend ]; then
+    echo "Removing existing backend directory..."
+    # Try normal removal first
+    if rm -rf ~/backend; then
+        echo "Backend directory removed successfully"
+    else
+        echo "Normal removal failed, trying with sudo..."
+        sudo rm -rf ~/backend
+    fi
+fi
+
+# Remove udf-server directory
+if [ -d ~/udf-server ]; then
+    rm -rf ~/udf-server
+fi
+
+# Create fresh directories
 mkdir -p ~/backend ~/udf-server
 
 # Extract new files
@@ -149,12 +171,32 @@ module.exports = {
 };
 EOL
 
-# Create logs directory
+# Create logs directory with proper permissions
+echo "Setting up logs directory..."
 mkdir -p /home/ec2-user/backend/logs
+chmod 755 /home/ec2-user/backend/logs
+chown ec2-user:ec2-user /home/ec2-user/backend/logs
+
+# Ensure PM2 can write to logs directory
+echo "Ensuring PM2 can write to logs..."
+# Create log files with proper permissions if they don't exist
+touch /home/ec2-user/backend/logs/out.log
+touch /home/ec2-user/backend/logs/err.log
+chmod 644 /home/ec2-user/backend/logs/*.log
+chown ec2-user:ec2-user /home/ec2-user/backend/logs/*.log
 
 # Stop existing processes
+echo "Stopping existing PM2 processes..."
 pm2 delete all || true
 sleep 2
+
+# Check PM2 user and ensure it's running as ec2-user
+echo "Checking PM2 configuration..."
+if ! pm2 ping > /dev/null 2>&1; then
+    echo "PM2 daemon not running, starting it..."
+    pm2 start
+    sleep 2
+fi
 
 # Start services with PM2
 echo "Starting services with PM2..."
@@ -170,6 +212,14 @@ pm2 list
 # Verify backend is running
 echo "Verifying backend service..."
 sleep 5  # Give it a moment to start
+
+# Show current directory and permissions
+echo "Current directory: $(pwd)"
+echo "Directory contents:"
+ls -la
+echo "Logs directory permissions:"
+ls -la /home/ec2-user/backend/logs/
+
 if pm2 show backend | grep -q "online"; then
     echo "Backend service is running"
     if [ -f "dist/server.js" ]; then
@@ -180,7 +230,12 @@ if pm2 show backend | grep -q "online"; then
     fi
 else
     echo "Error: Backend service failed to start!"
+    echo "PM2 status:"
+    pm2 list
+    echo "PM2 logs:"
     pm2 logs backend --lines 20
+    echo "PM2 error logs:"
+    pm2 logs backend --err --lines 20
     exit 1
 fi
 
