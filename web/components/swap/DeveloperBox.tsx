@@ -1,13 +1,10 @@
 import React from "react";
-import { useMediaQuery } from "react-responsive";
 
-const DeveloperBox = ({ modelData, tokenAddress, style }: any) => {
-  const isMobile = useMediaQuery({ maxWidth: 767 });
-
+const DeveloperBox = ({ modelData, tokenAddress }: any) => {
   return (
     <div
-      className="flex flex-col w-full gap-3 justify-between items-center"
-      style={style}
+      className={`flex flex-col w-full p-5 md:p-[30px] gap-3 justify-between items-center
+        bg-white/5 border border-[#484848] rounded-lg backdrop-blur-md`}
     >
       <span className="text-[#FFFFFF] font-bold text-base md:text-lg lg:text-xl text-center w-full block">
         Developer

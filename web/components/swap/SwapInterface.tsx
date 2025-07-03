@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount } from "wagmi";
-import { useMediaQuery } from "react-responsive";
 import { debounce } from "lodash";
 import {
   Abi,
@@ -54,14 +53,6 @@ interface SwapInterfaceProps {
   tokenAddress: string | null;
   agentTokenAddress: string | null;
   isGraduated: boolean;
-  tokenBalances: Record<string, string>;
-  setTokenBalances: React.Dispatch<
-    React.SetStateAction<Record<string, string>>
-  >;
-  usdEquivalent: string;
-  setUsdEquivalent: React.Dispatch<React.SetStateAction<string>>;
-  outputUsdEquivalent: string;
-  setOutputUsdEquivalent: React.Dispatch<React.SetStateAction<string>>;
   tokenDetail: TokenDetail | undefined;
   ticker: string | null;
 }
@@ -71,12 +62,6 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   tokenAddress,
   agentTokenAddress,
   isGraduated,
-  tokenBalances,
-  setTokenBalances,
-  usdEquivalent,
-  setUsdEquivalent,
-  outputUsdEquivalent,
-  setOutputUsdEquivalent,
   tokenDetail,
   ticker,
 }) => {
@@ -87,7 +72,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [isApproving, setIsApproving] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
-  const isMobile = useMediaQuery({ maxWidth: 767 });
+  const [tokenBalances, setTokenBalances] = useState<Record<string, string>>({
+    PACA: "0",
+    USDC: "0",
+    WETH: "0",
+    model: "0",
+  });
+  const [usdEquivalent, setUsdEquivalent] = useState("0.00");
+  const [outputUsdEquivalent, setOutputUsdEquivalent] = useState("0.00");
 
   const tokens: TokenDetails = {
     PACA: {
@@ -575,91 +567,99 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   ]);
 
   return (
-    <div className="flex flex-col w-full gap-4">
-      {/* From Token */}
-      <TokenInput
-        isBuyMode={isBuyMode}
-        isFromToken={true}
-        selectedToken={selectedToken}
-        tokens={tokens}
-        modelData={modelData}
-        ticker={ticker}
-        tokenBalances={tokenBalances}
-        inputValue={fromAmount}
-        onInputChange={setFromAmount}
-        inputDisabled={isApproving || isSwapping}
-        usdEquivalent={usdEquivalent}
-        onMaxClick={() =>
-          setFromAmount(
-            isBuyMode ? tokens[selectedToken].balance : tokenBalances.model
-          )
-        }
-        onTokenSelect={setSelectedToken}
-      />
+    <div
+      className={`flex flex-col w-full bg-white/5 border-2 border-[#484848] rounded-lg p-5 lg:p-8 gap-5 backdrop-blur-xl`}
+    >
+      <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl text-center w-full block">
+        Swap
+      </span>
+      <div className="flex flex-col w-full items-center border-t-[1px] border-white border-opacity-20 gap-4 pt-4">
+        <div className="flex flex-col w-full gap-4">
+          {/* From Token */}
+          <TokenInput
+            isBuyMode={isBuyMode}
+            isFromToken={true}
+            selectedToken={selectedToken}
+            tokens={tokens}
+            modelData={modelData}
+            ticker={ticker}
+            tokenBalances={tokenBalances}
+            inputValue={fromAmount}
+            onInputChange={setFromAmount}
+            inputDisabled={isApproving || isSwapping}
+            usdEquivalent={usdEquivalent}
+            onMaxClick={handleMaxClick}
+            onTokenSelect={setSelectedToken}
+          />
 
-      {/* Swap Icon */}
-      <div
-        className="relative h-8 md:h-10 w-full flex items-center justify-center cursor-pointer"
-        onClick={() => {
-          setIsBuyMode(!isBuyMode);
-          setFromAmount("");
-          setToAmount("");
-          setUsdEquivalent("0.00");
-          setOutputUsdEquivalent("0.00");
-        }}
-      >
-        <div className="absolute bg-[#0D0D0D] p-1 md:p-2 rounded-full">
-          <div className="bg-[#151515] p-1 md:p-2 rounded-full border border-[#333333] hover:bg-[#252525]">
-            <img src="/swap.svg" alt="Swap" className="w-4 h-4 md:w-5 md:h-5" />
+          {/* Swap Icon */}
+          <div
+            className="relative h-8 md:h-10 w-full flex items-center justify-center cursor-pointer"
+            onClick={() => {
+              setIsBuyMode(!isBuyMode);
+              setFromAmount("");
+              setToAmount("");
+              setUsdEquivalent("0.00");
+              setOutputUsdEquivalent("0.00");
+            }}
+          >
+            <div className="absolute bg-[#0D0D0D] p-1 md:p-2 rounded-full">
+              <div className="bg-[#151515] p-1 md:p-2 rounded-full border border-[#333333] hover:bg-[#252525]">
+                <img
+                  src="/swap.svg"
+                  alt="Swap"
+                  className="w-4 h-4 md:w-5 md:h-5"
+                />
+              </div>
+            </div>
           </div>
+
+          {/* To Token */}
+          <TokenInput
+            isBuyMode={isBuyMode}
+            isFromToken={false}
+            selectedToken={selectedToken}
+            tokens={tokens}
+            modelData={modelData}
+            ticker={ticker}
+            tokenBalances={tokenBalances}
+            inputValue={toAmount}
+            inputDisabled={true}
+            usdEquivalent={outputUsdEquivalent}
+            onTokenSelect={setSelectedToken}
+          />
+
+          {/* Swap Button */}
+          {isConnected ? (
+            <GradientButton
+              name={
+                isApproving
+                  ? "Approving..."
+                  : isSwapping
+                    ? "Swapping..."
+                    : isBuyMode
+                      ? "Buy"
+                      : "Sell"
+              }
+              isActive={true}
+              onClick={handleSwap}
+              disabled={isApproving || isSwapping}
+            />
+          ) : (
+            <div
+              className="w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl"
+              style={{
+                backgroundImage:
+                  "linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)",
+              }}
+            >
+              <button className="w-full h-12 md:h-14 rounded-xl font-medium text-base md:text-lg bg-[#151515] text-white hover:bg-opacity-90 transition-all">
+                Connect Wallet
+              </button>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* To Token */}
-      <TokenInput
-        isBuyMode={isBuyMode}
-        isFromToken={false}
-        selectedToken={selectedToken}
-        tokens={tokens}
-        modelData={modelData}
-        ticker={ticker}
-        tokenBalances={tokenBalances}
-        inputValue={toAmount}
-        inputDisabled={true}
-        usdEquivalent={outputUsdEquivalent}
-        onTokenSelect={setSelectedToken}
-      />
-
-      {/* Swap Button */}
-      {isConnected ? (
-        <GradientButton
-          name={
-            isApproving
-              ? "Approving..."
-              : isSwapping
-                ? "Swapping..."
-                : isBuyMode
-                  ? "Buy"
-                  : "Sell"
-          }
-          isActive={true}
-          onClick={handleSwap}
-          disabled={isApproving || isSwapping}
-          className={isMobile ? "text-sm py-1.5 px-3" : ""}
-        />
-      ) : (
-        <div
-          className="w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl"
-          style={{
-            backgroundImage:
-              "linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)",
-          }}
-        >
-          <button className="w-full h-12 md:h-14 rounded-xl font-medium text-base md:text-lg bg-[#151515] text-white hover:bg-opacity-90 transition-all">
-            Connect Wallet
-          </button>
-        </div>
-      )}
     </div>
   );
 };
