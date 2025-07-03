@@ -8,9 +8,12 @@ const TokenMetric = ({ label, value }: any) => (
   </div>
 );
 
-const TokenDataBox = ({ tokenDetail, holderCount, style }: any) => {
+const TokenDataBox = ({ tokenDetail, holderCount }: any) => {
   return (
-    <div className="flex flex-col w-full gap-4" style={style}>
+    <div
+      className="flex flex-col w-full p-5 md:p-[30px] gap-3 justify-between items-center
+        bg-white/5 border border-[#484848] rounded-lg backdrop-blur-md"
+    >
       <span className="text-[#FFFFFF] font-bold text-lg md:text-xl text-center w-full block">
         Token Data
       </span>
