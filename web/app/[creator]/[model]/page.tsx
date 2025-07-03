@@ -732,6 +732,7 @@ export default function CreatorModelPage({
               </div>
           </div>
         </div>
+      </div>
 
         {/* Chart Section */}
         <div className="flex flex-col w-full mt-4 mb-6">
