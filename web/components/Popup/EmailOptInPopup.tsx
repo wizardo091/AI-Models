@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { GradientButton } from "../ui/button";
 import { Input } from "../ui/input";
+import Popup from "./Popup";
 
 interface EmailOptInPopupProps {
   isOpen: boolean;
@@ -20,36 +21,12 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
     text: string;
     type: "success" | "error";
   } | null>(null);
-  const popupRef = useRef<HTMLDivElement>(null);
 
   // Validate email format
   useEffect(() => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     setIsValid(emailRegex.test(email));
   }, [email]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        popupRef.current &&
-        !popupRef.current.contains(event.target as Node)
-      ) {
-        onClose();
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      // Prevent body scrolling when popup is open
-      document.body.style.overflow = "hidden";
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      // Restore body scrolling when popup is closed
-      document.body.style.overflow = "auto";
-    };
-  }, [isOpen, onClose]);
 
   const handleSubmit = async () => {
     if (isValid) {
@@ -101,91 +78,61 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
   };
 
   if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-md flex items-center justify-center z-50 p-2 sm:p-4 overflow-y-auto">
-      <div
-        ref={popupRef}
-        className="bg-[#0B0B0B] border-opacity-20 border border-[#FFF] rounded-lg w-full max-w-[500px] pt-1 backdrop-blur-lg relative max-h-[90vh] overflow-y-auto"
-      >
-        <div className="sticky top-0 z-10 bg-[#0B0B0B] flex items-center justify-between gap-2 border-opacity-20 p-2 border-b border-[#FFF] text-[16px] sm:text-[21px] font-bold font-Ubuntu">
-          Opt-in for Airdrops
-          <button
-            onClick={onClose}
-            className="text-white hover:text-gray-300"
-            aria-label="Close"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+    <Popup isOpen={isOpen} onClose={onClose} title={<p>Opt-in for Airdrops</p>}>
+      <div className="p-4 sm:p-6">
+        <div className="text-[14px] sm:text-[18px] font-Ubuntu text-center mb-6">
+          Enter your email to receive updates about future airdrops and
+          opportunities
         </div>
 
-        <div className="p-4 sm:p-6">
-          <div className="text-[14px] sm:text-[18px] font-Ubuntu text-center mb-6">
-            Enter your email to receive updates about future airdrops and
-            opportunities
+        {message && (
+          <div
+            className={`mb-4 p-3 rounded-md text-sm ${
+              message.type === "success"
+                ? "bg-green-900 text-green-200"
+                : "bg-red-900 text-red-200"
+            }`}
+          >
+            {message.text}
           </div>
+        )}
 
-          {message && (
-            <div
-              className={`mb-4 p-3 rounded-md text-sm ${
-                message.type === "success"
-                  ? "bg-green-900 text-green-200"
-                  : "bg-red-900 text-red-200"
-              }`}
-            >
-              {message.text}
-            </div>
-          )}
+        <div className="mb-6">
+          <Input
+            placeholder="youremail@example.com"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="bg-[#151515] border border-[#FFF] border-opacity-20 p-3 sm:p-4 rounded-md w-full"
+            disabled={isSubmitting}
+          />
+        </div>
 
-          <div className="mb-6">
-            <Input
-              placeholder="youremail@example.com"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="bg-[#151515] border border-[#FFF] border-opacity-20 p-3 sm:p-4 rounded-md w-full"
-              disabled={isSubmitting}
-            />
-          </div>
+        <div className="text-[12px] text-gray-400 mb-6 text-center">
+          By submitting your email, you agree to our{" "}
+          <a href="/privacy" className="underline">
+            Privacy Policy
+          </a>
+        </div>
 
-          <div className="text-[12px] text-gray-400 mb-6 text-center">
-            By submitting your email, you agree to our{" "}
-            <a href="/privacy" className="underline">
-              Privacy Policy
-            </a>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3 justify-center">
-            <GradientButton
-              name="Maybe Later"
-              onClick={onClose}
-              className="w-full sm:w-auto"
-              disabled={isSubmitting}
-            />
-            <GradientButton
-              name={isSubmitting ? "Submitting..." : "Submit"}
-              isActive={true}
-              onClick={handleSubmit}
-              disabled={!isValid || isSubmitting}
-              className="w-full sm:w-auto"
-            />
-          </div>
+        <div className="flex flex-col sm:flex-row items-center gap-3 justify-center">
+          <GradientButton
+            name="Maybe Later"
+            onClick={onClose}
+            className="w-full sm:w-auto"
+            disabled={isSubmitting}
+          />
+          <GradientButton
+            name={isSubmitting ? "Submitting..." : "Submit"}
+            isActive={true}
+            onClick={handleSubmit}
+            disabled={!isValid || isSubmitting}
+            className="w-full sm:w-auto"
+          />
         </div>
       </div>
-    </div>
+    </Popup>
   );
 };
 
