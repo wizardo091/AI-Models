@@ -123,12 +123,12 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   };
 
   const approveTokens = async (amount: number) => {
-    const fee = (await readContract(config, {
+    const securityFee = (await readContract(config, {
       address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
       abi: Bonding.abi,
-      functionName: "fee",
+      functionName: "securityFee",
     })) as bigint;
-    const approveAmount = parseEther(amount.toString()) + fee;
+    const approveAmount = parseEther(amount.toString()) + securityFee;
 
     try {
       toast.loading("Approving PACA tokens...", { id: "approve" });
