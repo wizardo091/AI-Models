@@ -33,7 +33,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   onSuccess,
 }) => {
   const account = useAccount();
-  const [pacaAmount, setPacaAmount] = useState(1000);
+  const [pacaAmount, setPacaAmount] = useState(25000);
   const [errorMessage, setErrorMessage] = useState("");
   const [balanceState, setBalanceState] = useState({
     data: undefined as bigint | undefined,
@@ -260,7 +260,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
         <div>
           <p className="text-xl font-bold pb-1">$PACA</p>
           <Input
-            placeholder="1000"
+            placeholder="25000"
             type="number"
             bordered
             onChange={(e) => handlePacaChange(e.target.value)}
@@ -329,7 +329,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             </div>
             <div>
               <div className="flex flex-row items-center justify-center gap-2">
-                <span>100</span>
+                <span>25000</span>
                 <img
                   src="./AlpacaSmallLogo.svg"
                   alt="Deepseek"
@@ -368,7 +368,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
           <div className="py-3 flex flex-row items-start justify-between w-full">
             <span>Total</span>
             <div className="flex flex-row items-center justify-center gap-2">
-              <span>{pacaAmount + 100}</span>
+              <span>{pacaAmount + 25000}</span>
               <img
                 src="./AlpacaSmallLogo.svg"
                 alt="$PACA"
