@@ -124,6 +124,17 @@ export default function Navbar() {
               isActive={true}
               onClick={() => setIsOpenNewModel(true)}
             />
+            <GradientButton
+              className="bg-[#0B0B0B]"
+              name="Buy $PACA"
+              onClick={() =>
+                window.open(
+                  "https://app.uniswap.org/explore/tokens/base/0x3639e6f4c224ebd1bf6373c3d97917d33e0492bb",
+                  "_blank"
+                )
+              }
+              isActive={true}
+            />
             <ConnectWalletButton />
           </div>
 
@@ -158,45 +169,49 @@ export default function Navbar() {
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <ul
-                    className="grid gap-3 p-4 bg-[#000] border-opacity-20 border border-[#FFF]"
+                    className="grid gap-3 p-4 bg-[#151515] w-max text-white border-opacity-20 border border-white"
                     onMouseEnter={() => handleMouseEnter("dropdown")}
                     onMouseLeave={handleMouseLeave}
                   >
                     {/* Create New Model Button */}
-                    <li className="row-span-3 ">
-                      <NavigationMenuLink asChild>
-                        <GradientButton
-                          className="w-fit"
-                          name="Developers"
-                          onClick={() => router.push("/developers")}
-                        />
-                      </NavigationMenuLink>
-                    </li>
-                    <li className="row-span-3 ">
-                      <NavigationMenuLink asChild>
-                        <GradientButton
-                          className="w-fit"
-                          name="Portfolio"
-                          onClick={() => router.push("/portfolio")}
-                        />
-                      </NavigationMenuLink>
-                    </li>
-                    <li className="row-span-3 ">
-                      <NavigationMenuLink asChild>
-                        <GradientButton
-                          className="w-fit"
-                          name="Create New Model"
-                          isActive={true}
-                          onClick={() => setIsOpenNewModel(true)}
-                        />
-                      </NavigationMenuLink>
-                    </li>
-                    {/* Connect Button */}
-                    <li className="row-span-3 ">
-                      <NavigationMenuLink asChild>
-                        <ConnectWalletButton />
-                      </NavigationMenuLink>
-                    </li>
+                    <NavigationMenuLink asChild>
+                      <GradientButton
+                        className="bg-[#0B0B0B]"
+                        name="Developers"
+                        onClick={() => router.push("/developers")}
+                      />
+                    </NavigationMenuLink>
+                    <NavigationMenuLink asChild>
+                      <GradientButton
+                        className="bg-[#0B0B0B]"
+                        name="Portfolio"
+                        onClick={() => router.push("/portfolio")}
+                      />
+                    </NavigationMenuLink>
+                    <NavigationMenuLink asChild>
+                      <GradientButton
+                        className="bg-[#0B0B0B]"
+                        name="Create New Model"
+                        isActive={true}
+                        onClick={() => setIsOpenNewModel(true)}
+                      />
+                    </NavigationMenuLink>
+                    <NavigationMenuLink asChild>
+                      <GradientButton
+                        className="bg-[#0B0B0B]"
+                        name="Buy $PACA"
+                        onClick={() =>
+                          window.open(
+                            "https://app.uniswap.org/explore/tokens/base/0x3639e6f4c224ebd1bf6373c3d97917d33e0492bb",
+                            "_blank"
+                          )
+                        }
+                        isActive={true}
+                      />
+                    </NavigationMenuLink>
+                    <NavigationMenuLink asChild>
+                      <ConnectWalletButton />
+                    </NavigationMenuLink>
                   </ul>
                 </NavigationMenuContent>
               </NavigationMenuItem>

@@ -914,7 +914,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                             <Price
                               value={Number(row.getValue("priceInPaca"))}
                             />{" "}
-                            $PACA
+                            <span className="hidden md:inline">PACA</span>
                           </div>
                         </div>
                       </TableCell>

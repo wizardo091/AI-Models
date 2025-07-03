@@ -63,7 +63,7 @@ export default function RootLayout({
           <main className="flex min-h-screen flex-col items-center justify-center">
             {/* 3D Background */}
             <div
-              className="absolute inset-0 z-0 hidden lg:block"
+              className="fixed inset-0 z-0"
               style={{ pointerEvents: "none" }}
             >
               <Spline scene="https://prod.spline.design/lNb0tvYWsjwHIllK/scene.splinecode" />
