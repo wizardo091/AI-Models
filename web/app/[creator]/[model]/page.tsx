@@ -730,9 +730,9 @@ export default function CreatorModelPage({
                   Price USD
                 </div>
               </div>
+            </div>
           </div>
         </div>
-      </div>
 
         {/* Chart Section */}
         <div className="flex flex-col w-full mt-4 mb-6">
@@ -881,13 +881,10 @@ export default function CreatorModelPage({
             {activeSection === "models" && <DataTable />}
             {activeSection === "transactions" && (
               <DataTableTransactions
-                contractAddress={
-                  isGraduated ? agentTokenAddress : tokenAddress
-                }
+                contractAddress={isGraduated ? agentTokenAddress : tokenAddress}
                 showAllUsers={true}
               />
             )}
-          </div>
           </div>
         </div>
       </div>
