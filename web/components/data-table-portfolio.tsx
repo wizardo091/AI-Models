@@ -233,7 +233,7 @@ export function DataTablePortfolio({
       {/* Empty State */}
       {tokenList.length === 0 && (
         <div className="text-center py-12">
-          <div className="text-[#FFFFFF50] text-[18px] font-medium">
+          <div className="text-white/75 text-2xl font-medium">
             No models found in your portfolio
           </div>
         </div>

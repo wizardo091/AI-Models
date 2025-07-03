@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import React from "react";
 import { GradientButton } from "../ui/button";
 import Popup from "./Popup";
+import Link from "next/link";
 
 interface HowWorksPopupProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ const Card = ({
   return (
     <div
       className={`flex flex-col items-center bg-[#151515] border border-white border-opacity-20 rounded-md
-    text-center text-xl gap-2 p-4 w-full`}
+    text-center text-lg md:text-xl gap-2 p-4 w-full`}
     >
       <p className="font-bold">{title}</p>
       <p>{description}</p>
@@ -37,16 +38,21 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
         <div className="flex justify-center items-center w-full">
           <div className="text-xl text-center">
             All $Paca model tokens are connected to live AI models on{" "}
-            <a href="https://huggingface.co/" className="underline">
+            <a
+              href="https://huggingface.co/"
+              target="_blank"
+              className="underline"
+            >
               HuggingFace.com
             </a>
-            <br /> They're <span className="text-[#FF4E00]">fair-launched</span>{" "}
-            with <span className="text-[#FF4E00]">no presale</span> and{" "}
+            <br className="hidden md:block" /> They're{" "}
+            <span className="text-[#FF4E00]">fair-launched</span> with{" "}
+            <span className="text-[#FF4E00]">no presale</span> and{" "}
             <span className="text-[#FF4E00]">no team allocation</span>.
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 px-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:px-4">
           <Card
             title="🤗 [ 1 ] Model Selection"
             description="Pick a top AI model from Hugging Face (eg: DeepSeek-R1)"
@@ -66,55 +72,41 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
         </div>
 
         <div>
-          <div className="flex flex-row justify-center items-center gap-4 text-lg">
-            <a
-              href="/privacy"
-              target="_self"
-              className="cursor-pointer hover:underline"
-            >
+          <div className="flex flex-row justify-center items-center gap-1 md:gap-4 text-lg">
+            <Link href="/privacy" className="cursor-pointer hover:underline">
               [ Privacy Policy ]
-            </a>{" "}
-            <a
-              href="/about-fees"
-              target="_self"
-              className="cursor-pointer hover:underline"
-            >
+            </Link>
+            <Link href="/about-fees" className="cursor-pointer hover:underline">
               [ About & Fees ]
-            </a>{" "}
-            <a
-              href="/terms"
-              target="_self"
-              className="cursor-pointer hover:underline"
-            >
+            </Link>
+            <Link href="/terms" className="cursor-pointer hover:underline">
               [ Terms & Conditions ]
-            </a>
+            </Link>
           </div>
 
-          <p className="text-xl font-bold text-center pt-2 pb-4">
+          <p className="md:text-xl font-bold text-center pt-2 pb-4">
             By clicking these buttons you agree to the terms & conditions and
             certify that you are over 18.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 justify-center">
-            <a href="/about" target="_self" className="w-full sm:w-auto">
-              <GradientButton
-                name="Read More"
-                onClick={() => {
-                  onClose();
-                }}
-                className="w-full sm:w-auto"
-              />
-            </a>
+          <div className="flex flex-row items-center gap-3 justify-center">
+            <GradientButton
+              name="Read More"
+              onClick={() => {
+                onClose();
+              }}
+              width="min-w-fit"
+            />
             <GradientButton
               isActive={true}
               name="I'm Ready For Singularity"
               onClick={onClose}
-              className="w-full sm:w-auto"
+              width="w-full sm:w-fit"
             />
           </div>
         </div>
 
-        <p className="text-lg text-center py-2 px-4">
+        <p className="md:text-lg text-center py-2 px-4">
           <b>Model Development Fees:</b> A 1% fee applies to all $Paca model
           token trades. An additional 2<span className="font-serif">π</span>{" "}
           (6.3%) from $Model token trades is set aside. 1

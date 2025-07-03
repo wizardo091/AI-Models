@@ -35,37 +35,23 @@ export const ConnectWalletButton = () => {
             {(() => {
               if (!connected) {
                 return (
-                  <div className="w-full grid">
-                    <GradientButton
-                      isActive={true}
-                      onClick={openConnectModal}
-                      name="Connect Wallet"
-                    />
-                  </div>
+                  <GradientButton
+                    isActive={true}
+                    onClick={openConnectModal}
+                    name="Connect Wallet"
+                    width="w-full"
+                  />
                 );
               }
 
               if (chain.unsupported) {
                 return (
-                  <div
-                    className="rounded-[8px] bg-custom-gradient p-[2px] inline-block w-auto cursor-pointer"
+                  <GradientButton
+                    className="text-white"
                     onClick={openChainModal}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        openChainModal();
-                      }
-                    }}
-                  >
-                    <div className="rounded-[8px] backdrop-blur-[42%] bg-cover p-[2px] bg-[#151515] w-auto">
-                      <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px] w-auto">
-                        <div className="w-auto px-[5px] py-[8px] sm:px-6 md:px-8 text-white whitespace-nowrap text-[14px] md:text-[18px]">
-                          Wrong Network
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                    name="Wrong Network"
+                    width="w-full"
+                  />
                 );
               }
 
@@ -74,6 +60,7 @@ export const ConnectWalletButton = () => {
                   className="text-white"
                   onClick={openAccountModal}
                   name={account.displayName}
+                  width="w-full"
                 />
               );
             })()}
