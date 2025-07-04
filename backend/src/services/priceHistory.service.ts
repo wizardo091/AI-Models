@@ -1,7 +1,5 @@
 import { BigNumber, ethers } from "ethers";
 import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
-import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
-import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
 import tokenService from "./tokenService";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
@@ -863,34 +861,12 @@ class PriceHistoryService {
         return { s: "error", errmsg: "Invalid resolution" };
       }
 
-      // Try to get from cache firstAdd commentMore actions
-      const cachedData = await this.getHistoryFromCache(
-        tokenAddress,
-        fromTimestamp,
-        toTimestamp,
-        resolution
-      );
-
-      if (cachedData && cachedData.t && cachedData.t.length > 0) {
-        // Use cached data directly, but check for array consistency
-        const { t, o, h, l, c, v } = cachedData;
-        if ([t, o, h, l, c, v].some((arr) => !arr || arr.length !== t.length)) {
-          logger.error(
-            `Cached data arrays are mismatched for ${tokenAddress} at ${resolution}`
-          );
-          return { s: "error", errmsg: "Cached data arrays are mismatched" };
-        }
-        return cachedData;
-      }
-
-      // If no cache or incomplete data, fetch from chain
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,
         toTimestamp,
         resolution
       );
-
       if (bars.length > 0) {
         await this.saveBarsToDatabase(tokenAddress, resolution, bars);
 
@@ -922,49 +898,6 @@ class PriceHistoryService {
         s: "error",
         errmsg: `Failed to retrieve price history: ${error}`,
       };
-    }
-  }
-
-  /**
-   * Get history from cache
-   */
-  public async getHistoryFromCache(
-    tokenAddress: string,
-    fromTimestamp: number,
-    toTimestamp: number,
-    resolution: string
-  ): Promise<UdfHistoryResponse | null> {
-    try {
-      const doc = await PriceHistory.findOne({
-        tokenAddress,
-        resolution,
-        pricePoints: {
-          $elemMatch: {
-            timestamp: { $gte: fromTimestamp, $lte: toTimestamp },
-          },
-        },
-      });
-
-      if (!doc?.historyData) {
-        return null;
-      }
-
-      return {
-        s: "ok",
-        t: doc.historyData.t || [],
-        o: doc.historyData.o || [],
-        h: doc.historyData.h || [],
-        l: doc.historyData.l || [],
-        c: doc.historyData.c || [],
-        v: doc.historyData.v || [],
-      };
-    } catch (error) {
-      logger.error(
-        `Error getting history from cache for ${tokenAddress}:`,
-        error
-      );
-
-      return null;
     }
   }
 
