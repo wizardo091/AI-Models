@@ -2,6 +2,18 @@ import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import priceHistoryService from "../services/priceHistory.service";
 
+export const RESOLUTIONS = [
+  "1",
+  "5",
+  "15",
+  "30",
+  "60",
+  "240",
+  "1D",
+  "1W",
+  "1M",
+];
+
 export const UpdateHistory = async (
   tokenAddress: string,
   resolution?: string,
@@ -25,16 +37,14 @@ export const UpdateHistory = async (
       "30": { from: now - 600000, to: now }, // 30min: ~7 days
       "60": { from: now - 1200000, to: now }, // 1hour: ~14 days
       "240": { from: now - 4800000, to: now }, // 4hour: ~55 days
-      D: { from: now - 365 * 24 * 60 * 60, to: now }, // 1day: 1 year
-      W: { from: 1547078400, to: now }, // 1week: since Jan 2019
-      M: { from: 880934400, to: now }, // 1month: since 1997
+      "1D": { from: now - 365 * 24 * 60 * 60, to: now }, // 1day: 1 year
+      "1W": { from: 1547078400, to: now }, // 1week: since Jan 2019
+      "1M": { from: 880934400, to: now }, // 1month: since 1997
     };
 
     // We'll make a request for each common resolution to ensure all resolution caches are updated
     // If resolution is provided, only process that specific one
-    const resolutions = resolution
-      ? [resolution]
-      : ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
+    const resolutions = resolution ? [resolution] : RESOLUTIONS;
 
     for (const res of resolutions) {
       try {

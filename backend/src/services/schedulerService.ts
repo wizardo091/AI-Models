@@ -1,6 +1,6 @@
 import logger from "../config/logger";
 import PriceHistorySchedule from "../models/PriceHistorySchedule";
-import { UpdateHistory } from "../utils/HistoryUpdate";
+import { UpdateHistory, RESOLUTIONS } from "../utils/HistoryUpdate";
 
 // Map resolution to interval in seconds
 const RESOLUTION_INTERVALS: Record<string, number> = {
@@ -10,9 +10,9 @@ const RESOLUTION_INTERVALS: Record<string, number> = {
   "30": 30 * 60, // 30 minutes
   "60": 60 * 60, // 1 hour
   "240": 4 * 60 * 60, // 4 hours
-  D: 24 * 60 * 60, // 1 day
-  W: 7 * 24 * 60 * 60, // 1 week
-  M: 30 * 24 * 60 * 60, // ~1 month (approximation)
+  "1D": 24 * 60 * 60, // 1 day
+  "1W": 7 * 24 * 60 * 60, // 1 week
+  "1M": 30 * 24 * 60 * 60, // ~1 month (approximation)
 };
 
 class PriceHistorySchedulerService {
@@ -166,7 +166,8 @@ class PriceHistorySchedulerService {
     resolutions?: string[]
   ): Promise<void> {
     try {
-      const resolutionsToSchedule = resolutions || Object.keys(RESOLUTION_INTERVALS);
+      const resolutionsToSchedule =
+        resolutions || Object.keys(RESOLUTION_INTERVALS);
       // Process smaller batches to avoid memory issues
       const batchSize = 3;
       const totalBatches = Math.ceil(resolutionsToSchedule.length / batchSize);
@@ -313,7 +314,7 @@ class PriceHistorySchedulerService {
     from?: number,
     to?: number
   ): Promise<void> {
-    const resList = resolutions || ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
+    const resList = resolutions || RESOLUTIONS;
     for (const res of resList) {
       await UpdateHistory(tokenAddress, res, from, to);
     }

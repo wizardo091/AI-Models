@@ -10,6 +10,7 @@ import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
 import { monitorMemory } from "../utils/memoryMonitor";
 import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
+import { RESOLUTIONS } from "../utils/HistoryUpdate";
 
 interface PriceHistoryPoint {
   price: number;
@@ -231,8 +232,7 @@ class PriceHistoryService {
       );
 
       // Store price history for different resolutions
-      const resolutions = ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
-      for (const resolution of resolutions) {
+      for (const resolution of RESOLUTIONS) {
         const resolutionInSeconds = this.getResolutionInSeconds(resolution);
         const bars = this.generateBarsFromPriceHistory(
           priceHistory,

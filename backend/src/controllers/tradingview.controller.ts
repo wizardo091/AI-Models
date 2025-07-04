@@ -3,7 +3,7 @@ import priceHistoryService from "../services/priceHistory.service";
 import logger from "../config/logger";
 import { SymbolInfo, UdfConfiguration } from "../types/tradingview";
 import { UpdateHistory } from "../utils/HistoryUpdate";
-import PriceHistory from "../models/PriceHistory";
+import { RESOLUTIONS } from "../utils/HistoryUpdate";
 
 class TradingViewController {
   constructor() {
@@ -28,7 +28,7 @@ class TradingViewController {
   // UDF Config endpoint
   public async getConfig() {
     const config: UdfConfiguration = {
-      supported_resolutions: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
+      supported_resolutions: RESOLUTIONS,
       supports_marks: false,
       supports_time: true,
       supports_timescale_marks: false,
@@ -75,7 +75,7 @@ class TradingViewController {
       has_intraday: true,
       has_daily: true,
       has_weekly_and_monthly: true,
-      supported_resolutions: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
+      supported_resolutions: RESOLUTIONS,
       currency_code: symbol,
       original_currency_code: symbol,
       data_status: "streaming",
