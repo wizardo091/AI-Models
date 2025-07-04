@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from "mongoose";
+import { RESOLUTIONS } from "../utils/HistoryUpdate";
 
 export interface IPriceHistorySchedule extends Document {
   tokenAddress: string;
@@ -21,7 +22,7 @@ const PriceHistoryScheduleSchema = new Schema<IPriceHistorySchedule>(
     resolution: {
       type: String,
       required: true,
-      enum: ["1", "5", "15", "30", "60", "240", "D", "W", "M"],
+      enum: RESOLUTIONS,
     },
     nextRunTime: {
       type: Date,

@@ -2,6 +2,18 @@ import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
 import priceHistoryService from "../services/priceHistory.service";
 
+export const RESOLUTIONS = [
+  "1",
+  "5",
+  "15",
+  "30",
+  "60",
+  "240",
+  "1D",
+  "1W",
+  "1M",
+];
+
 export const UpdateHistory = async (
   tokenAddress: string,
   resolution?: string,
@@ -25,16 +37,14 @@ export const UpdateHistory = async (
       "30": { from: now - 600000, to: now }, // 30min: ~7 days
       "60": { from: now - 1200000, to: now }, // 1hour: ~14 days
       "240": { from: now - 4800000, to: now }, // 4hour: ~55 days
-      D: { from: now - 365 * 24 * 60 * 60, to: now }, // 1day: 1 year
-      W: { from: 1547078400, to: now }, // 1week: since Jan 2019
-      M: { from: 880934400, to: now }, // 1month: since 1997
+      "1D": { from: now - 365 * 24 * 60 * 60, to: now }, // 1day: 1 year
+      "1W": { from: 1547078400, to: now }, // 1week: since Jan 2019
+      "1M": { from: 880934400, to: now }, // 1month: since 1997
     };
 
     // We'll make a request for each common resolution to ensure all resolution caches are updated
     // If resolution is provided, only process that specific one
-    const resolutions = resolution
-      ? [resolution]
-      : ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
+    const resolutions = resolution ? [resolution] : RESOLUTIONS;
 
     for (const res of resolutions) {
       try {
@@ -48,11 +58,11 @@ export const UpdateHistory = async (
 
         // For longer timeframes, limit the data points to prevent memory issues
         if (!fromOverride) {
-          if (res === "D") {
+          if (res === "1D") {
             adjustedFrom = Math.max(adjustedFrom, now - 90 * 24 * 60 * 60);
-          } else if (res === "W") {
+          } else if (res === "1W") {
             adjustedFrom = Math.max(adjustedFrom, now - 52 * 7 * 24 * 60 * 60);
-          } else if (res === "M") {
+          } else if (res === "1M") {
             adjustedFrom = Math.max(adjustedFrom, now - 24 * 30 * 24 * 60 * 60);
           }
         }
@@ -89,36 +99,6 @@ export const UpdateHistory = async (
         logger.info(
           `Retrieved ${dataPointCount} data points for ${tokenAddress} at resolution ${res}`
         );
-
-        // Save the data to the database
-        logger.info(
-          `Saving to database: token=${tokenAddress}, resolution=${res}`
-        );
-        console.log("historyData", historyData?.s);
-        try {
-          // Update only necessary fields
-          await PriceHistory.findOneAndUpdate(
-            { tokenAddress, resolution: res },
-            {
-              $set: {
-                tokenAddress,
-                updatedAt: new Date(),
-                historyData: historyData,
-              },
-            },
-            { upsert: true } // Use 'false' for new to reduce memory usage
-          );
-
-          logger.info(
-            `Successfully updated cache for ${tokenAddress} at resolution ${res}`
-          );
-        } catch (dbError) {
-          logger.error(
-            `Database error when saving ${tokenAddress} at resolution ${res}:`,
-            dbError instanceof Error ? dbError.message : String(dbError)
-          );
-          // Continue with next resolution despite DB error
-        }
       } catch (resError) {
         logger.error(
           `Error processing resolution ${res} for token ${tokenAddress}:`,
@@ -143,3 +123,29 @@ export const UpdateHistory = async (
     throw error;
   }
 };
+
+export function getResolutionInSeconds(resolution: string): number {
+  switch (resolution.toUpperCase()) {
+    case "1":
+      return 60; // 1 minute
+    case "5":
+      return 5 * 60; // 5 minutes
+    case "15":
+      return 15 * 60; // 15 minutes
+    case "30":
+      return 30 * 60; // 30 minutes
+    case "60":
+      return 60 * 60; // 1 hour
+    case "240":
+      return 4 * 60 * 60; // 4 hours
+    case "1D":
+      return 24 * 60 * 60; // 1 day
+    case "1W":
+      return 7 * 24 * 60 * 60; // 1 week
+    case "1M":
+      return 30 * 24 * 60 * 60; // 1 month (approximate)
+    default:
+      logger.warn(`Unknown resolution: ${resolution}, defaulting to 1 day`);
+      return 24 * 60 * 60; // Default to 1 day
+  }
+}

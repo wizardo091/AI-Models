@@ -1,4 +1,5 @@
 import logger from "../config/logger";
+import { RESOLUTIONS } from "src/utils/HistoryUpdate";
 
 /**
  * Job that periodically tracks prices of all virtual tokens
@@ -68,12 +69,9 @@ export async function trackVirtualTokenPrices() {
         close: currentPrice,
         volume: 0 // We don't track realtime volume in this job
       };
-      
-      // Get available resolutions
-      const resolutions = ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
-      
+            
       // Save price point for each resolution
-      for (const resolution of resolutions) {
+      for (const resolution of RESOLUTIONS) {
         await priceHistoryService.savePricePoints(
           sampleToken,
           resolution,

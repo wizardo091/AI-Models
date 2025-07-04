@@ -1,7 +1,5 @@
 import { BigNumber, ethers } from "ethers";
 import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
-import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
-import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
 import tokenService from "./tokenService";
 import logger from "../config/logger";
 import PriceHistory from "../models/PriceHistory";
@@ -10,6 +8,7 @@ import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
 import { monitorMemory } from "../utils/memoryMonitor";
 import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
+import { RESOLUTIONS, getResolutionInSeconds } from "../utils/HistoryUpdate";
 
 interface PriceHistoryPoint {
   price: number;
@@ -231,9 +230,8 @@ class PriceHistoryService {
       );
 
       // Store price history for different resolutions
-      const resolutions = ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
-      for (const resolution of resolutions) {
-        const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+      for (const resolution of RESOLUTIONS) {
+        const resolutionInSeconds = getResolutionInSeconds(resolution);
         const bars = this.generateBarsFromPriceHistory(
           priceHistory,
           from,
@@ -858,39 +856,17 @@ class PriceHistoryService {
 
     try {
       // Get resolution in seconds
-      const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+      const resolutionInSeconds = getResolutionInSeconds(resolution);
       if (!resolutionInSeconds) {
         return { s: "error", errmsg: "Invalid resolution" };
       }
 
-      // Try to get from cache firstAdd commentMore actions
-      const cachedData = await this.getHistoryFromCache(
-        tokenAddress,
-        fromTimestamp,
-        toTimestamp,
-        resolution
-      );
-
-      if (cachedData && cachedData.t && cachedData.t.length > 0) {
-        // Use cached data directly, but check for array consistency
-        const { t, o, h, l, c, v } = cachedData;
-        if ([t, o, h, l, c, v].some((arr) => !arr || arr.length !== t.length)) {
-          logger.error(
-            `Cached data arrays are mismatched for ${tokenAddress} at ${resolution}`
-          );
-          return { s: "error", errmsg: "Cached data arrays are mismatched" };
-        }
-        return cachedData;
-      }
-
-      // If no cache or incomplete data, fetch from chain
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,
         toTimestamp,
         resolution
       );
-
       if (bars.length > 0) {
         await this.saveBarsToDatabase(tokenAddress, resolution, bars);
 
@@ -922,49 +898,6 @@ class PriceHistoryService {
         s: "error",
         errmsg: `Failed to retrieve price history: ${error}`,
       };
-    }
-  }
-
-  /**
-   * Get history from cache
-   */
-  public async getHistoryFromCache(
-    tokenAddress: string,
-    fromTimestamp: number,
-    toTimestamp: number,
-    resolution: string
-  ): Promise<UdfHistoryResponse | null> {
-    try {
-      const doc = await PriceHistory.findOne({
-        tokenAddress,
-        resolution,
-        pricePoints: {
-          $elemMatch: {
-            timestamp: { $gte: fromTimestamp, $lte: toTimestamp },
-          },
-        },
-      });
-
-      if (!doc?.historyData) {
-        return null;
-      }
-
-      return {
-        s: "ok",
-        t: doc.historyData.t || [],
-        o: doc.historyData.o || [],
-        h: doc.historyData.h || [],
-        l: doc.historyData.l || [],
-        c: doc.historyData.c || [],
-        v: doc.historyData.v || [],
-      };
-    } catch (error) {
-      logger.error(
-        `Error getting history from cache for ${tokenAddress}:`,
-        error
-      );
-
-      return null;
     }
   }
 
@@ -1084,7 +1017,7 @@ class PriceHistoryService {
       // console.log(`SwapHistory for ${tokenAddress}`, swapHistory);
 
       // Calculate resolution in seconds
-      const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+      const resolutionInSeconds = getResolutionInSeconds(resolution);
       const barCount = Math.ceil(
         (toTimestamp - fromTimestamp) / resolutionInSeconds
       );
@@ -1157,45 +1090,6 @@ class PriceHistoryService {
         error
       );
       return [];
-    }
-  }
-
-  /**
-   * Convert resolution string to seconds
-   */
-  private getResolutionInSeconds(resolution: string): number {
-    switch (resolution.toUpperCase()) {
-      case "1":
-      case "1M":
-        return 60; // 1 minute
-      case "5":
-      case "5M":
-        return 5 * 60; // 5 minutes
-      case "15":
-      case "15M":
-        return 15 * 60; // 15 minutes
-      case "30":
-      case "30M":
-        return 30 * 60; // 30 minutes
-      case "60":
-      case "1H":
-      case "H":
-        return 60 * 60; // 1 hour
-      case "240":
-      case "4H":
-        return 4 * 60 * 60; // 4 hours
-      case "D":
-      case "1D":
-        return 24 * 60 * 60; // 1 day
-      case "W":
-      case "1W":
-        return 7 * 24 * 60 * 60; // 1 week
-      case "M":
-      case "1M":
-        return 30 * 24 * 60 * 60; // 1 month (approximate)
-      default:
-        logger.warn(`Unknown resolution: ${resolution}, defaulting to 1 day`);
-        return 24 * 60 * 60; // Default to 1 day
     }
   }
 }

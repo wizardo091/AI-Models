@@ -1,19 +1,10 @@
 import logger from "../config/logger";
 import PriceHistorySchedule from "../models/PriceHistorySchedule";
-import { UpdateHistory } from "../utils/HistoryUpdate";
-
-// Map resolution to interval in seconds
-const RESOLUTION_INTERVALS: Record<string, number> = {
-  "1": 60, // 1 minute
-  "5": 5 * 60, // 5 minutes
-  "15": 15 * 60, // 15 minutes
-  "30": 30 * 60, // 30 minutes
-  "60": 60 * 60, // 1 hour
-  "240": 4 * 60 * 60, // 4 hours
-  D: 24 * 60 * 60, // 1 day
-  W: 7 * 24 * 60 * 60, // 1 week
-  M: 30 * 24 * 60 * 60, // ~1 month (approximation)
-};
+import {
+  UpdateHistory,
+  RESOLUTIONS,
+  getResolutionInSeconds,
+} from "../utils/HistoryUpdate";
 
 class PriceHistorySchedulerService {
   private isRunning: boolean = false;
@@ -166,7 +157,7 @@ class PriceHistorySchedulerService {
     resolutions?: string[]
   ): Promise<void> {
     try {
-      const resolutionsToSchedule = resolutions || Object.keys(RESOLUTION_INTERVALS);
+      const resolutionsToSchedule = resolutions || RESOLUTIONS;
       // Process smaller batches to avoid memory issues
       const batchSize = 3;
       const totalBatches = Math.ceil(resolutionsToSchedule.length / batchSize);
@@ -186,11 +177,7 @@ class PriceHistorySchedulerService {
         );
         const operations = [];
         for (const resolution of batchResolutions) {
-          if (!RESOLUTION_INTERVALS[resolution]) {
-            logger.warn(`Invalid resolution ${resolution}, skipping`);
-            continue;
-          }
-          const interval = RESOLUTION_INTERVALS[resolution];
+          const interval = getResolutionInSeconds(resolution);
           // Spread initial runs more significantly to prevent clustering
           const staggerFactor = batchIndex * 0.2; // 20% additional stagger per batch
           const nextRunTime = new Date(
@@ -313,7 +300,7 @@ class PriceHistorySchedulerService {
     from?: number,
     to?: number
   ): Promise<void> {
-    const resList = resolutions || ["1", "5", "15", "30", "60", "240", "D", "W", "M"];
+    const resList = resolutions || RESOLUTIONS;
     for (const res of resList) {
       await UpdateHistory(tokenAddress, res, from, to);
     }

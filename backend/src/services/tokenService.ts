@@ -586,7 +586,7 @@ class TokenService {
           const fromBlockNumber = parseInt(mintEvent.blockNumber);
 
           if (toBlockNumber <= fromBlockNumber) {
-            return price;
+            return 0;
           }
 
           const updatedReservesEventResponse = await axiosInstance.get(
@@ -1035,12 +1035,15 @@ class TokenService {
       while (consecutiveEmptyResponses < 10 && errorCount < MAX_ERRORS) {
         try {
           const tokenAddress = await this.contract.tokenInfos(currentIndex);
-          
-          if (tokenAddress && tokenAddress !== "0x0000000000000000000000000000000000000000") {
+
+          if (
+            tokenAddress &&
+            tokenAddress !== "0x0000000000000000000000000000000000000000"
+          ) {
             // Found a valid token at this index
             highestValidIndex = currentIndex;
             consecutiveEmptyResponses = 0;
-            
+
             // Check if this is a new token we haven't seen before
             if (!this.knownTokenAddresses.has(tokenAddress)) {
               this.knownTokenAddresses.add(tokenAddress);
@@ -1052,10 +1055,13 @@ class TokenService {
           } else {
             consecutiveEmptyResponses++;
           }
-          
+
           currentIndex++;
         } catch (error) {
-          logger.error(`Error during token discovery at index ${currentIndex}:`, error);
+          logger.error(
+            `Error during token discovery at index ${currentIndex}:`,
+            error
+          );
           consecutiveEmptyResponses++;
           currentIndex++;
         }
