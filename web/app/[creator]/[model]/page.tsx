@@ -617,6 +617,7 @@ const TabSection = ({
   >("biography");
   const [holders, setHolders] = React.useState<any[]>([]);
   const [holderLoading, setHolderLoading] = React.useState(false);
+  const [totalHolders, setTotalHolders] = React.useState(holderCount);
   const [page, setPage] = React.useState(1);
   const offset = 20;
 
@@ -627,11 +628,24 @@ const TabSection = ({
         .get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
           params: { page, offset },
         })
-        .then((res) => setHolders(res.data.holders))
+        .then((res) => {
+          setHolders(res.data.holders);
+          // Update total holders count from API response if available
+          if (res.data.totalHolders !== undefined) {
+            setTotalHolders(res.data.totalHolders);
+          } else if (res.data.total !== undefined) {
+            setTotalHolders(res.data.total);
+          }
+        })
         .catch(() => setHolders([]))
         .finally(() => setHolderLoading(false));
     }
   }, [activeSection, tokenAddress, page]);
+
+  // Update totalHolders when holderCount changes
+  useEffect(() => {
+    setTotalHolders(holderCount);
+  }, [holderCount]);
 
   const goToNextPage = () => setPage((p) => p + 1);
   const goToPreviousPage = () => setPage((p) => Math.max(1, p - 1));
@@ -644,7 +658,7 @@ const TabSection = ({
           { id: "transactions", label: "Transactions" },
           {
             id: "holders",
-            label: `Holders${isMobile ? "" : ` (${holderCount})`}`,
+            label: `Holders${isMobile ? "" : ` (${totalHolders})`}`,
           },
           { id: "models", label: "Models" },
         ].map((tab) => (
@@ -700,7 +714,7 @@ const TabSection = ({
                 <span className="text-sm md:text-base">Page {page}</span>
                 <button
                   onClick={goToNextPage}
-                  disabled={offset * (page + 1) > holderCount || holderLoading}
+                  disabled={offset * page >= totalHolders || holderLoading}
                   className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
                 >
                   Next
