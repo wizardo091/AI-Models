@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import priceHistoryService from "../services/priceHistory.service";
 import logger from "../config/logger";
 import { SymbolInfo, UdfConfiguration } from "../types/tradingview";
-import { UpdateHistory } from "../utils/HistoryUpdate";
+import { UpdateHistory, getResolutionInSeconds } from "../utils/HistoryUpdate";
 import { RESOLUTIONS } from "../utils/HistoryUpdate";
 import { UdfHistoryResponse } from "../types/tradingview";
 import PriceHistory from "../models/PriceHistory";
@@ -113,7 +113,15 @@ class TradingViewController {
           resolution as string
         );
 
-        if (cachedData && cachedData.t && cachedData.t.length > 0) {
+        // Calculate expected bar count
+        const resolutionInSeconds = getResolutionInSeconds(
+          resolution as string
+        );
+        const barCount = Math.ceil(
+          (toTimestamp - fromTimestamp) / resolutionInSeconds
+        );
+
+        if (cachedData && cachedData.t && cachedData.t.length >= barCount) {
           // Use cached data directly, but check for array consistency
           const { t, o, h, l, c, v } = cachedData;
           if (
@@ -122,7 +130,10 @@ class TradingViewController {
             logger.error(
               `Cached data arrays are mismatched for ${tokenAddress} at ${resolution}`
             );
-            return { s: "error", errmsg: "Cached data arrays are mismatched" };
+            return {
+              s: "error",
+              errmsg: "Cached data arrays are mismatched",
+            };
           }
           return res.status(200).json(cachedData);
         }
