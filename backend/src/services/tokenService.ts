@@ -586,7 +586,7 @@ class TokenService {
           const fromBlockNumber = parseInt(mintEvent.blockNumber);
 
           if (toBlockNumber <= fromBlockNumber) {
-            return 0;
+            return price;
           }
 
           const updatedReservesEventResponse = await axiosInstance.get(
