@@ -10,7 +10,7 @@ import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
 import { monitorMemory } from "../utils/memoryMonitor";
 import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
-import { RESOLUTIONS } from "../utils/HistoryUpdate";
+import { RESOLUTIONS, getResolutionInSeconds } from "../utils/HistoryUpdate";
 
 interface PriceHistoryPoint {
   price: number;
@@ -233,7 +233,7 @@ class PriceHistoryService {
 
       // Store price history for different resolutions
       for (const resolution of RESOLUTIONS) {
-        const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+        const resolutionInSeconds = getResolutionInSeconds(resolution);
         const bars = this.generateBarsFromPriceHistory(
           priceHistory,
           from,
@@ -858,7 +858,7 @@ class PriceHistoryService {
 
     try {
       // Get resolution in seconds
-      const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+      const resolutionInSeconds = getResolutionInSeconds(resolution);
       if (!resolutionInSeconds) {
         return { s: "error", errmsg: "Invalid resolution" };
       }
@@ -1084,7 +1084,7 @@ class PriceHistoryService {
       // console.log(`SwapHistory for ${tokenAddress}`, swapHistory);
 
       // Calculate resolution in seconds
-      const resolutionInSeconds = this.getResolutionInSeconds(resolution);
+      const resolutionInSeconds = getResolutionInSeconds(resolution);
       const barCount = Math.ceil(
         (toTimestamp - fromTimestamp) / resolutionInSeconds
       );
@@ -1157,45 +1157,6 @@ class PriceHistoryService {
         error
       );
       return [];
-    }
-  }
-
-  /**
-   * Convert resolution string to seconds
-   */
-  private getResolutionInSeconds(resolution: string): number {
-    switch (resolution.toUpperCase()) {
-      case "1":
-      case "1M":
-        return 60; // 1 minute
-      case "5":
-      case "5M":
-        return 5 * 60; // 5 minutes
-      case "15":
-      case "15M":
-        return 15 * 60; // 15 minutes
-      case "30":
-      case "30M":
-        return 30 * 60; // 30 minutes
-      case "60":
-      case "1H":
-      case "H":
-        return 60 * 60; // 1 hour
-      case "240":
-      case "4H":
-        return 4 * 60 * 60; // 4 hours
-      case "D":
-      case "1D":
-        return 24 * 60 * 60; // 1 day
-      case "W":
-      case "1W":
-        return 7 * 24 * 60 * 60; // 1 week
-      case "M":
-      case "1M":
-        return 30 * 24 * 60 * 60; // 1 month (approximate)
-      default:
-        logger.warn(`Unknown resolution: ${resolution}, defaulting to 1 day`);
-        return 24 * 60 * 60; // Default to 1 day
     }
   }
 }
