@@ -7,7 +7,7 @@ import { Bar, UdfHistoryResponse } from "../types/tradingview";
 import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
 import { monitorMemory } from "../utils/memoryMonitor";
-import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
+import { getBlockNumber, fetchLogs } from "../utils/etherscan";
 import { RESOLUTIONS, getResolutionInSeconds } from "../utils/HistoryUpdate";
 
 interface PriceHistoryPoint {
@@ -694,16 +694,6 @@ class PriceHistoryService {
     toTimestamp: number
   ): Promise<{ event: ethers.Event; timestamp: number }[]> {
     try {
-      const apiKey = process.env.BASESCAN_API_KEY;
-      if (!apiKey) {
-        logger.warn(
-          "BaseScan API key is missing, falling back to generated token price"
-        );
-        return [];
-      }
-
-      const etherscanV2Url = "https://api.etherscan.io/v2/api";
-
       // Convert timestamps to block numbers
       const fromBlockNumber = await getBlockNumber(fromTimestamp);
       const toBlockNumber = await getBlockNumber(toTimestamp);
@@ -718,42 +708,20 @@ class PriceHistoryService {
       let uniswapSwapEvents: ethers.Event[] = [];
       let uniswapSyncEvents: ethers.Event[] = [];
 
-      // Helper function to fetch logs for a topic from Etherscan
-      const fetchLogs = async (
-        address: string,
-        topic: string,
-        fromBlock: number,
-        toBlock: number
-      ): Promise<ethers.Event[]> => {
-        const response = await axiosInstance.get(etherscanV2Url, {
-          params: {
-            chainid: 8453, // Base Mainnet
-            module: "logs",
-            action: "getLogs",
-            fromBlock,
-            toBlock,
-            address,
-            topic0: topic,
-            apikey: apiKey,
-          },
-        });
-        return response.data?.result || [];
-      };
-
       if (toBlockNumber <= graduatedBlockNumber) {
         // Before graduation — fetch from legacy pair contract
-        swapEvents = await fetchLogs(
-          contractTokenInfo.pair,
-          topicForSwapEvent,
-          fromBlockNumber,
-          toBlockNumber
-        );
-        updatedReservesEvents = await fetchLogs(
-          contractTokenInfo.pair,
-          topicForUpdatedReservesEvent,
-          fromBlockNumber,
-          toBlockNumber
-        );
+        swapEvents = await fetchLogs({
+          address: contractTokenInfo.pair,
+          topic0: topicForSwapEvent,
+          fromBlock: fromBlockNumber,
+          toBlock: toBlockNumber,
+        });
+        updatedReservesEvents = await fetchLogs({
+          address: contractTokenInfo.pair,
+          topic0: topicForUpdatedReservesEvent,
+          fromBlock: fromBlockNumber,
+          toBlock: toBlockNumber,
+        });
       } else {
         // After graduation — fetch from Uniswap pair
         const uniswapFactoryContract = new ethers.Contract(
@@ -768,45 +736,45 @@ class PriceHistoryService {
 
         if (fromBlockNumber <= graduatedBlockNumber) {
           // Split across graduation block: fetch both legacy and Uniswap data
-          swapEvents = await fetchLogs(
-            contractTokenInfo.pair,
-            topicForSwapEvent,
-            fromBlockNumber,
-            graduatedBlockNumber
-          );
-          updatedReservesEvents = await fetchLogs(
-            contractTokenInfo.pair,
-            topicForUpdatedReservesEvent,
-            fromBlockNumber,
-            graduatedBlockNumber
-          );
+          swapEvents = await fetchLogs({
+            address: contractTokenInfo.pair,
+            topic0: topicForSwapEvent,
+            fromBlock: fromBlockNumber,
+            toBlock: graduatedBlockNumber,
+          });
+          updatedReservesEvents = await fetchLogs({
+            address: contractTokenInfo.pair,
+            topic0: topicForUpdatedReservesEvent,
+            fromBlock: fromBlockNumber,
+            toBlock: graduatedBlockNumber,
+          });
 
-          uniswapSwapEvents = await fetchLogs(
-            uniswapPairAddress,
-            topicForUniswapSwapEvent,
-            graduatedBlockNumber,
-            toBlockNumber
-          );
-          uniswapSyncEvents = await fetchLogs(
-            uniswapPairAddress,
-            topicForUniswapSyncEvent,
-            graduatedBlockNumber,
-            toBlockNumber
-          );
+          uniswapSwapEvents = await fetchLogs({
+            address: uniswapPairAddress,
+            topic0: topicForUniswapSwapEvent,
+            fromBlock: graduatedBlockNumber,
+            toBlock: toBlockNumber,
+          });
+          uniswapSyncEvents = await fetchLogs({
+            address: uniswapPairAddress,
+            topic0: topicForUniswapSyncEvent,
+            fromBlock: graduatedBlockNumber,
+            toBlock: toBlockNumber,
+          });
         } else {
           // Fully post-graduation — only Uniswap events
-          uniswapSwapEvents = await fetchLogs(
-            uniswapPairAddress,
-            topicForUniswapSwapEvent,
-            fromBlockNumber,
-            toBlockNumber
-          );
-          uniswapSyncEvents = await fetchLogs(
-            uniswapPairAddress,
-            topicForUniswapSyncEvent,
-            fromBlockNumber,
-            toBlockNumber
-          );
+          uniswapSwapEvents = await fetchLogs({
+            address: uniswapPairAddress,
+            topic0: topicForUniswapSwapEvent,
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+          });
+          uniswapSyncEvents = await fetchLogs({
+            address: uniswapPairAddress,
+            topic0: topicForUniswapSyncEvent,
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+          });
         }
       }
 
@@ -855,12 +823,6 @@ class PriceHistoryService {
     );
 
     try {
-      // Get resolution in seconds
-      const resolutionInSeconds = getResolutionInSeconds(resolution);
-      if (!resolutionInSeconds) {
-        return { s: "error", errmsg: "Invalid resolution" };
-      }
-
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,

@@ -1,0 +1,100 @@
+import axios from "axios";
+import { ethers } from "ethers";
+import logger from "../config/logger";
+
+// Shared axios instance for Etherscan requests
+export const axiosInstance = axios.create({
+  timeout: 10000, // 10 second timeout
+});
+export const etherscanV2Url = "https://api.etherscan.io/v2/api";
+
+/**
+ * Fetch logs from Etherscan with flexible parameters.
+ * @param options Object containing:
+ *   - address: Contract address to fetch logs for
+ *   - topic0: Main topic hash (event signature)
+ *   - fromBlock: (optional) Start block
+ *   - toBlock: (optional) End block
+ *   - ...extraParams: Any additional params (e.g. topic1, topic2, etc)
+ * @returns Array of log objects (raw from Etherscan)
+ */
+export const fetchLogs = async (options: {
+  address: string;
+  topic0: string;
+  fromBlock?: number;
+  toBlock?: number;
+  [key: string]: any;
+}): Promise<ethers.Event[]> => {
+  try {
+    const apiKey = process.env.BASESCAN_API_KEY;
+    if (!apiKey) {
+      logger.warn("BaseScan API key is missing, cannot fetch logs");
+      return [];
+    }
+    // Build params from options, then override/set required fields
+    const params: Record<string, any> = {
+      ...options,
+      chainid: 8453, // Base Mainnet
+      module: "logs",
+      action: "getLogs",
+      apikey: apiKey,
+    };
+    // Only add fromBlock/toBlock if provided
+    if (options.fromBlock === undefined) delete params.fromBlock;
+    if (options.toBlock === undefined) delete params.toBlock;
+    const response = await axiosInstance.get(etherscanV2Url, { params });
+    const result = response.data?.result;
+    if (Array.isArray(result)) {
+      return result;
+    } else {
+      return [];
+    }
+  } catch (error) {
+    logger.error(
+      `Error fetching logs for ${options.address} topic ${options.topic0}:`,
+      error
+    );
+    return [];
+  }
+};
+
+/**
+ * Retrieve the block number closest to the provided timestamp by finding the block mined just before the specified time
+ */
+export const getBlockNumber = async (timestamp: number): Promise<number> => {
+  try {
+    const apiKey = process.env.BASESCAN_API_KEY;
+    if (!apiKey) {
+      logger.warn(
+        "BaseScan API key is missing, falling back to generated count"
+      );
+      return 0;
+    }
+    const response = await axiosInstance.get(etherscanV2Url, {
+      params: {
+        chainid: 8453, // Base Mainnet
+        module: "block",
+        action: "getblocknobytime",
+        timestamp: timestamp,
+        closest: "before",
+        apikey: apiKey,
+      },
+    });
+    let blockNumber = 0;
+    if (response.data?.status === "1") {
+      blockNumber = response.data.result;
+    } else if (response.data?.status === "0") {
+      logger.warn(
+        `Unexpected response from Etherscan V2 API while fetching block number at ${timestamp}: ${JSON.stringify(
+          response.data.message
+        )}`
+      );
+      return 0;
+    }
+    logger.info(`Fetched block number at ${timestamp}: ${blockNumber}`);
+    return blockNumber;
+  } catch (error) {
+    logger.error(`Error getting block number at ${timestamp}:`, error);
+    return 0;
+  }
+};
