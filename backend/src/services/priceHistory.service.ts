@@ -8,7 +8,11 @@ import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
 import { monitorMemory } from "../utils/memoryMonitor";
 import { getBlockNumber, fetchLogs } from "../utils/etherscan";
-import { RESOLUTIONS, getResolutionInSeconds } from "../utils/HistoryUpdate";
+import {
+  RESOLUTIONS,
+  getResolutionInSeconds,
+  clampTimestampToResolution,
+} from "../utils/HistoryUpdate";
 
 interface PriceHistoryPoint {
   price: number;
@@ -823,6 +827,17 @@ class PriceHistoryService {
     );
 
     try {
+      const resolutionInSeconds = getResolutionInSeconds(resolution);
+      fromTimestamp = clampTimestampToResolution(
+        fromTimestamp,
+        resolutionInSeconds,
+        "up"
+      );
+      toTimestamp = clampTimestampToResolution(
+        toTimestamp,
+        resolutionInSeconds,
+        "down"
+      );
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,
