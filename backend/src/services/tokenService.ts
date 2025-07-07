@@ -539,13 +539,42 @@ class TokenService {
             return 0;
           }
 
-          const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
-            ["uint256", "uint256"],
-            mintEvent.data
-          );
-          let price = reserve1 / reserve0;
-
           const fromBlockNumber = mintEvent.blockNumber;
+
+          // Fetch all UpdatedReserves events at the same block as mintEvent
+          const updatedReservesEventsAtMintBlock = await fetchLogs({
+            address: contractTokenInfo.pair,
+            topic0: topicForUpdatedReservesEvent,
+            fromBlock: fromBlockNumber,
+            toBlock: fromBlockNumber,
+          });
+
+          // Find the UpdatedReserves event with the greatest logIndex at the mintEvent's block
+          let targetUpdatedReservesEvent: ethers.Event | null = null;
+          if (
+            Array.isArray(updatedReservesEventsAtMintBlock) &&
+            updatedReservesEventsAtMintBlock.length > 0
+          ) {
+            targetUpdatedReservesEvent = updatedReservesEventsAtMintBlock
+              .filter((event) => event.blockNumber == fromBlockNumber)
+              .sort((a, b) => b.logIndex - a.logIndex)[0];
+          }
+
+          let price = 0;
+          if (targetUpdatedReservesEvent) {
+            const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256"],
+              targetUpdatedReservesEvent.data
+            );
+            price = reserve1 / reserve0;
+          } else {
+            // fallback to mintEvent data if no UpdatedReserves event found
+            const [reserve0, reserve1] = ethers.utils.defaultAbiCoder.decode(
+              ["uint256", "uint256"],
+              mintEvent.data
+            );
+            price = reserve1 / reserve0;
+          }
 
           if (toBlockNumber <= fromBlockNumber) {
             return price;
