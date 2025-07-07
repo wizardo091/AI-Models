@@ -55,6 +55,7 @@ const GradientButton = ({
   width,
   disabled,
   isActive = false,
+  children,
 }: {
   name: string;
   onClick?: () => void;
@@ -62,6 +63,7 @@ const GradientButton = ({
   isActive?: boolean;
   width?: string;
   disabled?: boolean;
+  children?: React.ReactNode;
 }) => {
   return (
     <button
@@ -78,7 +80,7 @@ const GradientButton = ({
       <div
         className={`bg-[#151515] text-xl px-3 py-2 rounded-[6px] whitespace-nowrap w-full ${className}`}
       >
-        {name}
+        {children || name}
       </div>
     </button>
   );
