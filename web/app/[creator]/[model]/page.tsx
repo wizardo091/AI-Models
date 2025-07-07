@@ -613,8 +613,8 @@ const TabSection = ({
   agentTokenAddress: string;
 }) => {
   const [activeSection, setActiveSection] = React.useState<
-    "biography" | "transactions" | "holders" | "models"
-  >("biography");
+    "transactions" | "holders" | "models"
+  >("transactions");
   const [holders, setHolders] = React.useState<any[]>([]);
   const [holderLoading, setHolderLoading] = React.useState(false);
   const [page, setPage] = React.useState(1);
@@ -640,7 +640,6 @@ const TabSection = ({
     <div className="flex flex-col mt-5 w-full">
       <div className="flex flex-row gap-2 md:gap-4 overflow-x-auto pb-2">
         {[
-          { id: "biography", label: "Biography" },
           { id: "transactions", label: "Transactions" },
           {
             id: "holders",
@@ -659,16 +658,6 @@ const TabSection = ({
 
       {/* Tab Content */}
       <div className="mt-6 border-opacity-20 bg-[#151515] border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
-        {activeSection === "biography" && (
-          <div>
-            <span className="text-[#FFFFFF50] font-regular text-lg md:text-xl">
-              {modelData.id} Biography
-            </span>
-            <p className="text-[#FFFFFF] font-regular text-sm md:text-base mt-2">
-              {modelData.description}
-            </p>
-          </div>
-        )}
         {activeSection === "holders" && (
           <div className="text-white">
             <div className="flex flex-col gap-2">

@@ -52,7 +52,6 @@ const CreateNewModelPopup = ({
     ticker: "",
     modelType: "",
     huggingFaceLink: "",
-    description: "",
   });
 
   const [errors, setErrors] = useState({
@@ -61,7 +60,6 @@ const CreateNewModelPopup = ({
     ticker: "",
     modelType: "",
     huggingFaceLink: "",
-    description: "",
   });
 
   function clearErrors() {
@@ -71,7 +69,6 @@ const CreateNewModelPopup = ({
       ticker: "",
       modelType: "",
       huggingFaceLink: "",
-      description: "",
     });
     setModelStatus(null);
   }
@@ -83,7 +80,6 @@ const CreateNewModelPopup = ({
       ticker: "",
       modelType: "",
       huggingFaceLink: "",
-      description: "",
     });
     clearErrors();
     setExistingModelLink("");
@@ -192,7 +188,6 @@ const CreateNewModelPopup = ({
       ticker: "",
       modelType: "",
       huggingFaceLink: "",
-      description: "",
     };
 
     let isValid = true;
@@ -205,20 +200,12 @@ const CreateNewModelPopup = ({
       newErrors.modelName = "Model name is required";
       isValid = false;
     }
-    // if (!formData.ticker) {
-    //   newErrors.ticker = "Ticker is required";
-    //   isValid = false;
-    // }
     if (!formData.modelType) {
       newErrors.modelType = "Model type is required";
       isValid = false;
     }
     if (!formData.huggingFaceLink) {
       newErrors.huggingFaceLink = "Hugging Face link is required";
-      isValid = false;
-    }
-    if (!formData.description) {
-      newErrors.description = "Description is required";
       isValid = false;
     }
 
@@ -232,7 +219,6 @@ const CreateNewModelPopup = ({
       ticker: "",
       modelType: "",
       huggingFaceLink: "",
-      description: "",
     };
 
     let isValid = true;
@@ -348,23 +334,6 @@ const CreateNewModelPopup = ({
                 bordered
               />
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="mb-1">
-              AI Model Description <span className="text-red-500">*</span>
-              {errors.description && (
-                <span className="text-red-500 ml-2 font-normal">
-                  {errors.description}
-                </span>
-              )}
-            </div>
-            <textarea
-              placeholder="This is a short bio that will be shown on your model page."
-              className={`w-full px-3 py-2 font-normal bg-[#1A1A1A] border border-white border-opacity-20 rounded-md
-                focus-visible:outline-none focus-visible:ring-0`}
-              value={formData.description}
-              onChange={(e) => handleInputChange("description", e.target.value)}
-            />
           </div>
         </div>
 
