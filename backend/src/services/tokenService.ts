@@ -1,10 +1,9 @@
 import { BigNumber, ethers } from "ethers";
 import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
-import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
 import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
 import { TokenInfo, ContractTokenInfo } from "../types/token";
 import logger from "../config/logger";
-import { getBlockNumber, axiosInstance } from "../utils/GetBlockNumber";
+import { getBlockNumber, fetchLogs, axiosInstance } from "../utils/etherscan";
 import BONDING_ABI from "../abi/Bonding.json";
 import FERC20_ABI from "../abi/FERC20.json";
 import FFACTORY_ABI from "../abi/FFactory.json";
@@ -388,45 +387,25 @@ class TokenService {
         return Number.MAX_SAFE_INTEGER;
       }
 
-      const etherscanV2Url = "https://api.etherscan.io/v2/api";
-      const apiKey = process.env.BASESCAN_API_KEY;
-
-      if (!apiKey) {
-        logger.warn(
-          "BaseScan API key is missing, falling back to generated block number"
-        );
-        return Number.MAX_SAFE_INTEGER;
-      }
-
       const topicForGraduatedEvent = ethers.utils.id(
         "Graduated(address,address)"
       );
 
-      const response = await axiosInstance.get(etherscanV2Url, {
-        params: {
-          chainid: 8453, // Base Mainnet
-          module: "logs",
-          action: "getLogs",
-          address: process.env.BONDING_CONTRACT_ADDRESS,
-          topic0: topicForGraduatedEvent,
-          topic0_1_opr: "and",
-          topic1: ethers.utils.hexZeroPad(contractTokenInfo.token, 32),
-          apikey: apiKey,
-        },
+      const logs = await fetchLogs({
+        address: process.env.BONDING_CONTRACT_ADDRESS!,
+        topic0: topicForGraduatedEvent,
+        topic0_1_opr: "and",
+        topic1: ethers.utils.hexZeroPad(contractTokenInfo.token, 32),
       });
-
-      if (response.data?.status === "1") {
-        const blockNumber = parseInt(response.data?.result[0].blockNumber);
-
+      if (logs.length > 0) {
+        const blockNumber = logs[0].blockNumber;
         logger.info(
-          `Found graduation event for ${contractTokenInfo.token} at block ${response.data?.result[0].blockNumber}`
+          `Found graduation event for ${contractTokenInfo.token} at block ${logs[0].blockNumber}`
         );
         return blockNumber;
       } else {
         logger.warn(
-          `Unexpected response from Etherscan V2 API while fetching graduated event for ${
-            contractTokenInfo.token
-          }: ${JSON.stringify(response.data.message)}`
+          `Unexpected response from Etherscan V2 API while fetching graduated event for ${contractTokenInfo.token}`
         );
         return Number.MAX_SAFE_INTEGER;
       }
@@ -541,16 +520,6 @@ class TokenService {
     );
     const toBlockNumber = await getBlockNumber(timestamp);
 
-    const etherscanV2Url = "https://api.etherscan.io/v2/api";
-    const apiKey = process.env.BASESCAN_API_KEY;
-
-    if (!apiKey) {
-      logger.warn(
-        "BaseScan API key is missing, falling back to generated token price"
-      );
-      return 0;
-    }
-
     if (graduationTime >= toBlockNumber) {
       // Calculate Token Price from Pair Contract
       for (let attempt = 1; attempt <= 5; attempt++) {
@@ -561,18 +530,11 @@ class TokenService {
           );
 
           // Retrieve the Mint Event Log
-          const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
-            params: {
-              chainid: 8453, // Base Mainnet
-              module: "logs",
-              action: "getLogs",
-              address: contractTokenInfo.pair,
-              topic0: topicForMintEvent,
-              apikey: apiKey,
-            },
+          const mintEvents = await fetchLogs({
+            address: contractTokenInfo.pair,
+            topic0: topicForMintEvent,
           });
-
-          const mintEvent = mintEventResponse.data?.result[0];
+          const mintEvent = mintEvents[0];
           if (!mintEvent) {
             return 0;
           }
@@ -583,30 +545,18 @@ class TokenService {
           );
           let price = reserve1 / reserve0;
 
-          const fromBlockNumber = parseInt(mintEvent.blockNumber);
+          const fromBlockNumber = mintEvent.blockNumber;
 
           if (toBlockNumber <= fromBlockNumber) {
             return price;
           }
 
-          const updatedReservesEventResponse = await axiosInstance.get(
-            etherscanV2Url,
-            {
-              params: {
-                chainid: 8453, // Base Mainnet
-                module: "logs",
-                action: "getLogs",
-                fromBlock: fromBlockNumber,
-                toBlock: toBlockNumber,
-                address: contractTokenInfo.pair,
-                topic0: topicForUpdatedReservesEvent,
-                apikey: apiKey,
-              },
-            }
-          );
-
-          const updatedReservesEvents =
-            updatedReservesEventResponse.data?.result;
+          const updatedReservesEvents = await fetchLogs({
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+            address: contractTokenInfo.pair,
+            topic0: topicForUpdatedReservesEvent,
+          });
 
           if (!updatedReservesEvents) {
             return price;
@@ -673,18 +623,11 @@ class TokenService {
           const topicForSyncEvent = ethers.utils.id("Sync(uint112,uint112)");
 
           // Retrieve the Mint Event Log
-          const mintEventResponse = await axiosInstance.get(etherscanV2Url, {
-            params: {
-              chainid: 8453, // Base Mainnet
-              module: "logs",
-              action: "getLogs",
-              address: uniswapPairAddress,
-              topic0: topicForMintEvent,
-              apikey: apiKey,
-            },
+          const uniswapMintEvents = await fetchLogs({
+            address: uniswapPairAddress,
+            topic0: topicForMintEvent,
           });
-
-          const mintEvent = mintEventResponse.data?.result[0];
+          const mintEvent = uniswapMintEvents[0];
           if (!mintEvent) {
             return 0;
           }
@@ -698,26 +641,18 @@ class TokenService {
               ? reserve0 / reserve1
               : reserve1 / reserve0;
 
-          const fromBlockNumber = parseInt(mintEvent.blockNumber);
+          const fromBlockNumber = mintEvent.blockNumber;
 
           if (toBlockNumber <= fromBlockNumber) {
             return price;
           }
 
-          const syncEventResponse = await axiosInstance.get(etherscanV2Url, {
-            params: {
-              chainid: 8453, // Base Mainnet
-              module: "logs",
-              action: "getLogs",
-              fromBlock: fromBlockNumber,
-              toBlock: toBlockNumber,
-              address: uniswapPairAddress,
-              topic0: topicForSyncEvent,
-              apikey: apiKey,
-            },
+          const syncEvents = await fetchLogs({
+            fromBlock: fromBlockNumber,
+            toBlock: toBlockNumber,
+            address: uniswapPairAddress,
+            topic0: topicForSyncEvent,
           });
-
-          const syncEvents = syncEventResponse.data?.result;
 
           if (!syncEvents) {
             return price;
@@ -879,16 +814,6 @@ class TokenService {
         circulatingSupply = totalSupply;
 
         // Calculate Volume 24hr change
-        const etherscanV2Url = "https://api.etherscan.io/v2/api";
-        const apiKey = process.env.BASESCAN_API_KEY;
-
-        if (!apiKey) {
-          logger.warn(
-            "BaseScan API key is missing, falling back to generated token price"
-          );
-          throw new Error("Etherscan API Key is missing");
-        }
-
         const fromBlockNumber = await getBlockNumber(
           Math.floor(Date.now() / 1000) - 24 * 60 * 60
         );
@@ -897,20 +822,12 @@ class TokenService {
           "Swap(address,uint256,uint256,uint256,uint256,address)"
         );
         // Retrieve the Swap Event Log
-        const swapEventResponse = await axiosInstance.get(etherscanV2Url, {
-          params: {
-            chainid: 8453, // Base Mainnet
-            module: "logs",
-            action: "getLogs",
-            fromBlock: fromBlockNumber,
-            toBlock: toBlockNumber,
-            address: uniswapPairAddress,
-            topic0: topicForSwapEvent,
-            apikey: apiKey,
-          },
+        const swapEvents = await fetchLogs({
+          fromBlock: fromBlockNumber,
+          toBlock: toBlockNumber,
+          address: uniswapPairAddress,
+          topic0: topicForSwapEvent,
         });
-
-        const swapEvents = swapEventResponse.data?.result;
         for (let i = 0; i < swapEvents.length; i++) {
           const [amount0In, amount1In, amount0Out, amount1Out] =
             ethers.utils.defaultAbiCoder.decode(
