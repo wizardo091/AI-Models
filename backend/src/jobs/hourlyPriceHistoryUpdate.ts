@@ -4,25 +4,25 @@ import logger from "../config/logger";
 import Token from "../models/TokenList";
 
 export function startHourlyPriceHistoryUpdate() {
-  cron.schedule("* * * * *", async () => {
-    logger.info("Starting minute price history update for last 3 minutes...");
+  cron.schedule("0 * * * *", async () => {
+    logger.info("Starting hourly price history update for last hour...");
     const tokens = await Token.find({});
     const now = Math.floor(Date.now() / 1000);
-    const from = now - 3 * 60;
+    const from = now - 60 * 60;
     const to = now;
     for (const token of tokens) {
       for (const res of RESOLUTIONS) {
         try {
           logger.info(
-            `Updating last 75min for ${res} of ${token.contractAddress}`
+            `Updating last hour for ${res} of ${token.contractAddress}`
           );
           await UpdateHistory(token.contractAddress, res, from, to);
           logger.info(
-            `Updated last 75min for ${res} of ${token.contractAddress}`
+            `Updated last hour for ${res} of ${token.contractAddress}`
           );
         } catch (err) {
           logger.error(
-            `Failed to update last 75min for ${res} of ${token.contractAddress}:`,
+            `Failed to update last hour for ${res} of ${token.contractAddress}:`,
             err
           );
         }
