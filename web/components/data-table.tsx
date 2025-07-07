@@ -32,6 +32,53 @@ import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 import { Price } from "./Price";
 import HowWorksPopup from "./Popup/HowWorksPopup";
 
+// SortableHeader component
+interface SortableHeaderProps {
+  column?: any;
+  children?: React.ReactNode;
+  onClick?: () => void;
+}
+
+const SortableHeader: React.FC<SortableHeaderProps> = ({
+  column,
+  children,
+  onClick,
+}) => {
+  const handleClick = () => {
+    if (onClick) {
+      onClick();
+    } else if (column) {
+      column.toggleSorting(column.getIsSorted() === "asc");
+    }
+  };
+
+  const getSortIcon = () => {
+    if (!column) return null;
+    const sortDirection = column.getIsSorted();
+    if (sortDirection === "asc") {
+      return <ChevronUp className="-ml-3 h-5 w-5" />;
+    } else if (sortDirection === "desc") {
+      return <ChevronDown className="-ml-3 h-5 w-5" />;
+    }
+    return null;
+  };
+
+  return (
+    <div
+      className={`flex items-center ${
+        column?.getIsSorted() === "asc" || column?.getIsSorted() === "desc"
+          ? "underline"
+          : ""
+      }`}
+    >
+      <Button onClick={handleClick} className="hover:underline">
+        {children}
+      </Button>
+      {getSortIcon()}
+    </div>
+  );
+};
+
 type Item = {
   Token: string;
   MarketCap: string;
@@ -47,367 +94,6 @@ type Item = {
   tokenAge?: number; // Age in days
 };
 
-const columns: ColumnDef<Item>[] = [
-  {
-    accessorKey: "Token",
-    header: ({ column }) => {
-      return (
-        <div className="flex items-center justify-start">
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            AI Model Token
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        </div>
-      );
-    },
-    cell: ({ row }) => {
-      const fullName = row.getValue("Token") as string;
-      const model = fullName.replace("model ", "");
-      const website = (row.getValue("website") as string) || "";
-
-      const isGraduated = row.getValue("isGraduated") as boolean;
-      const fillColor = isGraduated ? "#019701" : "#666666";
-      const tokenAddress = isGraduated
-        ? (row.getValue("AgentToken") as string)
-        : (row.getValue("contractAddress") as string);
-
-      // Extract creator and model from website URL properly
-      let creator = model.split("-")[0];
-      if (website) {
-        const match = website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
-        if (match) {
-          creator = match[1];
-          // Use the model name from the URL if available
-          const urlModel = match[2];
-          if (urlModel) {
-            return (
-              <div className="flex items-center text-left gap-4">
-                <Link href={`/${creator}/${urlModel}`}>
-                  <img
-                    src={row.getValue("imgurl")}
-                    alt={fullName}
-                    className="w-[64px] h-[64px] rounded-full"
-                  />
-                </Link>
-                <div className="flex flex-col">
-                  <Link
-                    href={`/${creator}/${urlModel}`}
-                    className="text-[21px] font-bold font-Ubuntu"
-                  >
-                    {model}
-                  </Link>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigator.clipboard.writeText(tokenAddress);
-                          toast.success("Copied Token Address", {
-                            style: { background: "#22c55e", color: "#fff" },
-                            duration: 3000,
-                          });
-                        }}
-                        className="flex items-center p-1 rounded-md"
-                        title="Copy address"
-                      >
-                        <span className="truncate max-w-[120px] mr-1">
-                          {tokenAddress?.slice(0, 6)}
-                          ...
-                          {tokenAddress?.slice(-4)}
-                        </span>
-                        {/* Clipboard Icon */}
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="14"
-                          height="14"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <rect
-                            x="9"
-                            y="9"
-                            width="13"
-                            height="13"
-                            rx="2"
-                            ry="2"
-                          ></rect>
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                      </button>
-                    </div>
-                    {/* Singularity Icon */}
-                    <span className="inline-flex items-center">
-                      <svg
-                        width="25"
-                        height="25"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <path
-                          d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
-                          fill={fillColor}
-                        />
-                      </svg>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          }
-        }
-      }
-
-      // Fallback to default formatting if website URL parsing fails
-      return (
-        <Link href={`/${creator}/${model}`} className="flex items-center gap-4">
-          <img
-            src={row.getValue("imgurl")}
-            alt={fullName}
-            className="w-[64px] h-[64px] rounded-full"
-            crossOrigin="anonymous"
-            onError={(e) => {
-              // If image fails to load, replace with default image
-              e.currentTarget.src =
-                "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
-            }}
-          />
-          <div className="flex flex-col">
-            <div className="text-[21px] font-bold font-Ubuntu">{model}</div>
-            <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
-              <span className="truncate max-w-[120px]">
-                {(row.getValue("contractAddress") as string)?.slice(0, 6)}
-                ...
-                {(row.getValue("contractAddress") as string)?.slice(-4)}
-              </span>
-            </div>
-          </div>
-        </Link>
-      );
-    },
-  },
-  {
-    accessorKey: "priceInPaca",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Price Paca
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] text-right font-bold font-Ubuntu">
-        <Price value={Number(row.getValue("priceInPaca"))} /> $PACA
-      </div>
-    ),
-  },
-  {
-    accessorKey: "priceInUSD",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Price USD
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        $<Price value={Number(row.getValue("priceInUSD"))} />
-      </div>
-    ),
-  },
-  {
-    accessorKey: "MarketCap",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Market Cap
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        {row.getValue("MarketCap")}
-      </div>
-    ),
-    sortingFn: (rowA, rowB) => {
-      const getMarketCapValue = (value: string) => {
-        const num = parseFloat(value.replace(/[^0-9.]/g, ""));
-        if (value.includes("K")) return num * 1000;
-        if (value.includes("M")) return num * 1000000;
-        if (value.includes("B")) return num * 1000000000;
-        return num;
-      };
-
-      const valueA = getMarketCapValue(rowA.getValue("MarketCap"));
-      const valueB = getMarketCapValue(rowB.getValue("MarketCap"));
-
-      return valueA - valueB;
-    },
-  },
-  {
-    accessorKey: "isGraduated",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Singularity
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const isGraduated = row.getValue("isGraduated") as boolean;
-      const fillColor = isGraduated ? "#019701" : "#666666";
-      return (
-        <span className="inline-flex items-center">
-          <svg
-            width="50"
-            height="50"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
-              fill={fillColor}
-            />
-          </svg>
-        </span>
-      );
-    },
-  },
-  {
-    accessorKey: "hrChg24",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          24hr Change
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const change = row.getValue("hrChg24") as string;
-      const value = parseFloat(change.replace("%", ""));
-      const isNegative = value < 0;
-      return (
-        <div
-          className={`text-[21px] font-bold font-Ubuntu ${isNegative ? "text-[#FF5252]" : "text-[#4CAF50]"}`}
-        >
-          {change}
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: "TVL",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          TVL
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        {row.getValue("TVL")}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "Holders",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Holders
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="text-[21px] font-bold font-Ubuntu">
-        {row.getValue("Holders")}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "imgurl",
-    header: "Image URL",
-    cell: ({ row }) => null,
-  },
-  {
-    accessorKey: "contractAddress",
-    header: "contractAddress",
-    cell: ({ row }) => null,
-  },
-  {
-    accessorKey: "AgentToken",
-    header: "AgentToken",
-    cell: ({ row }) => null,
-  },
-  { accessorKey: "website", header: "Website", cell: ({ row }) => null },
-  {
-    accessorKey: "creationDate",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Age (Days)
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const age: any = row.getValue("creationDate");
-      return (
-        <div className="text-[21px] font-bold font-Ubuntu">
-          {age === "N/A" || age === null || age === undefined
-            ? "N/A"
-            : `${Math.floor((Date.now() - new Date(age).getTime()) / (1000 * 60 * 60 * 24))}`}
-        </div>
-      );
-    },
-  },
-];
-type MarketCapFilter = {
-  operator: "<" | ">" | "=";
-  value: string;
-};
 export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const router = useRouter();
   const [tokenList, setTokenList] = useState<Item[]>([]);
@@ -425,6 +111,300 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   const [marketCapFilter, setMarketCapFilter] =
     useState<MarketCapFilter | null>(null);
   const [showMarketCapFilter, setShowMarketCapFilter] = useState(false);
+  const [showUSDPrice, setShowUSDPrice] = useState<boolean>(false);
+
+  const columns: ColumnDef<Item>[] = [
+    {
+      accessorKey: "Token",
+      header: ({ column }) => {
+        return (
+          <div className="flex items-center justify-start">
+            <SortableHeader column={column}>AI Model Token</SortableHeader>
+          </div>
+        );
+      },
+      cell: ({ row }) => {
+        const fullName = row.getValue("Token") as string;
+        const model = fullName.replace("model ", "");
+        const website = (row.getValue("website") as string) || "";
+
+        const isGraduated = row.getValue("isGraduated") as boolean;
+        const fillColor = isGraduated ? "#019701" : "#666666";
+        const tokenAddress = isGraduated
+          ? (row.getValue("AgentToken") as string)
+          : (row.getValue("contractAddress") as string);
+
+        // Extract creator and model from website URL properly
+        let creator = model.split("-")[0];
+        if (website) {
+          const match = website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
+          if (match) {
+            creator = match[1];
+            // Use the model name from the URL if available
+            const urlModel = match[2];
+            if (urlModel) {
+              return (
+                <div className="flex items-center text-left gap-4">
+                  <Link href={`/${creator}/${urlModel}`}>
+                    <img
+                      src={row.getValue("imgurl")}
+                      alt={fullName}
+                      className="w-[64px] h-[64px] rounded-full"
+                    />
+                  </Link>
+                  <div className="flex flex-col">
+                    <Link
+                      href={`/${creator}/${urlModel}`}
+                      className="text-[21px] font-bold font-Ubuntu"
+                    >
+                      {model}
+                    </Link>
+                    <div className="flex items-center gap-2">
+                      <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigator.clipboard.writeText(tokenAddress);
+                            toast.success("Copied Token Address", {
+                              style: { background: "#22c55e", color: "#fff" },
+                              duration: 3000,
+                            });
+                          }}
+                          className="flex items-center p-1 rounded-md"
+                          title="Copy address"
+                        >
+                          <span className="truncate max-w-[120px] mr-1">
+                            {tokenAddress?.slice(0, 6)}
+                            ...
+                            {tokenAddress?.slice(-4)}
+                          </span>
+                          {/* Clipboard Icon */}
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect
+                              x="9"
+                              y="9"
+                              width="13"
+                              height="13"
+                              rx="2"
+                              ry="2"
+                            ></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                          </svg>
+                        </button>
+                      </div>
+                      {/* Singularity Icon */}
+                      <span className="inline-flex items-center">
+                        <svg
+                          width="25"
+                          height="25"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                            fill={fillColor}
+                          />
+                        </svg>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+          }
+        }
+
+        // Fallback to default formatting if website URL parsing fails
+        return (
+          <Link
+            href={`/${creator}/${model}`}
+            className="flex items-center gap-4"
+          >
+            <img
+              src={row.getValue("imgurl")}
+              alt={fullName}
+              className="w-[64px] h-[64px] rounded-full"
+              crossOrigin="anonymous"
+              onError={(e) => {
+                // If image fails to load, replace with default image
+                e.currentTarget.src =
+                  "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
+              }}
+            />
+            <div className="flex flex-col">
+              <div className="text-[21px] font-bold font-Ubuntu">{model}</div>
+              <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
+                <span className="truncate max-w-[120px]">
+                  {(row.getValue("contractAddress") as string)?.slice(0, 6)}
+                  ...
+                  {(row.getValue("contractAddress") as string)?.slice(-4)}
+                </span>
+              </div>
+            </div>
+          </Link>
+        );
+      },
+    },
+    {
+      accessorKey: showUSDPrice ? "priceInUSD" : "priceInPaca",
+      header: () => {
+        return (
+          <Button onClick={() => setShowUSDPrice(!showUSDPrice)}>
+            Price {showUSDPrice ? "USD" : "PACA"}
+            <img src="/currency.svg" alt="Currency" className="ml-2 h-6 w-6" />
+          </Button>
+        );
+      },
+      cell: ({ row }) => (
+        <div className="text-[21px] text-right font-bold font-Ubuntu">
+          $
+          {showUSDPrice ? (
+            <Price value={Number(row.getValue("priceInUSD"))} />
+          ) : (
+            <Price value={Number(row.getValue("priceInPaca"))} />
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "MarketCap",
+      header: ({ column }) => {
+        return <SortableHeader column={column}>Market Cap</SortableHeader>;
+      },
+      cell: ({ row }) => (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {row.getValue("MarketCap")}
+        </div>
+      ),
+      sortingFn: (rowA, rowB) => {
+        const getMarketCapValue = (value: string) => {
+          const num = parseFloat(value.replace(/[^0-9.]/g, ""));
+          if (value.includes("K")) return num * 1000;
+          if (value.includes("M")) return num * 1000000;
+          if (value.includes("B")) return num * 1000000000;
+          return num;
+        };
+
+        const valueA = getMarketCapValue(rowA.getValue("MarketCap"));
+        const valueB = getMarketCapValue(rowB.getValue("MarketCap"));
+
+        return valueA - valueB;
+      },
+    },
+    {
+      accessorKey: "isGraduated",
+      header: ({ column }) => {
+        return <SortableHeader column={column}>Singularity</SortableHeader>;
+      },
+      cell: ({ row }) => {
+        const isGraduated = row.getValue("isGraduated") as boolean;
+        const fillColor = isGraduated ? "#019701" : "#666666";
+        return (
+          <span className="inline-flex items-center">
+            <svg
+              width="50"
+              height="50"
+              viewBox="0 0 24 24"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M10 17L6 13L7.41 11.59L10 14.17L16.59 7.58L18 9M12 1L3 5V11C3 16.55 6.84 21.74 12 23C17.16 21.74 21 16.55 21 11V5L12 1Z"
+                fill={fillColor}
+              />
+            </svg>
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: "hrChg24",
+      header: ({ column }) => {
+        return <SortableHeader column={column}>24hr Change</SortableHeader>;
+      },
+      cell: ({ row }) => {
+        const change = row.getValue("hrChg24") as string;
+        const value = parseFloat(change.replace("%", ""));
+        const isNegative = value < 0;
+        return (
+          <div
+            className={`text-[21px] font-bold font-Ubuntu ${isNegative ? "text-[#FF5252]" : "text-[#4CAF50]"}`}
+          >
+            {change}
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "TVL",
+      header: ({ column }) => {
+        return <SortableHeader column={column}>TVL</SortableHeader>;
+      },
+      cell: ({ row }) => (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {row.getValue("TVL")}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "Holders",
+      header: ({ column }) => {
+        return <SortableHeader column={column}>Holders</SortableHeader>;
+      },
+      cell: ({ row }) => (
+        <div className="text-[21px] font-bold font-Ubuntu">
+          {row.getValue("Holders")}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "imgurl",
+      header: "Image URL",
+      cell: ({ row }) => null,
+    },
+    {
+      accessorKey: "contractAddress",
+      header: "contractAddress",
+      cell: ({ row }) => null,
+    },
+    {
+      accessorKey: "AgentToken",
+      header: "AgentToken",
+      cell: ({ row }) => null,
+    },
+    { accessorKey: "website", header: "Website", cell: ({ row }) => null },
+    {
+      accessorKey: "creationDate",
+      header: ({ column }) => {
+        return <SortableHeader column={column}>Age (Days)</SortableHeader>;
+      },
+      cell: ({ row }) => {
+        const age: any = row.getValue("creationDate");
+        return (
+          <div className="text-[21px] font-bold font-Ubuntu">
+            {age === "N/A" || age === null || age === undefined
+              ? "N/A"
+              : `${Math.floor((Date.now() - new Date(age).getTime()) / (1000 * 60 * 60 * 24))}`}
+          </div>
+        );
+      },
+    },
+  ];
+  type MarketCapFilter = {
+    operator: "<" | ">" | "=";
+    value: string;
+  };
 
   const fetchTokenList = async () => {
     try {
@@ -766,7 +746,12 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
             <TableHeader>
               <TableRow className="border-b border-[#FFFFFF20] bg-[#151515] pl-2 text-left text-[#FFFFFF50]">
                 <TableHead className="text-[16px] pl-2">Token</TableHead>
-                <TableHead className="text-[16px] pl-2">Price PACA</TableHead>
+                <TableHead
+                  className="text-[16px] pl-2 cursor-pointer hover:text-white"
+                  onClick={() => setShowUSDPrice(!showUSDPrice)}
+                >
+                  Price {showUSDPrice ? "USD" : "PACA"}
+                </TableHead>
                 <TableHead className="text-[16px] pl-2">Market Cap</TableHead>
                 <TableHead></TableHead>
               </TableRow>
@@ -911,10 +896,16 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       <TableCell className="py-4">
                         <div className="flex justify-between items-center">
                           <div className="text-[14px] text-left font-bold font-Ubuntu">
-                            <Price
-                              value={Number(row.getValue("priceInPaca"))}
-                            />{" "}
-                            <span className="hidden md:inline">PACA</span>
+                            $
+                            {showUSDPrice ? (
+                              <Price
+                                value={Number(row.getValue("priceInUSD"))}
+                              />
+                            ) : (
+                              <Price
+                                value={Number(row.getValue("priceInPaca"))}
+                              />
+                            )}
                           </div>
                         </div>
                       </TableCell>
@@ -925,7 +916,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       </TableCell>
                       <TableCell className="py-4">
                         <Button
-                          variant="ghost"
                           onClick={() => toggleRowExpansion(row.id)}
                           className="p-0 h-auto"
                         >
@@ -945,19 +935,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           style={{ borderLeft: "3px solid #484848" }}
                         >
                           <div className="grid grid-cols-1 gap-3">
-                            {/* Price in USD */}
-                            <div className="flex justify-between items-center">
-                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
-                                Price USD
-                              </span>
-                              <div className="text-[14px] font-bold font-Ubuntu">
-                                $
-                                <Price
-                                  value={Number(row.getValue("priceInUSD"))}
-                                />
-                              </div>
-                            </div>
-
                             {/* 24hr Change */}
                             <div className="flex justify-between items-center">
                               <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
