@@ -855,12 +855,6 @@ class PriceHistoryService {
     );
 
     try {
-      // Get resolution in seconds
-      const resolutionInSeconds = getResolutionInSeconds(resolution);
-      if (!resolutionInSeconds) {
-        return { s: "error", errmsg: "Invalid resolution" };
-      }
-
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,

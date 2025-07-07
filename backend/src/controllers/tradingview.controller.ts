@@ -6,6 +6,7 @@ import { UpdateHistory, getResolutionInSeconds } from "../utils/HistoryUpdate";
 import { RESOLUTIONS } from "../utils/HistoryUpdate";
 import { UdfHistoryResponse } from "../types/tradingview";
 import PriceHistory from "../models/PriceHistory";
+import TokenAge from "../models/TokenAge";
 
 class TradingViewController {
   constructor() {
@@ -101,8 +102,40 @@ class TradingViewController {
           .status(200)
           .json({ s: "error", errmsg: "Missing required parameters" });
       }
-      const fromTimestamp = parseInt(from as string);
-      const toTimestamp = parseInt(to as string);
+      let fromTimestamp = parseInt(from as string);
+      let toTimestamp = parseInt(to as string);
+
+      // Clamp toTimestamp to current time if in the future
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (toTimestamp > nowSec) {
+        logger.warn(
+          `Requested 'to' timestamp (${toTimestamp}) is in the future. Clamping to current time (${nowSec}).`
+        );
+        toTimestamp = nowSec;
+      }
+
+      // Clamp fromTimestamp to token creation date if before creation
+      try {
+        const tokenAgeDoc = await TokenAge.findOne({
+          tokenAddress: tokenAddress as string,
+        });
+        if (tokenAgeDoc && tokenAgeDoc.creationDate) {
+          const creationTimestamp = Math.floor(
+            new Date(tokenAgeDoc.creationDate).getTime() / 1000
+          );
+          if (fromTimestamp < creationTimestamp) {
+            logger.warn(
+              `Requested 'from' timestamp (${fromTimestamp}) is before token creation (${creationTimestamp}). Clamping to creation time.`
+            );
+            fromTimestamp = creationTimestamp;
+          }
+        }
+      } catch (err) {
+        logger.error(
+          "Error checking token creation date in TokenAge model",
+          err
+        );
+      }
 
       try {
         // Try to get from cache
