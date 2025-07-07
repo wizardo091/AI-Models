@@ -858,7 +858,7 @@ class PriceHistoryService {
       fromTimestamp = clampTimestampToResolution(
         fromTimestamp,
         resolutionInSeconds,
-        "up"
+        "down"
       );
       toTimestamp = clampTimestampToResolution(
         toTimestamp,
