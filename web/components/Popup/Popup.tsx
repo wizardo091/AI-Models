@@ -55,7 +55,7 @@ const Popup: React.FC<PopupProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-start justify-center pt-20 p-3 z-50">
+    <div className="fixed inset-0 overflow-y-auto bg-black bg-opacity-50 flex items-start justify-center pt-20 p-3 z-50">
       <div
         ref={popupRef}
         className={`relative bg-[#0B0B0B] border-[3px] border-[#484848] max-w-[1050px] rounded-lg w-full ${className}`}
@@ -80,7 +80,7 @@ const Popup: React.FC<PopupProps> = ({
             />
           </svg>
         </button>
-        <div className="flex items-center text-xl font-bold pl-5 py-3 rounded-t-lg bg-[#1A1A1A] border-b border-white border-opacity-20">
+        <div className="flex items-center text-xl font-bold pl-5 py-3 rounded-t-lg bg-[#1A1A1A] border-b border-white border-opacity-20 pr-5">
           {title}
         </div>
         {children}
