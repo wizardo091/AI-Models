@@ -92,7 +92,7 @@ export const getBlockNumber = async (timestamp: number): Promise<number> => {
       return 0;
     }
     logger.info(`Fetched block number at ${timestamp}: ${blockNumber}`);
-    return blockNumber;
+    return Number(blockNumber);
   } catch (error) {
     logger.error(`Error getting block number at ${timestamp}:`, error);
     return 0;
