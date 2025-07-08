@@ -8,7 +8,11 @@ import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
 import { monitorMemory } from "../utils/memoryMonitor";
 import { getBlockNumber, fetchLogs } from "../utils/etherscan";
-import { RESOLUTIONS, getResolutionInSeconds } from "../utils/HistoryUpdate";
+import {
+  RESOLUTIONS,
+  getResolutionInSeconds,
+  clampTimestampToResolution,
+} from "../utils/HistoryUpdate";
 
 interface PriceHistoryPoint {
   price: number;
@@ -442,18 +446,21 @@ class PriceHistoryService {
       };
 
       if (existing) {
-        // Merge pricePoints by timestamp, preferring new data
-        const existingPointsMap = new Map(
-          (existing.pricePoints || []).map((pt: any) => [pt.timestamp, pt])
-        );
-        for (const pt of pricePoints) {
-          existingPointsMap.set(pt.timestamp, pt);
-        }
-        mergedPricePoints = Array.from(existingPointsMap.values()).sort(
+        // Merge pricePoints by timestamp, always replacing with new data if timestamp matches
+        const mergedPointsMap = new Map();
+        // Add old points first
+        (existing.pricePoints || []).forEach((pt: any) => {
+          mergedPointsMap.set(pt.timestamp, pt);
+        });
+        // Add/replace with new points
+        pricePoints.forEach((pt) => {
+          mergedPointsMap.set(pt.timestamp, pt);
+        });
+        mergedPricePoints = Array.from(mergedPointsMap.values()).sort(
           (a, b) => a.timestamp - b.timestamp
         );
 
-        // Merge historyData arrays by timestamp, preferring new data
+        // Merge historyData arrays by timestamp, always replacing with new data if timestamp matches
         const oldData = existing.historyData || {};
         const oldT = Array.isArray(oldData.t) ? oldData.t : [];
         const oldO = Array.isArray(oldData.o) ? oldData.o : [];
@@ -462,18 +469,50 @@ class PriceHistoryService {
         const oldC = Array.isArray(oldData.c) ? oldData.c : [];
         const oldV = Array.isArray(oldData.v) ? oldData.v : [];
 
-        // Build a map of timestamp to index for old data
-        const oldIndexMap = new Map<number, number>();
-        oldT.forEach((t: number, idx: number) => oldIndexMap.set(t, idx));
-
-        // Build a map of timestamp to new bar
-        const newBarMap = new Map<number, any>();
-        bars.forEach((bar) => newBarMap.set(bar.time, bar));
-
+        // Build a map of timestamp to old bar values
+        const oldBarMap = new Map<
+          number,
+          {
+            open: number;
+            high: number;
+            low: number;
+            close: number;
+            volume: number;
+          }
+        >();
+        oldT.forEach((t: number, idx: number) => {
+          oldBarMap.set(t, {
+            open: oldO[idx],
+            high: oldH[idx],
+            low: oldL[idx],
+            close: oldC[idx],
+            volume: oldV[idx],
+          });
+        });
+        // Build a map of timestamp to new bar values
+        const newBarMap = new Map<
+          number,
+          {
+            open: number;
+            high: number;
+            low: number;
+            close: number;
+            volume: number;
+          }
+        >();
+        bars.forEach((bar) => {
+          newBarMap.set(bar.time, {
+            open: bar.open,
+            high: bar.high,
+            low: bar.low,
+            close: bar.close,
+            volume: bar.volume || 0,
+          });
+        });
         // Merge all timestamps
         const allTimestampsSet = new Set<number>([
-          ...oldT,
-          ...bars.map((b) => b.time),
+          ...oldBarMap.keys(),
+          ...newBarMap.keys(),
         ]);
         const allTimestamps = Array.from(allTimestampsSet).sort(
           (a, b) => a - b
@@ -483,29 +522,21 @@ class PriceHistoryService {
           s: "ok",
           t: allTimestamps,
           o: allTimestamps.map((t) =>
-            newBarMap.has(t)
-              ? newBarMap.get(t).open
-              : oldO[oldIndexMap.get(t) ?? -1]
+            newBarMap.has(t) ? newBarMap.get(t)!.open : oldBarMap.get(t)!.open
           ),
           h: allTimestamps.map((t) =>
-            newBarMap.has(t)
-              ? newBarMap.get(t).high
-              : oldH[oldIndexMap.get(t) ?? -1]
+            newBarMap.has(t) ? newBarMap.get(t)!.high : oldBarMap.get(t)!.high
           ),
           l: allTimestamps.map((t) =>
-            newBarMap.has(t)
-              ? newBarMap.get(t).low
-              : oldL[oldIndexMap.get(t) ?? -1]
+            newBarMap.has(t) ? newBarMap.get(t)!.low : oldBarMap.get(t)!.low
           ),
           c: allTimestamps.map((t) =>
-            newBarMap.has(t)
-              ? newBarMap.get(t).close
-              : oldC[oldIndexMap.get(t) ?? -1]
+            newBarMap.has(t) ? newBarMap.get(t)!.close : oldBarMap.get(t)!.close
           ),
           v: allTimestamps.map((t) =>
             newBarMap.has(t)
-              ? newBarMap.get(t).volume || 0
-              : oldV[oldIndexMap.get(t) ?? -1] || 0
+              ? newBarMap.get(t)!.volume
+              : oldBarMap.get(t)!.volume
           ),
         };
       }
@@ -823,6 +854,17 @@ class PriceHistoryService {
     );
 
     try {
+      const resolutionInSeconds = getResolutionInSeconds(resolution);
+      fromTimestamp = clampTimestampToResolution(
+        fromTimestamp,
+        resolutionInSeconds,
+        "down"
+      );
+      toTimestamp = clampTimestampToResolution(
+        toTimestamp,
+        resolutionInSeconds,
+        "down"
+      );
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,

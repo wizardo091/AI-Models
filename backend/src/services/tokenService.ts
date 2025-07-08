@@ -402,7 +402,7 @@ class TokenService {
         logger.info(
           `Found graduation event for ${contractTokenInfo.token} at block ${logs[0].blockNumber}`
         );
-        return blockNumber;
+        return Number(blockNumber);
       } else {
         logger.warn(
           `Unexpected response from Etherscan V2 API while fetching graduated event for ${contractTokenInfo.token}`
@@ -614,24 +614,10 @@ class TokenService {
       }
     } else {
       // Calculate Token Price from UniswapV2 Pair Contract
-      if (!process.env.UNISWAP_FACTORY_ADDRESS) {
-        throw new Error(
-          "UNISWAP_FACTORY_ADDRESS not set in environment variables"
-        );
-      }
-      if (!process.env.PACA_CONTRACT_ADDRESS) {
-        throw new Error(
-          "PACA_CONTRACT_ADDRESS not set in environment variables"
-        );
-      }
-      if (!this.provider) {
-        throw new Error("Failed to initialize provider");
-      }
-
       const uniswapFactoryContract = new ethers.Contract(
-        process.env.UNISWAP_FACTORY_ADDRESS,
+        process.env.UNISWAP_FACTORY_ADDRESS!,
         uniswapFactory.abi,
-        this.provider
+        this.provider!
       );
       const uniswapPairAddress = await uniswapFactoryContract.getPair(
         contractTokenInfo.agentToken,
@@ -640,7 +626,7 @@ class TokenService {
       const uniswapPairContract = new ethers.Contract(
         uniswapPairAddress,
         uniswapPair.abi,
-        this.provider
+        this.provider!
       );
       const token0 = await uniswapPairContract.token0();
 
@@ -786,25 +772,11 @@ class TokenService {
               ) * pacaInUSD
             : 0;
       } else {
-        if (!process.env.UNISWAP_FACTORY_ADDRESS) {
-          throw new Error(
-            "UNISWAP_FACTORY_ADDRESS not set in environment variables"
-          );
-        }
-        if (!process.env.PACA_CONTRACT_ADDRESS) {
-          throw new Error(
-            "PACA_CONTRACT_ADDRESS not set in environment variables"
-          );
-        }
-        if (!this.provider) {
-          throw new Error("Failed to initialize provider");
-        }
-
         // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
         const uniswapFactoryContract = new ethers.Contract(
-          process.env.UNISWAP_FACTORY_ADDRESS,
+          process.env.UNISWAP_FACTORY_ADDRESS!,
           uniswapFactory.abi,
-          this.provider
+          this.provider!
         );
         const uniswapPairAddress = await uniswapFactoryContract.getPair(
           contractTokenInfo.agentToken,
@@ -814,7 +786,7 @@ class TokenService {
         const uniswapPairContract = new ethers.Contract(
           uniswapPairAddress,
           uniswapPair.abi,
-          this.provider
+          this.provider!
         );
 
         const reserves = await uniswapPairContract.getReserves();
@@ -835,7 +807,7 @@ class TokenService {
         const agentTokenContract = new ethers.Contract(
           contractTokenInfo.agentToken,
           FERC20_ABI.abi,
-          this.provider
+          this.provider!
         );
         totalSupply = parseInt(
           ethers.utils.formatEther(await agentTokenContract.totalSupply())
@@ -846,7 +818,7 @@ class TokenService {
         const fromBlockNumber = await getBlockNumber(
           Math.floor(Date.now() / 1000) - 24 * 60 * 60
         );
-        const toBlockNumber = await this.provider.getBlockNumber();
+        const toBlockNumber = await this.provider!.getBlockNumber();
         const topicForSwapEvent = ethers.utils.id(
           "Swap(address,uint256,uint256,uint256,uint256,address)"
         );
@@ -1032,29 +1004,8 @@ class TokenService {
     retryCount = 0
   ): Promise<TokenInfo | null> {
     try {
-      if (!this.provider) {
-        this.initializeProvider();
-      }
-
-      if (!this.provider) {
-        throw new Error("Failed to initialize provider");
-      }
-
-      // Validate token address
-      if (
-        !tokenAddress ||
-        tokenAddress === "0x0000000000000000000000000000000000000000"
-      ) {
-        logger.error("Invalid token address");
-        return null;
-      }
-
-      if (!this.contract) {
-        throw new Error("Contract not initialized");
-      }
-
       const tokenInfo: ContractTokenInfo = await Promise.race([
-        this.contract.tokenInfo(tokenAddress),
+        this.contract!.tokenInfo(tokenAddress),
         new Promise((_, reject) =>
           setTimeout(() => reject(new Error("Token info fetch timeout")), 15000)
         ),
@@ -1185,37 +1136,10 @@ class TokenService {
     try {
       logger.info(`Getting Token Graduation Status for token ${tokenAddress}`);
 
-      // Initialize provider/contract if needed
-      if (!this.provider) {
-        this.initializeProvider();
-      }
-      // Ensure provider is initialized
-      if (!this.provider) {
-        throw new Error("Failed to initialize provider");
-      }
-
-      if (!this.contract) {
-        this.initializeContract();
-      }
-      if (!this.contract) {
-        throw new Error("Failed to initialize contract");
-      }
-
-      if (!process.env.FFACTORY_CONTRACT_ADDRESS) {
-        throw new Error(
-          "FFACTORY_CONTRACT_ADDRESS not set in environment variables"
-        );
-      }
-      if (!process.env.PACA_CONTRACT_ADDRESS) {
-        throw new Error(
-          "PACA_CONTRACT_ADDRESS not set in environment variables"
-        );
-      }
-
       const factoryContract = new ethers.Contract(
-        process.env.FFACTORY_CONTRACT_ADDRESS,
+        process.env.FFACTORY_CONTRACT_ADDRESS!,
         FFACTORY_ABI.abi,
-        this.provider
+        this.provider!
       );
 
       const pairAddress = await factoryContract.getPair(
@@ -1226,13 +1150,13 @@ class TokenService {
       const pairContract = new ethers.Contract(
         pairAddress,
         FPAIR_ABI.abi,
-        this.provider
+        this.provider!
       );
 
       const tokenContract = new ethers.Contract(
         tokenAddress,
         FERC20_ABI.abi,
-        this.provider
+        this.provider!
       );
 
       // Get total supply
@@ -1244,7 +1168,7 @@ class TokenService {
       // Get Pair reserves
       const [reserveA, reserveB] = await pairContract.getReserves();
 
-      const gradThreshold = await this.contract.gradThreshold();
+      const gradThreshold = await this.contract!.gradThreshold();
 
       return {
         progress:

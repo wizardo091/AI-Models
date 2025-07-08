@@ -1,5 +1,4 @@
 import logger from "../config/logger";
-import PriceHistory from "../models/PriceHistory";
 import priceHistoryService from "../services/priceHistory.service";
 
 export const RESOLUTIONS = [
@@ -147,5 +146,26 @@ export function getResolutionInSeconds(resolution: string): number {
     default:
       logger.warn(`Unknown resolution: ${resolution}, defaulting to 1 day`);
       return 24 * 60 * 60; // Default to 1 day
+  }
+}
+
+/**
+ * Clamp a timestamp to the nearest resolution interval.
+ * @param ts The timestamp to clamp (in seconds)
+ * @param resolutionInSeconds The resolution interval in seconds
+ * @param direction 'down' to floor, 'up' to ceil
+ * @returns The clamped timestamp
+ */
+export function clampTimestampToResolution(
+  ts: number,
+  resolutionInSeconds: number,
+  direction: "down" | "up"
+): number {
+  if (direction === "down") {
+    return ts - (ts % resolutionInSeconds);
+  } else {
+    return ts % resolutionInSeconds === 0
+      ? ts
+      : ts + (resolutionInSeconds - (ts % resolutionInSeconds));
   }
 }

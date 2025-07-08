@@ -137,7 +137,7 @@ const getTokenSwapHistory = async (req: Request, res: Response) => {
     const page = parseInt(req.query.page as string) || 1;
     const offset = parseInt(req.query.offset as string) || 100;
 
-    console.log("Token Swap History - Contract:", contractAddress);
+    // console.log("Token Swap History - Contract:", contractAddress);
 
     if (!contractAddress) {
       return res.status(400).json({
@@ -186,7 +186,7 @@ const getTokenSwapHistory = async (req: Request, res: Response) => {
 
       const transactions = response.data.result || [];
       const tokensList = await Token.find({});
-      console.log("tokensList", tokensList);
+      // console.log("tokensList", tokensList);
 
       // Transform and filter for swap-like transactions
       const transformedTransactions = transactions.map((tx: any) => ({
