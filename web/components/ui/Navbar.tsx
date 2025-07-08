@@ -136,26 +136,32 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Dropdown Nav */}
-          <NavigationMenu className="flex lg:hidden">
+          <NavigationMenu className="flex lg:hidden items-center">
             {/* Mobile Search Button */}
-            <div
-              className="p-3 mr-4 rounded-[8px] bg-[#151515] border-[#484848]  border-[3px]"
+            <GradientButton
+              name="Search"
               onClick={() => {
                 setIsOpen(true);
               }}
+              className="h-[48px]"
+              nonButton
             >
-              <img src="/search.svg" className="w-6 h-6" />
-            </div>
+              <img src="/search.svg" className="w-6 h-6 object-contain" />
+            </GradientButton>
             <NavigationMenuList>
               <NavigationMenuItem>
                 {/* Dropdown Button */}
-                <NavigationMenuTrigger>
+                <NavigationMenuTrigger className="flex items-center justify-center ml-4">
                   <GradientButton
                     name="Menu"
-                    className="h-[48px] flex items-center justify-center"
-                    width="w-[52px]"
+                    isActive
+                    className="h-[48px]"
+                    nonButton
                   >
-                    <img src="/down-arrow-white.svg" />
+                    <img
+                      src="/down-arrow-white.svg"
+                      className="w-6 h-6 object-contain"
+                    />
                   </GradientButton>
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
