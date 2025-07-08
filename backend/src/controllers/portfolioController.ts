@@ -72,6 +72,65 @@ const getPortfolio = async (req: Request, res: Response) => {
         )
       );
 
+      // Get contract creation data for all matching tokens
+      let contractCreationData = new Map();
+      if (matchingTokens.length > 0) {
+        try {
+          const allContractAddresses = matchingTokens.map(
+            (token) => token.contractAddress
+          );
+
+          // Process contracts in batches of 5 (API limit)
+          const batchSize = 5;
+          for (let i = 0; i < allContractAddresses.length; i += batchSize) {
+            const batch = allContractAddresses.slice(i, i + batchSize);
+            const contractAddresses = batch.join(",");
+
+            try {
+              const creationResponse = await axios.get(baseUrl, {
+                params: {
+                  chainid: 8453, // Base Mainnet
+                  module: "contract",
+                  action: "getcontractcreation",
+                  contractaddresses: contractAddresses,
+                  apikey: BASESCAN_API_KEY,
+                },
+              });
+
+              if (
+                creationResponse.data.status === "1" &&
+                creationResponse.data.result
+              ) {
+                // Store creation data in a map for easy lookup
+                creationResponse.data.result.forEach((creation: any) => {
+                  contractCreationData.set(
+                    creation.contractAddress.toLowerCase(),
+                    {
+                      contractCreator: creation.contractCreator,
+                      txHash: creation.txHash,
+                    }
+                  );
+                });
+              }
+            } catch (batchError) {
+              console.error(
+                `Error fetching contract creation data for batch ${
+                  i / batchSize + 1
+                }:`,
+                batchError
+              );
+              // Continue with next batch
+            }
+          }
+        } catch (creationError) {
+          console.error(
+            "Error processing contract creation data:",
+            creationError
+          );
+          // Continue without creation data
+        }
+      }
+
       for (const token of matchingTokens) {
         try {
           // console.log("tokenInResponse", tokenInResponse);
@@ -107,6 +166,12 @@ const getPortfolio = async (req: Request, res: Response) => {
                 { ticker: token.Token },
               ],
             });
+
+            // Get contract creation data
+            const creationInfo = contractCreationData.get(
+              token.contractAddress.toLowerCase()
+            );
+
             portfolioItems.push({
               Token: token.Token,
               AgentToken: token.AgentToken,
@@ -117,6 +182,8 @@ const getPortfolio = async (req: Request, res: Response) => {
               volume24h: token.volume24h,
               Holders: token.Holders,
               contractAddress: token.contractAddress,
+              contractCreator: creationInfo?.contractCreator || "N/A",
+              txHash: creationInfo?.txHash || "N/A",
               website: token.website,
               isGraduated: token.isGraduated,
               graduationTime: token.graduationTime,

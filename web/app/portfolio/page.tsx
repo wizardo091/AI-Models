@@ -51,13 +51,14 @@ export default function Home({
           </div>
           {/* Portfolio */}
           {activeTab === "portfolio" && (
-            <DataTablePortfolio address={address as string} />
+            <DataTablePortfolio tab={activeTab} address={address as string} />
           )}
           {activeTab === "transactions" && (
             <DataTableTransactions address={address as string} />
           )}
           {activeTab === "models" && (
             <DataTablePortfolio
+              tab={activeTab}
               address={address as string}
               filterAuthor={address as string}
             />
