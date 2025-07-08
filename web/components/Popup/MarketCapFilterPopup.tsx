@@ -43,8 +43,6 @@ export const MarketCapFilterPopup = ({
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
     <Popup isOpen={isOpen} onClose={onClose} title={<p>Market Cap Filter</p>}>
       <div className="flex flex-col gap-4 mb-6">

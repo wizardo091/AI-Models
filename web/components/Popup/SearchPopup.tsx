@@ -113,8 +113,6 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
     setCurrentPage(1);
   }, [searchTerm]);
 
-  if (!isOpen) return null;
-
   const ProjectCard = ({
     Token,
     MarketCap,

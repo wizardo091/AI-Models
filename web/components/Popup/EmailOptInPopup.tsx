@@ -77,9 +77,13 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
     }
   };
 
-  if (!isOpen) return null;
   return (
-    <Popup isOpen={isOpen} onClose={onClose} title={<p>Opt-in for Airdrops</p>}>
+    <Popup
+      isOpen={isOpen}
+      onClose={onClose}
+      title={<p>Opt-in for Airdrops</p>}
+      className="w-max"
+    >
       <div className="p-4 sm:p-6">
         <div className="text-[14px] sm:text-[18px] font-Ubuntu text-center mb-6">
           Enter your email to receive updates about future airdrops and

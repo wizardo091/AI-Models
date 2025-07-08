@@ -45,6 +45,7 @@ const CreateNewModelPopup = ({
   const [modelStatus, setModelStatus] = useState<
     "available" | "taken" | "error" | "loading" | null
   >(null);
+  const [showSuccessNotice, setShowSuccessNotice] = useState(false);
 
   const [formData, setFormData] = useState({
     profilePhoto: "",
@@ -238,7 +239,28 @@ const CreateNewModelPopup = ({
     }
   };
 
-  if (!isOpen) return null;
+  if (showSuccessNotice) {
+    return (
+      <Popup
+        isOpen={showSuccessNotice}
+        onClose={() => setShowSuccessNotice(false)}
+        title="Model Created"
+        className="w-max"
+      >
+        <div className="text-center p-8">
+          <p className="font-bold text-2xl mb-2">
+            Your AI Model Token is Almost Here!
+          </p>
+          <p className="text-xl">
+            The creation process is underway...
+            <br />
+            In less than 10 minutes, your tokenized AI agent will be live and
+            tradable on the blockchain.
+          </p>
+        </div>
+      </Popup>
+    );
+  }
 
   return (
     <Popup
@@ -362,6 +384,7 @@ const CreateNewModelPopup = ({
           onSuccess={() => {
             setIsBuyTokenOpen(false);
             setIsHowWorksOpen(false);
+            setShowSuccessNotice(true);
             onClose();
           }}
         />
