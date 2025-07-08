@@ -31,7 +31,6 @@ const Card = ({
 };
 
 const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
   return (
     <Popup isOpen={isOpen} onClose={onClose} title={<p>How It Works</p>}>
       <div className="flex flex-col gap-6 p-6">

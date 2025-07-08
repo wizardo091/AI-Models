@@ -241,8 +241,6 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
     <Popup
       isOpen={isOpen}
