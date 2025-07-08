@@ -260,7 +260,7 @@ const CreateNewModelPopup = ({
                 handleInputChange("huggingFaceLink", e.target.value)
               }
               value={formData.huggingFaceLink}
-              className="w-full rounded-md px-3 pr-10 py-2 text-lg bg-[#1A1A1A] font-normal border border-white border-opacity-20 placeholder:text-[#ffffff75] focus-visible:outline-none focus-visible:ring-0"
+              className="w-full rounded-md px-3 pr-36 py-2 truncate text-lg bg-[#1A1A1A] font-normal border border-white border-opacity-20 placeholder:text-[#ffffff75] focus-visible:outline-none focus-visible:ring-0"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-sm flex items-center gap-1">
               {modelStatus === "loading" && (

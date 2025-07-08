@@ -17,7 +17,7 @@ const Card = ({
   description,
 }: {
   title: string;
-  description: string;
+  description: React.ReactNode;
 }) => {
   return (
     <div
@@ -25,7 +25,7 @@ const Card = ({
     text-center text-lg md:text-xl gap-2 p-4 w-full`}
     >
       <p className="font-bold">{title}</p>
-      <p>{description}</p>
+      {description}
     </div>
   );
 };
@@ -36,7 +36,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
     <Popup isOpen={isOpen} onClose={onClose} title={<p>How It Works</p>}>
       <div className="flex flex-col gap-6 p-6">
         <div className="flex justify-center items-center w-full">
-          <div className="text-xl text-center">
+          <div className="text-lg md:text-xl text-center">
             All $Paca model tokens are connected to live AI models on{" "}
             <a
               href="https://huggingface.co/"
@@ -59,7 +59,12 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           />
           <Card
             title="🚀 [ 2 ] Training Phase"
-            description="Purchase the $Model token before Singularity (15M PACA)"
+            description={
+              <p>
+                Purchase the $Model token before Singularity (2
+                <span className="font-serif">π</span>M PACA)
+              </p>
+            }
           />
           <Card
             title="🦙 [ 3 ] Convergence"
@@ -67,21 +72,31 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           />
           <Card
             title="♾️ [ 4 ] Singularity"
-            description="Once the model market cap reaches [15M PACA], a Uniswap liquidity pool is automatically created"
+            description={
+              <p>
+                Once the market cap reaches 6.28M PACA, a Uniswap liquidity pool
+                is automatically created
+              </p>
+            }
           />
         </div>
 
         <div>
-          <div className="flex flex-row justify-center items-center gap-1 md:gap-4 text-lg">
-            <Link href="/privacy" className="cursor-pointer hover:underline">
-              [ Privacy Policy ]
-            </Link>
-            <Link href="/about-fees" className="cursor-pointer hover:underline">
-              [ About & Fees ]
-            </Link>
-            <Link href="/terms" className="cursor-pointer hover:underline">
-              [ Terms & Conditions ]
-            </Link>
+          <div className="flex flex-row justify-center items-center text-center gap-3 md:gap-4 text-base md:text-lg">
+            {[
+              { href: "/privacy", text: "Privacy Policy" },
+              { href: "/about-fees", text: "About & Fees" },
+              { href: "/terms", text: "Terms & Conditions" },
+            ].map(({ href, text }) => (
+              <Link
+                href={href}
+                className="cursor-pointer hover:underline underline md:no-underline"
+              >
+                <span className="hidden md:inline">[ </span>
+                {text}
+                <span className="hidden md:inline"> ]</span>
+              </Link>
+            ))}
           </div>
 
           <p className="md:text-xl font-bold text-center pt-2 pb-4">

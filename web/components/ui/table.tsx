@@ -19,11 +19,7 @@ const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
-  <thead
-    ref={ref}
-    className={cn("!pl-0     bg-[#151515] ", className)}
-    {...props}
-  />
+  <thead ref={ref} className={cn("pl-0 bg-[#151515] ", className)} {...props} />
 ));
 TableHeader.displayName = "TableHeader";
 
@@ -41,10 +37,7 @@ const TableFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <tfoot
     ref={ref}
-    className={cn(
-      "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
-      className
-    )}
+    className={cn("border-t bg-muted/50 [&>tr]:last:border-b-0", className)}
     {...props}
   />
 ));
@@ -62,11 +55,7 @@ const TableHead = React.forwardRef<
   HTMLTableCellElement,
   React.ThHTMLAttributes<HTMLTableCellElement>
 >(({ className, ...props }, ref) => (
-  <th
-    ref={ref}
-    className={cn("font-medium p-[25px] pr-0", className)}
-    {...props}
-  />
+  <th ref={ref} className={cn("p-[25px] pr-0", className)} {...props} />
 ));
 TableHead.displayName = "TableHead";
 

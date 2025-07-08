@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { IModel } from "@/lib/interface";
+import { GradientButton } from "../ui/button";
+import { ChevronDown } from "lucide-react";
 
 export type Token = "PACA" | "USDC" | "WETH";
 
@@ -27,7 +29,7 @@ interface TokenInputProps {
   onInputChange?: (value: string) => void;
   inputDisabled?: boolean;
   usdEquivalent?: string;
-  onMaxClick?: () => void;
+  handlePercentageClick?: (percentage: number) => void;
   onTokenSelect?: (token: Token) => void;
 }
 
@@ -43,7 +45,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
   onInputChange,
   inputDisabled = false,
   usdEquivalent,
-  onMaxClick,
+  handlePercentageClick,
   onTokenSelect,
 }) => {
   // Internal dropdown state
@@ -72,24 +74,49 @@ export const TokenInput: React.FC<TokenInputProps> = ({
   const placeholder = isBuyMode ? "0" : "0.00";
 
   // Show max button only if input is enabled and editable
-  const showMaxButton = !inputDisabled && !!onMaxClick;
+  const showMaxButton = !inputDisabled && !!handlePercentageClick;
 
   return (
     <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl p-4 border border-[#484848]">
-      <div className="flex items-center gap-2">
-        <span className="text-[#666666] text-xs md:text-sm">From</span>
-        <img
-          src="/base-logo.svg"
-          alt="Base"
-          className="w-3 h-3 md:w-4 md:h-4"
-        />
-        <span className="text-[#666666] text-xs md:text-sm">Base</span>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="text-[#666666] text-xs md:text-sm">From</span>
+          <img
+            src="/base-logo.svg"
+            alt="Base"
+            className="w-3 h-3 md:w-4 md:h-4"
+          />
+          <span className="text-[#666666] text-xs md:text-sm">Base</span>
+        </div>
+        {showMaxButton && (
+          <div className="flex items-center gap-2">
+            <GradientButton
+              onClick={() => handlePercentageClick(0.5)}
+              name="MAX"
+              className="text-xs md:text-xs px-0 py-0 h-full leading-none"
+              outerClass="h-[28px]"
+              isActive
+            >
+              50%
+            </GradientButton>
+            <GradientButton
+              onClick={() => handlePercentageClick(1)}
+              name="MAX"
+              className="text-xs md:text-xs px-0 py-0 h-full leading-none"
+              outerClass="h-[28px]"
+              isActive
+            >
+              MAX
+            </GradientButton>
+          </div>
+        )}
       </div>
-      <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl p-4">
+
+      <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl">
         <div className="flex justify-between items-center">
           <div className="relative">
             <div
-              className={`flex items-center gap-2 ${dropdownEnabled ? "cursor-pointer hover:bg-[#252525] p-1 md:p-2 rounded-lg" : ""}`}
+              className={`flex items-center gap-2 w-max rounded-lg -ml-2 p-2 ${dropdownEnabled ? "hover:bg-[#252525] hover:cursor-pointer" : ""}`}
               onClick={
                 dropdownEnabled
                   ? () => setDropdownOpen(!dropdownOpen)
@@ -101,27 +128,10 @@ export const TokenInput: React.FC<TokenInputProps> = ({
                 className="w-6 h-6 md:w-8 md:h-8 rounded-full"
                 alt={tokenName}
               />
-              <span className="text-white text-base md:text-lg font-medium">
+              <span className="text-white text-base md:text-lg truncate max-w-40">
                 {tokenName}
               </span>
-              {dropdownEnabled && (
-                <svg
-                  width="10"
-                  height="6"
-                  viewBox="0 0 10 6"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="opacity-50"
-                >
-                  <path
-                    d="M1 1L5 5L9 1"
-                    stroke="white"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
+              {dropdownEnabled && <ChevronDown className="h-5 w-5 -ml-1" />}
             </div>
             {dropdownEnabled && dropdownOpen && (
               <>
@@ -159,7 +169,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
           <input
             type="text"
             placeholder={placeholder}
-            className="bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-full focus:outline-none"
+            className="bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-fit focus:outline-none"
             value={inputValue}
             onChange={(e) => onInputChange && onInputChange(e.target.value)}
             disabled={inputDisabled}
@@ -167,24 +177,9 @@ export const TokenInput: React.FC<TokenInputProps> = ({
         </div>
         <div className="flex justify-between items-center">
           <span className="text-[#666666] text-xs md:text-sm">
-            Balance: {balance}
+            Balance: {parseFloat(balance).toFixed(2)}
           </span>
           <div className="flex items-center gap-2">
-            {showMaxButton && (
-              <div
-                className="rounded-[8px] bg-custom-gradient cursor-pointer p-[1px] inline-block w-auto"
-                onClick={onMaxClick}
-                role="button"
-              >
-                <div className="rounded-[8px] backdrop-blur-[42%] bg-cover p-[1px] bg-[#151515] w-auto">
-                  <div className="flex flex-col items-center justify-center bg-contain bg-no-repeat bg-center rounded-[8px] backdrop-blur-[3px] w-auto">
-                    <div className="w-auto px-[3px] py-[2px] sm:px-4 md:px-[8px] text-white whitespace-nowrap text-[10px] md:text-[14px]">
-                      MAX
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
             <span className="text-[#666666] text-xs md:text-sm">
               ≈ ${usdEquivalent}
             </span>
