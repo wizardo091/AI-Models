@@ -238,12 +238,12 @@ contract BondingTest is Test {
         vm.startPrank(alice);
         testPacaToken.approve(address(bondingProxy), type(uint256).max);
         testPacaToken.approve(address(fRouterProxy), type(uint256).max);
-        (address token, address pair, uint256 tokenId) = Bonding(bondingProxy).launch("test", "TEST", "https://test.com", 25_000 ether);
+        (address token, address pair, uint256 tokenId) = Bonding(bondingProxy).launch("test", "TEST", "https://test.com", 101 ether);
 
-        Bonding(bondingProxy).buy(24_000_000 ether, token);
-        Bonding(bondingProxy).buy(1_000_000 ether, token);
+        Bonding(bondingProxy).buy(6.28 * 10**6 * 1 ether, token);
+        // Bonding(bondingProxy).buy(1 ether, token);
         uint256 finalPacaTokenBalance = IERC20(token).balanceOf(alice);
-        console.log("Paca token received by alice:", finalPacaTokenBalance );
+        console.log("model token received by alice:", finalPacaTokenBalance );
         vm.stopPrank();
     }
 

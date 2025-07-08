@@ -15,6 +15,8 @@ import "./FRouter.sol";
 import "./FERC20.sol";
 import "../virtualPersona/IAgentFactoryV3.sol";
 
+import "forge-std/console.sol";
+
 contract Bonding is
     Initializable,
     ReentrancyGuardUpgradeable,
@@ -213,7 +215,7 @@ contract Bonding is
         // supply is 1 billion ether
         // liquidity is 6000 ether
         // router.addInitialLiquidity(address(token), supply, liquidity);
-        router.addInitialLiquidity(address(token), supply, 4_350_000 ether);
+        router.addInitialLiquidity(address(token), supply, 1.1 * 10**6 * 1 ether);
 
         Data memory _data = Data({
             token: address(token),
@@ -250,10 +252,12 @@ contract Bonding is
 
         
         uint256 initialTokenBalance = token.balanceOf(address(this));
-        // initially buying with ~294000 Paca tokens will result in ~6.28% of the total supply sent to fee wallet
-        router.buy(294000 ether, address(token), address(this), false);
+        // initially buying with ~75000 Paca tokens will result in ~6.28% of the total supply sent to fee wallet
+        router.buy(75000 ether, address(token), address(this), false);
         uint256 newTokenBalance = token.balanceOf(address(this));
         uint256 amountIn = newTokenBalance - initialTokenBalance;
+
+        console.log("amountIn", amountIn);
 
         token.transfer(_feeTo, amountIn / 2);
 
