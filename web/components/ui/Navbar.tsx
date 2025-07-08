@@ -19,9 +19,6 @@ import SearchPopup from "../Popup/SearchPopup";
 import { GradientButton } from "./button";
 
 export default function Navbar() {
-  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
-  const handleMouseEnter = (NavTitle: string) => setHoveredNav(NavTitle);
-  const handleMouseLeave = () => setHoveredNav(null);
   const ListItem = React.forwardRef<
     React.ElementRef<"a">,
     React.ComponentPropsWithoutRef<"a">
@@ -91,7 +88,7 @@ export default function Navbar() {
           </div>
 
           {/* Desktop Menu */}
-          <div className="hidden md:flex lg:flex gap-3 flex-row justify-end items-center">
+          <div className="hidden lg:flex gap-3 flex-row justify-end items-center">
             <button
               type="button"
               className={`bg-[#151515] border-[3px] border-white border-opacity-20 rounded-lg p-[1px] w-auto 
@@ -139,10 +136,10 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Dropdown Nav */}
-          <NavigationMenu className="flex md:hidden lg:hidden">
+          <NavigationMenu className="flex lg:hidden">
             {/* Mobile Search Button */}
             <div
-              className="p-3 mr-4 rounded-[8px] bg-[#000] border-[#fff] border-opacity-20 border-[3px]"
+              className="p-3 mr-4 rounded-[8px] bg-[#151515] border-[#484848]  border-[3px]"
               onClick={() => {
                 setIsOpen(true);
               }}
@@ -153,26 +150,16 @@ export default function Navbar() {
               <NavigationMenuItem>
                 {/* Dropdown Button */}
                 <NavigationMenuTrigger>
-                  <div
-                    className={
-                      hoveredNav === "dropdown"
-                        ? `bg-custom-gradient rounded-[8px] cursor-pointer p-[2px]`
-                        : `rounded-[8px] border-[#FFFFFF33] border-[1px] p-[2px]`
-                    }
-                    onMouseEnter={() => handleMouseEnter("dropdown")}
-                    onMouseLeave={handleMouseLeave}
+                  <GradientButton
+                    name="Menu"
+                    className="h-[48px] flex items-center justify-center"
+                    width="w-[52px]"
                   >
-                    <div className="flex px-2 h-[46px] w-[46px] items-center justify-center bg-[#000] rounded-[8px]">
-                      <img src="/down-arrow-white.svg" />
-                    </div>
-                  </div>
+                    <img src="/down-arrow-white.svg" />
+                  </GradientButton>
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <ul
-                    className="grid gap-3 p-4 bg-[#151515] w-max text-white border-opacity-20 border border-white"
-                    onMouseEnter={() => handleMouseEnter("dropdown")}
-                    onMouseLeave={handleMouseLeave}
-                  >
+                  <ul className="grid gap-3 p-4 bg-[#151515] w-max text-white border-opacity-20 border border-white">
                     {/* Create New Model Button */}
                     <NavigationMenuLink asChild>
                       <GradientButton
