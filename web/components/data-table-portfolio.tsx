@@ -20,6 +20,7 @@ type Item = {
   Holders: string;
   contractAddress: string;
   website: string;
+  contractCreator?: string;
   Singularity?: string;
   tokenAge?: number;
   balance?: string;
@@ -29,9 +30,11 @@ type Item = {
 
 export function DataTablePortfolio({
   address,
+  tab,
   filterAuthor,
 }: {
   address: string;
+  tab: string;
   filterAuthor?: string;
 }) {
   const router = useRouter();
@@ -57,12 +60,21 @@ export function DataTablePortfolio({
       console.log("tokens received:", tokens.data.portfolioItems);
       let tokenList = tokens.data.portfolioItems;
       const filteredTokens = tokenList.filter((token: Item) => {
-        const match = token.website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
-        if (match) {
-          const creator = match[1];
-          return !filterAuthor || creator === filterAuthor;
+        if (tab === "portfolio") {
+          const match = token.website.match(
+            /huggingface\.co\/([^/]+)\/([^/]+)/
+          );
+          if (match) {
+            const creator = match[1];
+            return !filterAuthor || creator === filterAuthor;
+          }
+          return true;
+        } else {
+          return (
+            token.contractCreator?.toString().toLowerCase() ===
+            filterAuthor?.toString().toLowerCase()
+          );
         }
-        return true;
       });
       console.log("filteredTokens received:", filteredTokens);
       setTokenList(filteredTokens);

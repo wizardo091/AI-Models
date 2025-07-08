@@ -520,24 +520,24 @@ export function DataTableTransactions({
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[12px] text-white">
+                      <TableRow className="border  border-[#FFFFFF20] backdrop-blur-[12px] text-white">
                         <TableCell
                           colSpan={4}
                           className="p-4 border border-[#FFFFFF20]"
                         >
                           <div className="grid grid-cols-1 gap-4">
-                            <div className="flex justify-between items-center">
+                            {/* <div className="flex justify-between items-center">
                               <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
                                 From
                               </span>
                               <div>
                                 {flexRender(
-                                  row.getVisibleCells()[2].column.columnDef
+                                  row.getVisibleCells()[0].column.columnDef
                                     .cell,
-                                  row.getVisibleCells()[2].getContext()
+                                  row.getVisibleCells()[0].getContext()
                                 )}
                               </div>
-                            </div>
+                            </div> */}
                             <div className="flex justify-between items-center">
                               <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
                                 To
@@ -552,25 +552,25 @@ export function DataTableTransactions({
                             </div>
                             <div className="flex justify-between items-center">
                               <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                Date
+                                Time
                               </span>
                               <div>
                                 {flexRender(
-                                  row.getVisibleCells()[5].column.columnDef
+                                  row.getVisibleCells()[1]?.column.columnDef
                                     .cell,
-                                  row.getVisibleCells()[5].getContext()
+                                  row.getVisibleCells()[1]?.getContext()
                                 )}
                               </div>
                             </div>
                             <div className="flex justify-between items-center">
                               <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                Status
+                                Type
                               </span>
                               <div>
                                 {flexRender(
-                                  row.getVisibleCells()[6].column.columnDef
+                                  row.getVisibleCells()[2]?.column.columnDef
                                     .cell,
-                                  row.getVisibleCells()[6].getContext()
+                                  row.getVisibleCells()[2]?.getContext()
                                 )}
                               </div>
                             </div>
