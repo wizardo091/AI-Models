@@ -15,6 +15,7 @@ import { formatEther, zeroAddress } from "viem";
 import SwapInterface from "@/components/swap/SwapInterface";
 import TokenDataBox from "@/components/swap/TokenDataBox";
 import DeveloperBox from "@/components/swap/DeveloperBox";
+import ConvertTokens from "@/components/swap/ConvertTokens";
 
 type TokenDetail = {
   Price: number;
@@ -267,6 +268,15 @@ export default function CreatorModelPage({
           isGraduated={isGraduated}
           tokenDetail={tokenDetail}
           ticker={ticker}
+        />
+        <ConvertTokens
+          modelData={modelData}
+          tokenAddress={tokenAddress}
+          agentTokenAddress={agentTokenAddress}
+          isGraduated={isGraduated}
+          tokenDetail={tokenDetail}
+          ticker={ticker}
+          singularityProgressBarValue={singularityProgressBarValue}
         />
         <TokenDataBox tokenDetail={tokenDetail} holderCount={holderCount} />
         <DeveloperBox modelData={modelData} tokenAddress={tokenAddress} />
