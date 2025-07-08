@@ -121,8 +121,8 @@ export function DataTableTransactions({
     const toUser = tx.to.toLowerCase() === userAddress.toLowerCase();
 
     if (fromUser && toUser) return "Self";
-    if (fromUser) return "Buy";
-    if (toUser) return "Sell";
+    if (toUser) return "Buy";
+    if (fromUser) return "Sell";
     return "Transfer";
   };
 
@@ -133,7 +133,7 @@ export function DataTableTransactions({
       header: ({ column }) => {
         return (
           <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
@@ -145,7 +145,7 @@ export function DataTableTransactions({
       cell: ({ row }) => {
         const tx = row.original;
         return (
-          <span className="text-[21px] font-bold font-Ubuntu text-white">
+          <span className="text-[21px] font-bold font-Ubuntu text-white text-left">
             {tx.tokenSymbol}
           </span>
         );
@@ -156,7 +156,7 @@ export function DataTableTransactions({
       header: ({ column }) => {
         return (
           <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
@@ -166,7 +166,7 @@ export function DataTableTransactions({
         );
       },
       cell: ({ row }) => (
-        <span className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF]">
+        <span className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF] text-left">
           {getRelativeTime(row.getValue("timeStamp"))}
         </span>
       ),
@@ -176,7 +176,7 @@ export function DataTableTransactions({
       header: ({ column }) => {
         return (
           <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
@@ -189,7 +189,7 @@ export function DataTableTransactions({
         const tx = row.original;
         return (
           <span
-            className={`px-2 py-1 text-[21px] font-bold font-Ubuntu ${
+            className={`px-2 py-1 text-[21px] font-bold font-Ubuntu text-left ${
               showAllUsers
                 ? "  text-blue-400"
                 : getTransactionType(tx, address || "") === "Buy"
@@ -209,7 +209,7 @@ export function DataTableTransactions({
       header: ({ column }) => {
         return (
           <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
@@ -223,7 +223,7 @@ export function DataTableTransactions({
           href={`https://basescan.org/tx/${row.getValue("hash")}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[21px] font-bold font-Ubuntu text-blue-400 hover:text-blue-300"
+          className="text-[21px] font-bold font-Ubuntu text-blue-400 hover:text-blue-300 text-left"
         >
           {formatAddress(row.getValue("hash"))}
         </a>
@@ -235,7 +235,7 @@ export function DataTableTransactions({
       header: ({ column }) => {
         return (
           <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF]"
+            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
             variant="ghost"
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
           >
@@ -247,7 +247,7 @@ export function DataTableTransactions({
       cell: ({ row }) => {
         const tx = row.original;
         return (
-          <span className="text-[21px] font-bold font-Ubuntu text-white">
+          <span className="text-[21px] font-bold font-Ubuntu text-white text-left">
             {formatNumberValue(formatValue(tx.value, tx.tokenDecimal, ""))}
           </span>
         );
@@ -406,7 +406,7 @@ export function DataTableTransactions({
                     return (
                       <TableHead
                         key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515]"
+                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515] text-left"
                       >
                         {header.isPlaceholder
                           ? null
@@ -438,7 +438,7 @@ export function DataTableTransactions({
                           backgroundColor: "rgba(255, 255, 255, 0.04)",
                         }}
                         key={cell.id}
-                        className="py-4 backdrop-blur-[12%]"
+                        className="py-4 backdrop-blur-[12%] text-left"
                       >
                         {flexRender(
                           cell.column.columnDef.cell,
@@ -452,7 +452,7 @@ export function DataTableTransactions({
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="h-24 text-center text-[#FFFFFF50]"
+                    className="h-24 text-left text-[#FFFFFF50] pl-4"
                   >
                     No results.
                   </TableCell>
@@ -467,13 +467,13 @@ export function DataTableTransactions({
           <Table>
             <TableHeader>
               <TableRow className="border-b border-[#FFFFFF20] bg-[#000000]">
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] text-left">
                   Type
                 </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] text-left">
                   Hash
                 </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50]">
+                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] text-left">
                   Amount
                 </TableHead>
                 <TableHead></TableHead>
@@ -487,25 +487,25 @@ export function DataTableTransactions({
                       key={row.id}
                       className="border backdrop-blur-[12px] text-white"
                     >
-                      <TableCell className="py-4">
+                      <TableCell className="py-4 text-left">
                         {flexRender(
                           row.getVisibleCells()[0].column.columnDef.cell,
                           row.getVisibleCells()[0].getContext()
                         )}
                       </TableCell>
-                      <TableCell className="py-4">
+                      <TableCell className="py-4 text-left">
                         {flexRender(
                           row.getVisibleCells()[1].column.columnDef.cell,
                           row.getVisibleCells()[1].getContext()
                         )}
                       </TableCell>
-                      <TableCell className="py-4">
+                      <TableCell className="py-4 text-left">
                         {flexRender(
                           row.getVisibleCells()[4].column.columnDef.cell,
                           row.getVisibleCells()[4].getContext()
                         )}
                       </TableCell>
-                      <TableCell className="py-4">
+                      <TableCell className="py-4 text-left">
                         <Button
                           variant="ghost"
                           onClick={() => toggleRowExpansion(row.id)}
@@ -523,7 +523,7 @@ export function DataTableTransactions({
                       <TableRow className="border  border-[#FFFFFF20] backdrop-blur-[12px] text-white">
                         <TableCell
                           colSpan={4}
-                          className="p-4 border border-[#FFFFFF20]"
+                          className="p-4 border border-[#FFFFFF20] text-left"
                         >
                           <div className="grid grid-cols-1 gap-4">
                             {/* <div className="flex justify-between items-center">
@@ -584,7 +584,7 @@ export function DataTableTransactions({
                 <TableRow>
                   <TableCell
                     colSpan={4}
-                    className="h-24 text-center text-[#FFFFFF50]"
+                    className="h-24 text-left text-[#FFFFFF50] pl-4"
                   >
                     No results.
                   </TableCell>

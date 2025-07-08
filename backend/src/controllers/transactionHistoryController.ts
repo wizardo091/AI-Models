@@ -87,21 +87,27 @@ const getTransactionHistory = async (req: Request, res: Response) => {
       //   console.log("tokensList", tokensList);
 
       // Transform and filter for swap-like transactions
-      const transformedTransactions = transactions.map((tx: any) => ({
-        hash: tx.hash,
-        blockNumber: tx.blockNumber,
-        timeStamp: parseInt(tx.timeStamp) * 1000,
-        from: tx.from,
-        to: tx.to,
-        value: tx.value,
-        tokenName: tx.tokenName,
-        tokenSymbol: tx.tokenSymbol,
-        tokenDecimal: tx.tokenDecimal,
-        contractAddress: tx.contractAddress,
-        gasUsed: tx.gasUsed,
-        gasPrice: tx.gasPrice,
-        txreceipt_status: tx.txreceipt_status,
-      }));
+      const transformedTransactions = transactions
+        .filter(
+          (tx: any) =>
+            !tx.tokenSymbol?.includes("TestPacaToken") &&
+            !tx.tokenSymbol?.includes("USDC")
+        )
+        .map((tx: any) => ({
+          hash: tx.hash,
+          blockNumber: tx.blockNumber,
+          timeStamp: parseInt(tx.timeStamp) * 1000,
+          from: tx.from,
+          to: tx.to,
+          value: tx.value,
+          tokenName: tx.tokenName,
+          tokenSymbol: tx.tokenSymbol,
+          tokenDecimal: tx.tokenDecimal,
+          contractAddress: tx.contractAddress,
+          gasUsed: tx.gasUsed,
+          gasPrice: tx.gasPrice,
+          txreceipt_status: tx.txreceipt_status,
+        }));
       //   console.log("transformedTransactions", transformedTransactions);
 
       return res.status(200).json({
@@ -189,21 +195,27 @@ const getTokenSwapHistory = async (req: Request, res: Response) => {
       // console.log("tokensList", tokensList);
 
       // Transform and filter for swap-like transactions
-      const transformedTransactions = transactions.map((tx: any) => ({
-        hash: tx.hash,
-        blockNumber: tx.blockNumber,
-        timeStamp: parseInt(tx.timeStamp) * 1000,
-        from: tx.from,
-        to: tx.to,
-        value: tx.value,
-        tokenName: tx.tokenName,
-        tokenSymbol: tx.tokenSymbol,
-        tokenDecimal: tx.tokenDecimal,
-        contractAddress: tx.contractAddress,
-        gasUsed: tx.gasUsed,
-        gasPrice: tx.gasPrice,
-        txreceipt_status: tx.txreceipt_status,
-      }));
+      const transformedTransactions = transactions
+        .filter(
+          (tx: any) =>
+            !tx.tokenSymbol?.includes("TestPacaToken") &&
+            !tx.tokenSymbol?.includes("USDC")
+        )
+        .map((tx: any) => ({
+          hash: tx.hash,
+          blockNumber: tx.blockNumber,
+          timeStamp: parseInt(tx.timeStamp) * 1000,
+          from: tx.from,
+          to: tx.to,
+          value: tx.value,
+          tokenName: tx.tokenName,
+          tokenSymbol: tx.tokenSymbol,
+          tokenDecimal: tx.tokenDecimal,
+          contractAddress: tx.contractAddress,
+          gasUsed: tx.gasUsed,
+          gasPrice: tx.gasPrice,
+          txreceipt_status: tx.txreceipt_status,
+        }));
       console.log("transformedTransactions", transformedTransactions);
 
       return res.status(200).json({
