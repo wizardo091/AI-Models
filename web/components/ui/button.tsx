@@ -47,24 +47,55 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   }
 );
 Button.displayName = "Button";
-
 const GradientButton = ({
   name,
   onClick,
   className,
+  outerClass,
   width,
   disabled,
   isActive = false,
   children,
+  nonButton = false, // new prop to opt out of <button>
 }: {
   name: string;
   onClick?: () => void;
   className?: string;
+  outerClass?: string;
   isActive?: boolean;
   width?: string;
   disabled?: boolean;
   children?: React.ReactNode;
+  nonButton?: boolean;
 }) => {
+  const baseClass = `relative inline-block rounded-[8px] overflow-hidden h-fit p-[2.5px] ${width || "w-auto"} ${
+    disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+  } ${outerClass || ""}`;
+
+  const content = (
+    <div
+      className={`bg-[#151515] text-lg md:text-xl px-3 py-2 rounded-[6px] whitespace-nowrap w-full flex items-center justify-center ${className}`}
+    >
+      {children || name}
+    </div>
+  );
+
+  if (nonButton) {
+    return (
+      <div
+        onClick={disabled ? undefined : onClick}
+        style={{
+          background: isActive
+            ? "linear-gradient(135deg, #F69C29 0%, #F55376 32%, #7B61FF 64%, #6FCFB2 100%)"
+            : "#484848",
+        }}
+        className={baseClass}
+      >
+        {content}
+      </div>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -75,13 +106,9 @@ const GradientButton = ({
           ? "linear-gradient(135deg, #F69C29 0%, #F55376 32%, #7B61FF 64%, #6FCFB2 100%)"
           : "#484848",
       }}
-      className={`relative inline-block rounded-[8px] overflow-hidden p-[2.5px] ${width || "w-auto"} ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+      className={baseClass}
     >
-      <div
-        className={`bg-[#151515] text-xl px-3 py-2 rounded-[6px] whitespace-nowrap w-full ${className}`}
-      >
-        {children || name}
-      </div>
+      {content}
     </button>
   );
 };
