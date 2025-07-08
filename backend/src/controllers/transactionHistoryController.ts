@@ -91,7 +91,8 @@ const getTransactionHistory = async (req: Request, res: Response) => {
         .filter(
           (tx: any) =>
             !tx.tokenSymbol?.includes("TestPacaToken") &&
-            !tx.tokenSymbol?.includes("USDC")
+            !tx.tokenSymbol?.includes("USDC") &&
+            tx.tokenSymbol?.startsWith("$")
         )
         .map((tx: any) => ({
           hash: tx.hash,
@@ -199,7 +200,8 @@ const getTokenSwapHistory = async (req: Request, res: Response) => {
         .filter(
           (tx: any) =>
             !tx.tokenSymbol?.includes("TestPacaToken") &&
-            !tx.tokenSymbol?.includes("USDC")
+            !tx.tokenSymbol?.includes("USDC") &&
+            tx.tokenSymbol?.startsWith("$")
         )
         .map((tx: any) => ({
           hash: tx.hash,
