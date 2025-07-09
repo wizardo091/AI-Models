@@ -863,7 +863,7 @@ class PriceHistoryService {
       toTimestamp = clampTimestampToResolution(
         toTimestamp,
         resolutionInSeconds,
-        "down"
+        "up"
       );
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,

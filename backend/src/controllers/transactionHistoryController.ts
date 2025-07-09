@@ -218,7 +218,7 @@ const getTokenSwapHistory = async (req: Request, res: Response) => {
           gasPrice: tx.gasPrice,
           txreceipt_status: tx.txreceipt_status,
         }));
-      console.log("transformedTransactions", transformedTransactions);
+      // console.log("transformedTransactions", transformedTransactions);
 
       return res.status(200).json({
         success: true,

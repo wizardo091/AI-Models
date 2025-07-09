@@ -151,7 +151,7 @@ class TradingViewController {
       toTimestamp = clampTimestampToResolution(
         toTimestamp,
         resolutionInSeconds,
-        "down"
+        "up"
       );
 
       try {
