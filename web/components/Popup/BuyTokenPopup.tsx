@@ -186,14 +186,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     <Popup
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        <p className="truncate">
-          <span className="hidden md:inline">
-            Choose How Much {modelData.ticker} To Buy
-          </span>
-          <span className="md:hidden">Buy {modelData.ticker}</span>
-        </p>
-      }
+      title={<p className="truncate">Create {modelData.ticker}</p>}
       className="max-w-[500px]"
     >
       <div className="flex flex-col py-6 px-4 gap-4">
