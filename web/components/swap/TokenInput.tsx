@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { IModel } from "@/lib/interface";
 import { GradientButton } from "../ui/button";
 import { ChevronDown } from "lucide-react";
+import { Balances } from "@/contexts/BalanceContext";
 
 export type Token = "PACA" | "USDC" | "WETH";
 
@@ -24,7 +25,8 @@ interface TokenInputProps {
   tokens: TokenDetails;
   modelData: IModel;
   ticker: string | null;
-  tokenBalances: Record<string, string>;
+  modelBalance: string;
+  tokenBalances: Balances;
   inputValue: string;
   onInputChange?: (value: string) => void;
   inputDisabled?: boolean;
@@ -40,7 +42,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
   tokens,
   modelData,
   ticker,
-  tokenBalances,
+  modelBalance,
   inputValue,
   onInputChange,
   inputDisabled = false,
@@ -59,7 +61,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
     : tokens[selectedToken].icon;
   const tokenName = isModelToken ? ticker || "" : selectedToken;
   const balance = isModelToken
-    ? tokenBalances.model
+    ? modelBalance || "0"
     : tokens[selectedToken].balance;
 
   // Dropdown is enabled for: fromToken+buyMode OR toToken+sellMode
@@ -80,7 +82,6 @@ export const TokenInput: React.FC<TokenInputProps> = ({
     <div className="flex flex-col w-full gap-3 bg-[#151515] rounded-xl p-4 border border-[#484848]">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-[#666666] text-xs md:text-sm">From</span>
           <img
             src="/base-logo.svg"
             alt="Base"
@@ -93,7 +94,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
             <GradientButton
               onClick={() => handlePercentageClick(0.5)}
               name="MAX"
-              className="text-xs md:text-xs px-0 py-0 h-full leading-none"
+              className="text-xs md:text-xs px-0 py-0 h-full !leading-none"
               outerClass="h-[28px]"
               isActive
             >
@@ -102,7 +103,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
             <GradientButton
               onClick={() => handlePercentageClick(1)}
               name="MAX"
-              className="text-xs md:text-xs px-0 py-0 h-full leading-none"
+              className="text-xs md:text-xs px-0 py-0 h-full !leading-none"
               outerClass="h-[28px]"
               isActive
             >

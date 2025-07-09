@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { createPublicClient } from "viem";
 import { WagmiProvider, http, useAccount } from "wagmi";
 import { base } from "wagmi/chains";
+import { BalanceProvider } from "@/contexts/BalanceContext";
 
 // Get wallet connect project ID from environment variables
 const projectId = ENVS.WALLET_CONNECT_PROJECT_ID;
@@ -69,8 +70,10 @@ export default function ClientLayout({
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider>
-          {children}
-          <EmailOptInHandler />
+          <BalanceProvider>
+            {children}
+            <EmailOptInHandler />
+          </BalanceProvider>
         </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>

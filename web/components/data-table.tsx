@@ -65,7 +65,7 @@ const SortableHeader: React.FC<SortableHeaderProps> = ({
 
   return (
     <div
-      className={`flex items-center ${
+      className={`flex items-center justify-end ${
         column?.getIsSorted() === "asc" || column?.getIsSorted() === "desc"
           ? "underline"
           : ""

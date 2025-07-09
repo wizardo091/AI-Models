@@ -89,6 +89,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             ].map(({ href, text }) => (
               <Link
                 href={href}
+                key={href}
                 className="cursor-pointer hover:underline underline md:no-underline"
               >
                 <span className="hidden md:inline">[ </span>

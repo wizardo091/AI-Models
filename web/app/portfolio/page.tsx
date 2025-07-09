@@ -46,7 +46,6 @@ export default function Home({
                   onClick={() => handleTabChange("models")}
                 />
               </div>
-              <GradientButton name="Find More Models" />
             </div>
           </div>
           {/* Portfolio */}

@@ -6,13 +6,14 @@ import { config, publicClient } from "@/app/client-layout";
 import { Input } from "@/components/ui/input";
 import { ENVS } from "@/configuration";
 import { readContract, writeContract } from "@wagmi/core";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useState } from "react";
 import { toast } from "react-hot-toast";
-import { formatEther, parseEther } from "viem";
+import { parseEther } from "viem";
 import { useAccount } from "wagmi";
 import { GradientButton } from "../ui/button";
 import Popup from "./Popup";
 import { formatCurrency } from "@/lib/numbers";
+import { useBalances } from "@/contexts/BalanceContext";
 
 interface PopupProps {
   isOpen: boolean;
@@ -35,72 +36,15 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   const account = useAccount();
   const [pacaAmount, setPacaAmount] = useState(25000);
   const [errorMessage, setErrorMessage] = useState("");
-  const [balanceState, setBalanceState] = useState({
-    data: undefined as bigint | undefined,
-    isLoading: false,
-    isError: false,
-    error: null as Error | null,
-    isFetched: false,
-  });
 
-  // Function to fetch the balance
-  const fetchBalance = async () => {
-    if (!account.address) return;
-
-    setBalanceState((prev) => ({
-      ...prev,
-      isLoading: true,
-      isError: false,
-      error: null,
-    }));
-
-    try {
-      // Fetch token balance directly from API
-      const response = await fetch(
-        `/api/token-balance?tokenAddress=${ENVS.PACAAI_CONTRACT_ADDRESS}&userAddress=${account.address}`
-      );
-
-      if (!response.ok) {
-        throw new Error(`Error fetching balance: ${await response.text()}`);
-      }
-
-      const data = await response.json();
-      setBalanceState({
-        data: BigInt(data.value),
-        isLoading: false,
-        isError: false,
-        error: null,
-        isFetched: true,
-      });
-    } catch (error) {
-      console.error("Error fetching token balance:", error);
-      setBalanceState({
-        data: undefined,
-        isLoading: false,
-        isError: true,
-        error: error instanceof Error ? error : new Error(String(error)),
-        isFetched: true,
-      });
-    }
-  };
-
-  // Load balance on component mount and when account changes
-  useEffect(() => {
-    if (account.address) {
-      fetchBalance();
-    }
-  }, [account.address]);
-
-  // Refresh balance when popup is opened
-  useEffect(() => {
-    if (isOpen && account.address) {
-      fetchBalance();
-    }
-  }, [isOpen, account.address]);
-
-  const userBalance = useMemo(() => {
-    return balanceState.data ? parseFloat(formatEther(balanceState.data)) : 0;
-  }, [balanceState.data]);
+  // Use the custom hook for token balances
+  const {
+    balances,
+    loading: balancesLoading,
+    error: balancesError,
+    refresh,
+  } = useBalances();
+  const userBalance = parseFloat(balances.PACA);
 
   const handlePacaChange = (value: string) => {
     const parsedValue = parseFloat(value);
@@ -111,11 +55,8 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
   const validateBeforeSubmit = (): string | null => {
     if (!account.address) return "Please connect your wallet";
-    if (balanceState.isLoading) return "Loading balance data, please wait...";
-    if (balanceState.error)
-      return `Error loading balance: ${
-        balanceState.error?.message || "Unknown error"
-      }`;
+    if (balancesLoading) return "Loading balance data, please wait...";
+    if (balancesError) return `Error loading balance: ${balancesError}`;
     if (pacaAmount > userBalance)
       return `Insufficient balance. Max: ${userBalance} PACA`;
 
@@ -228,11 +169,11 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     try {
       await approveTokens(pacaAmount);
       const tokenAddress = await launchToken(pacaAmount);
-
       await callTokenCreationWebhook(tokenAddress);
 
+      // Refresh token balances after successful token creation
+      await refresh();
       toast.success("AI Model Token created successfully!", { id: "launch" });
-
       onClose();
       if (onSuccess) onSuccess();
     } catch (error) {
@@ -272,16 +213,15 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             value={pacaAmount.toString()}
             className="appearance-none"
           />
-          {balanceState.error && (
+          {balancesError && (
             <div className="text-red-500">
-              Error loading balance:{" "}
-              {balanceState.error?.message || "Unknown error"}
+              Error loading balance: {balancesError}
             </div>
           )}
           {errorMessage && <div className="text-red-500">{errorMessage}</div>}
           <div className="text-sm text-gray-400 mt-1">
             Balance:{" "}
-            {balanceState.isFetched ? (
+            {!balancesLoading ? (
               <>{formatCurrency(userBalance)} PACA</>
             ) : (
               "Loading..."
@@ -385,12 +325,10 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
         <GradientButton
           name={
-            balanceState.isLoading
-              ? "Loading Balance..."
-              : "Create AI Model Token"
+            balancesLoading ? "Loading Balance..." : "Create AI Model Token"
           }
           onClick={handleSubmit}
-          disabled={balanceState.isLoading || !!balanceState.error}
+          disabled={balancesLoading || !!balancesError}
           isActive={true}
           width="w-full"
           className="bg-[#1A1A1A]"
