@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useAccount } from "wagmi";
-import { formatEther, parseEther, zeroAddress } from "viem";
+import { parseEther } from "viem";
 import { readContract, writeContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
 import Bonding from "@/abi/Bonding.json";
@@ -9,6 +9,7 @@ import { ENVS } from "@/configuration";
 import { GradientButton } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import { IModel } from "@/lib/interface";
+import { useTokenBalances } from "@/hooks/useTokenBalances";
 
 type TokenDetail = {
   Price: number;
@@ -42,44 +43,20 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
   singularityProgressBarValue,
 }) => {
   const { address: userAddress, isConnected } = useAccount();
-  const [userBalance, setUserBalance] = useState<string>("0");
   const [isConverting, setIsConverting] = useState(false);
-  const [isLoadingBalance, setIsLoadingBalance] = useState(false);
 
-  // Fetch user's token balance
-  const fetchUserBalance = useCallback(async () => {
-    if (
-      !isConnected ||
-      !userAddress ||
-      !tokenAddress ||
-      tokenAddress === zeroAddress
-    ) {
-      setUserBalance("0");
-      return;
+  // Use the custom hook for token balances
+  const { getTokenBalance } = useTokenBalances();
+  const [preGradBalance, setPreGradBalance] = useState("0");
+  const [postGradBalance, setPostGradBalance] = useState("0");
+
+  useEffect(() => {
+    if (!tokenAddress) return;
+    getTokenBalance(tokenAddress).then(setPreGradBalance);
+    if (agentTokenAddress) {
+      getTokenBalance(agentTokenAddress).then(setPostGradBalance);
     }
-
-    setIsLoadingBalance(true);
-    try {
-      const response = await fetch(
-        `/api/token-balance?tokenAddress=${tokenAddress}&userAddress=${userAddress}`
-      );
-
-      if (!response.ok) {
-        console.error("Error fetching balance:", await response.text());
-        setUserBalance("0");
-        return;
-      }
-
-      const data = await response.json();
-      const balance = formatEther(BigInt(data.value));
-      setUserBalance(balance);
-    } catch (error) {
-      console.error("Error fetching user balance:", error);
-      setUserBalance("0");
-    } finally {
-      setIsLoadingBalance(false);
-    }
-  }, [isConnected, userAddress, tokenAddress]);
+  }, [tokenAddress]);
 
   // Convert non-graduated tokens to graduated tokens
   const handleConvertTokens = useCallback(async () => {
@@ -88,7 +65,7 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
       return;
     }
 
-    if (parseFloat(userBalance) <= 0) {
+    if (parseFloat(preGradBalance) <= 0) {
       toast.error("No tokens to convert");
       return;
     }
@@ -106,7 +83,7 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
         ],
       })) as bigint;
 
-      const userBalanceBigInt = parseEther(userBalance);
+      const userBalanceBigInt = parseEther(preGradBalance);
 
       if (currentAllowance < userBalanceBigInt) {
         // Approve the bonding contract to burn tokens
@@ -143,12 +120,12 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
         timeout: 60_000,
       });
       toast.success(
-        `Successfully converted ${userBalance} ${ticker || modelData.id} to graduated tokens!`,
+        `Successfully converted ${preGradBalance} ${ticker || modelData.id} to graduated tokens!`,
         { id: "convert" }
       );
 
-      // Refresh balance after conversion
-      await fetchUserBalance();
+      // Refresh balances after conversion
+      await refreshBalances();
     } catch (error) {
       console.error("Error converting tokens:", error);
       toast.error("Token conversion failed", { id: "convert" });
@@ -160,21 +137,23 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
     userAddress,
     tokenAddress,
     agentTokenAddress,
-    userBalance,
     ticker,
     modelData.id,
-    fetchUserBalance,
+    getTokenBalance,
   ]);
 
-  useEffect(() => {
-    fetchUserBalance();
-  }, [fetchUserBalance]);
-
-  if (isGraduated) {
-    return null;
-  }
-
-  const isGraduationReady = singularityProgressBarValue >= 100;
+  const refreshBalances = useCallback(async () => {
+    try {
+      if (tokenAddress) {
+        getTokenBalance(tokenAddress).then(setPreGradBalance);
+      }
+      if (agentTokenAddress) {
+        getTokenBalance(agentTokenAddress).then(setPostGradBalance);
+      }
+    } catch (error) {
+      console.error("Error refreshing balances:", error);
+    }
+  }, [getTokenBalance, tokenAddress, agentTokenAddress, isGraduated]);
 
   return (
     <div className="flex flex-col w-full bg-white/5 border-2 border-[#484848] rounded-lg p-5 lg:p-8 gap-5 backdrop-blur-xl">
@@ -218,26 +197,42 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
                 {ticker || modelData.id}
               </span>
             </div>
-            {isLoadingBalance ? (
-              <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white"></div>
-            ) : (
-              <span className="text-[#FFFFFF] font-bold text-lg">
-                {parseFloat(userBalance).toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 6,
-                })}
-              </span>
-            )}
+            <span className="text-[#FFFFFF] font-bold text-lg">
+              {parseFloat(postGradBalance).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 6,
+              })}
+            </span>
           </div>
-        </div>
 
-        <GradientButton
-          name={isConverting ? "Converting..." : "Convert Tokens"}
-          isActive={true}
-          onClick={handleConvertTokens}
-          disabled={!isGraduationReady || isConverting}
-          width="w-full"
-        />
+          {/* Show pre-graduated balance if available */}
+          {parseFloat(preGradBalance) > 0 && (
+            <>
+              <div className="flex items-center justify-between mt-4 pt-2 border-t border-[#333333]">
+                <div className="flex items-center gap-2">
+                  <span className="text-[#888888] text-sm">
+                    Pre-Singularity Tokens:
+                  </span>
+                </div>
+                <span className="text-[#888888] font-bold text-sm">
+                  {parseFloat(preGradBalance).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 6,
+                  })}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+        {parseFloat(preGradBalance) > 0 && (
+          <GradientButton
+            name={isConverting ? "Converting..." : "Convert Tokens"}
+            isActive={true}
+            onClick={handleConvertTokens}
+            disabled={isConverting}
+            width="w-full"
+          />
+        )}
       </div>
     </div>
   );
