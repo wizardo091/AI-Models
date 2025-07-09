@@ -45,6 +45,7 @@ const CreateNewModelPopup = ({
   const [modelStatus, setModelStatus] = useState<
     "available" | "taken" | "error" | "loading" | null
   >(null);
+  const [showSuccessNotice, setShowSuccessNotice] = useState(false);
 
   const [formData, setFormData] = useState({
     profilePhoto: "",
@@ -238,7 +239,28 @@ const CreateNewModelPopup = ({
     }
   };
 
-  if (!isOpen) return null;
+  if (showSuccessNotice) {
+    return (
+      <Popup
+        isOpen={showSuccessNotice}
+        onClose={() => setShowSuccessNotice(false)}
+        title="Model Created"
+        className="w-max"
+      >
+        <div className="text-center p-8">
+          <p className="font-bold text-2xl mb-2">
+            Your AI Model Token is Almost Here!
+          </p>
+          <p className="text-xl">
+            The creation process is underway...
+            <br />
+            In less than 10 minutes, your tokenized AI agent will be live and
+            tradable on the blockchain.
+          </p>
+        </div>
+      </Popup>
+    );
+  }
 
   return (
     <Popup
@@ -260,7 +282,7 @@ const CreateNewModelPopup = ({
                 handleInputChange("huggingFaceLink", e.target.value)
               }
               value={formData.huggingFaceLink}
-              className="w-full rounded-md px-3 pr-10 py-2 text-lg bg-[#1A1A1A] font-normal border border-white border-opacity-20 placeholder:text-[#ffffff75] focus-visible:outline-none focus-visible:ring-0"
+              className="w-full rounded-md px-3 pr-36 py-2 truncate text-lg bg-[#1A1A1A] font-normal border border-white border-opacity-20 placeholder:text-[#ffffff75] focus-visible:outline-none focus-visible:ring-0"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-sm flex items-center gap-1">
               {modelStatus === "loading" && (
@@ -362,6 +384,7 @@ const CreateNewModelPopup = ({
           onSuccess={() => {
             setIsBuyTokenOpen(false);
             setIsHowWorksOpen(false);
+            setShowSuccessNotice(true);
             onClose();
           }}
         />

@@ -68,7 +68,7 @@ const GradientButton = ({
   children?: React.ReactNode;
   nonButton?: boolean;
 }) => {
-  const baseClass = `relative inline-block rounded-[8px] overflow-hidden h-fit p-[2.5px] ${width || "w-auto"} ${
+  const baseClass = `relative inline-block rounded-[8px] overflow-hidden h-fit p-[2.5px] box-border ${width || "w-auto"} ${
     disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
   } ${outerClass || ""}`;
 

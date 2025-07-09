@@ -7,6 +7,7 @@ import { GradientButton } from "../ui/button";
 import { Input } from "../ui/input";
 import { Price } from "../Price";
 import Popup from "./Popup";
+import { useMediaQuery } from "react-responsive";
 
 type Item = {
   Token: string;
@@ -32,7 +33,8 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
+  const isMobile = useMediaQuery({ maxWidth: 767 });
+  const pageSize = isMobile ? 5 : 10;
   const filteredTokens = tokenList
     .filter((token) =>
       token.Token.toLowerCase().includes(searchTerm.toLowerCase())
@@ -112,8 +114,6 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm]);
-
-  if (!isOpen) return null;
 
   const ProjectCard = ({
     Token,

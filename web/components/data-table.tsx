@@ -387,7 +387,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
     {
       accessorKey: "creationDate",
       header: ({ column }) => {
-        return <SortableHeader column={column}>Age (Days)</SortableHeader>;
+        return <SortableHeader column={column}>Age</SortableHeader>;
       },
       cell: ({ row }) => {
         const age: any = row.getValue("creationDate");
@@ -395,7 +395,8 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           <div className="text-[21px] font-bold font-Ubuntu">
             {age === "N/A" || age === null || age === undefined
               ? "N/A"
-              : `${Math.floor((Date.now() - new Date(age).getTime()) / (1000 * 60 * 60 * 24))}`}
+              : `${Math.floor((Date.now() - new Date(age).getTime()) / (1000 * 60 * 60 * 24))}`}{" "}
+            (d)
           </div>
         );
       },
@@ -678,14 +679,11 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
-                  className="border-b border-[#FFFFFF20]"
+                  className="bg-[#151515] font-bold"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
-                      <TableHead
-                        key={header.id}
-                        className="!bg-[#151515] font-bold"
-                      >
+                      <TableHead key={header.id}>
                         {header.isPlaceholder
                           ? null
                           : flexRender(
@@ -698,26 +696,16 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody className="!bg-transparent">
+            <TableBody className="bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.04)",
-                      borderWidth: "0px",
-                    }}
-                    className="backdrop-blur-[8px]  border border-[#FFFFFF20]"
+                    className="backdrop-blur-[8px] bg-[#FFFFFF04]"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        style={{
-                          backgroundColor: "rgba(255, 255, 255, 0.04)",
-                        }}
-                        key={cell.id}
-                        className="py-4"
-                      >
+                      <TableCell key={cell.id} className="py-4">
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()
@@ -744,27 +732,22 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="md:hidden">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#FFFFFF20] bg-[#151515] pl-2 text-left text-[#FFFFFF50]">
-                <TableHead className="text-[16px] pl-2">Token</TableHead>
-                <TableHead
-                  className="text-[16px] pl-2 cursor-pointer hover:text-white"
-                  onClick={() => setShowUSDPrice(!showUSDPrice)}
-                >
-                  Price {showUSDPrice ? "USD" : "PACA"}
-                </TableHead>
-                <TableHead className="text-[16px] pl-2">Market Cap</TableHead>
+              <TableRow className="text-right text-lg bg-[#151515]">
+                <TableHead className="text-left">Token</TableHead>
+                <TableHead className="whitespace-nowrap">Price PACA</TableHead>
+                <TableHead className="pr-0">MCAP</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="!bg-transparent">
+            <TableBody className="bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <Fragment key={row.id}>
                     <TableRow
                       data-state={row.getIsSelected() && "selected"}
-                      className="border backdrop-blur-[8px] bg-[#FFFFFF04] text-white"
+                      className="backdrop-blur-[8px] bg-[#FFFFFF04] text-white text-lg"
                     >
-                      <TableCell className="p-4">
+                      <TableCell className="ml-2 py-4">
                         <Link
                           href={(() => {
                             const fullName = row.getValue("Token") as string;
@@ -793,23 +776,23 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           <img
                             src={row.getValue("imgurl")}
                             alt={row.getValue("Token") as string}
-                            className="w-[32px] h-[32px] rounded-full"
+                            className="w-[50px] h-[50px] rounded-full"
                             crossOrigin="anonymous"
                             onError={(e) => {
                               e.currentTarget.src =
                                 "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
                             }}
                           />
-                          <div className="flex flex-col">
-                            <div className="text-[14px] text-left font-bold font-Ubuntu">
+                          <div className="flex flex-col text-left max-w-[150px]">
+                            <span className="truncate text-base">
                               {(row.getValue("Token") as string).replace(
                                 "model ",
                                 ""
                               )}
-                            </div>
+                            </span>
 
-                            <div className="flex items-center gap-2">
-                              <div className="flex items-center text-[14px] font-Ubuntu hover:bg-white/10 text-white rounded-[8px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border mt-1">
+                            <div className="flex items-center gap-1 mt-1">
+                              <div className="flex items-center text-xs px-1 py-0.5 text-white/50 rounded-[8px] bg-[#FFFFFF04] border border-white/20">
                                 <button
                                   onClick={(e) => {
                                     e.preventDefault();
@@ -873,8 +856,8 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                               {/* Singularity Icon */}
                               <span className="inline-flex items-center">
                                 <svg
-                                  width="25"
-                                  height="25"
+                                  width="20"
+                                  height="20"
                                   viewBox="0 0 24 24"
                                   fill="none"
                                   xmlns="http://www.w3.org/2000/svg"
@@ -893,28 +876,19 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           </div>
                         </Link>
                       </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex justify-between items-center">
-                          <div className="text-[14px] text-left font-bold font-Ubuntu">
-                            $
-                            {showUSDPrice ? (
-                              <Price
-                                value={Number(row.getValue("priceInUSD"))}
-                              />
-                            ) : (
-                              <Price
-                                value={Number(row.getValue("priceInPaca"))}
-                              />
-                            )}
-                          </div>
-                        </div>
+                      <TableCell className="pr-0">
+                        $
+                        {showUSDPrice ? (
+                          <Price value={Number(row.getValue("priceInUSD"))} />
+                        ) : (
+                          <Price value={Number(row.getValue("priceInPaca"))} />
+                        )}
                       </TableCell>
-                      <TableCell className="py-4">
-                        <div className="text-[14px] text-left font-bold font-Ubuntu">
-                          {row.getValue("MarketCap")}
-                        </div>
+                      <TableCell className="pr-0">
+                        {row.getValue("MarketCap")}
                       </TableCell>
-                      <TableCell className="py-4">
+                      {/* Dropdown chevron */}
+                      <TableCell className="px-2">
                         <Button
                           onClick={() => toggleRowExpansion(row.id)}
                           className="p-0 h-auto"
@@ -928,20 +902,18 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border border-[#FFFFFF20] backdrop-blur-[8px] bg-[#FFFFFF04] text-white">
+                      <TableRow className="backdrop-blur-[8px] bg-[#FFFFFF04] text-base">
                         <TableCell
                           colSpan={4}
-                          className="p-4 border border-[#FFFFFF20]"
+                          className="p-4"
                           style={{ borderLeft: "3px solid #484848" }}
                         >
                           <div className="grid grid-cols-1 gap-3">
                             {/* 24hr Change */}
                             <div className="flex justify-between items-center">
-                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
-                                24hr Change
-                              </span>
+                              <div>24hr Change</div>
                               <div
-                                className={`text-[14px] font-bold font-Ubuntu ${
+                                className={`font-bold ${
                                   parseFloat(
                                     (row.getValue("hrChg24") as string).replace(
                                       "%",
@@ -958,22 +930,36 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
 
                             {/* TVL */}
                             <div className="flex justify-between items-center">
-                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
-                                TVL
-                              </span>
-                              <div className="text-[14px] font-bold font-Ubuntu">
+                              <div>TVL</div>
+                              <div className="font-bold">
                                 {row.getValue("TVL")}
                               </div>
                             </div>
 
                             {/* Holders */}
                             <div className="flex justify-between items-center">
-                              <span className="text-[12px] font-regular font-Ubuntu text-[#FFF]">
-                                Holders
-                              </span>
-                              <div className="text-[14px] font-bold font-Ubuntu">
+                              <div>Holders</div>
+                              <div className="font-bold">
                                 {row.getValue("Holders")}
                               </div>
+                            </div>
+
+                            {/* Age */}
+                            <div className="flex justify-between items-center">
+                              <div>Created</div>
+                              {(() => {
+                                const age: any = row.getValue("creationDate");
+                                return (
+                                  <div className="font-bold">
+                                    {age === "N/A" ||
+                                    age === null ||
+                                    age === undefined
+                                      ? "N/A"
+                                      : `${Math.floor((Date.now() - new Date(age).getTime()) / (1000 * 60 * 60 * 24))}`}{" "}
+                                    days ago
+                                  </div>
+                                );
+                              })()}
                             </div>
                           </div>
                         </TableCell>

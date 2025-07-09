@@ -12,13 +12,13 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => {
   return (
     <div
       className="flex flex-col w-full p-5 md:p-[30px] gap-3 justify-between items-center
-        bg-white/5 border border-[#484848] rounded-lg backdrop-blur-md"
+        bg-[#0B0B0B] border-[3px] border-[#484848] rounded-lg backdrop-blur-md"
     >
       <span className="text-[#FFFFFF] font-bold text-lg md:text-xl text-center w-full block">
         Token Data
       </span>
       <div
-        className={`grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 bg-[#151515] p-3 md:p-4 rounded-lg border border-[#333]`}
+        className={`flex flex-row md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 bg-[#151515] p-4 rounded-lg border-[3px] border-[#484848]`}
       >
         <TokenMetric
           label="MCAP"
@@ -52,11 +52,15 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => {
             "0"
           }
         />
-        <TokenMetric label="Supply" value={tokenDetail?.TotalSupply || "0"} />
-        <TokenMetric
-          label="Circulating"
-          value={tokenDetail?.CirculatingSupply || "0"}
-        />
+        <div className="hidden md:block">
+          <TokenMetric label="Supply" value={tokenDetail?.TotalSupply || "0"} />
+        </div>
+        <div className="hidden md:block">
+          <TokenMetric
+            label="Circulating"
+            value={tokenDetail?.CirculatingSupply || "0"}
+          />
+        </div>
       </div>
     </div>
   );

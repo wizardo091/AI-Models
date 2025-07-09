@@ -236,12 +236,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     setOutputUsdEquivalent,
   ]);
 
-  // Handle max button click
-  const handleMaxClick = useCallback(() => {
-    const maxAmount = isBuyMode ? tokens[selectedToken].balance : modelBalance;
-    setFromAmount(maxAmount);
-    calculateOutputAmount(maxAmount);
-  }, [isBuyMode, selectedToken, tokenBalances, calculateOutputAmount]);
+  const handlePercentageClick = (percentage: number) => {
+    const maxAmount = isBuyMode
+      ? tokens[selectedToken].balance
+      : tokenBalances.model;
+    const amount = (Number(maxAmount) * percentage).toString();
+    setFromAmount(amount);
+    calculateOutputAmount(amount);
+  };
 
   // Validate amount
   const validateAmount = useCallback(
@@ -428,7 +430,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
   return (
     <div
-      className={`flex flex-col w-full bg-white/5 border-2 border-[#484848] rounded-lg p-5 lg:p-8 gap-5 backdrop-blur-xl`}
+      className={`flex flex-col w-full bg-[#0B0B0B] border-[3px] border-[#484848] rounded-lg p-5 lg:p-8 gap-5 backdrop-blur-xl`}
     >
       <span className="text-[#FFFFFF] font-bold text-2xl md:text-3xl text-center w-full block">
         Swap
@@ -448,13 +450,13 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             onInputChange={setFromAmount}
             inputDisabled={isApproving || isSwapping}
             usdEquivalent={usdEquivalent}
-            onMaxClick={handleMaxClick}
+            handlePercentageClick={handlePercentageClick}
             onTokenSelect={setSelectedToken}
           />
 
           {/* Swap Icon */}
           <div
-            className="relative h-8 md:h-10 w-full flex items-center justify-center cursor-pointer"
+            className="relative h-8 md:h-10 -my-6 w-full flex items-center justify-center cursor-pointer"
             onClick={() => {
               setIsBuyMode(!isBuyMode);
               setFromAmount("");
@@ -463,15 +465,13 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               setOutputUsdEquivalent("0.00");
             }}
           >
-            <div className="absolute bg-[#0D0D0D] p-1 md:p-2 rounded-full">
-              <div className="bg-[#151515] p-1 md:p-2 rounded-full border border-[#333333] hover:bg-[#252525]">
-                <img
-                  src="/swap.svg"
-                  alt="Swap"
-                  className="w-4 h-4 md:w-5 md:h-5"
-                />
-              </div>
-            </div>
+            <img
+              src="/swap.svg"
+              alt="Swap"
+              className={`w-12 h-12 transition-transform duration-300 ${
+                isBuyMode ? "rotate-0" : "rotate-180"
+              }`}
+            />
           </div>
 
           {/* To Token */}
