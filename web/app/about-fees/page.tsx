@@ -221,7 +221,7 @@ export default function AboutFees() {
                   enhancing security, and model inference costs, to ensure that
                   the model can be used by as many people as possible, while
                   providing a reliable and efficient user experience for both AI
-                  Agents and real world users.
+                  models and real world users.
                 </p>
               </div>
 
@@ -236,7 +236,7 @@ export default function AboutFees() {
                   singularity and having the token trading on an official Dex
                   (upon raising 15M PACA). This ensures no one can snipe all the
                   models at once, and helps democratize the access to the model
-                  pre-singularity for both AI Agents and Web3 enthusiasts.
+                  pre-singularity for both AI models and Web3 enthusiasts.
                 </p>
               </div>
 

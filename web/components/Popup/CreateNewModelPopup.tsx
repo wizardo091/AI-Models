@@ -254,7 +254,7 @@ const CreateNewModelPopup = ({
           <p className="text-xl">
             The creation process is underway...
             <br />
-            In less than 10 minutes, your tokenized AI agent will be live and
+            In less than 10 minutes, your tokenized AI model will be live and
             tradable on the blockchain.
           </p>
         </div>

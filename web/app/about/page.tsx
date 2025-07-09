@@ -171,7 +171,7 @@ export default function About() {
               <br />
               <br />
               This structure helps keep models public goods, readily accessible
-              to a global community of AI agents.
+              to a global community of AI models.
             </div>
           </div>
         </div>

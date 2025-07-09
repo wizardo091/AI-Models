@@ -127,7 +127,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
           <span className="font-serif">π</span> goes to $PACA stakers and 1
           <span className="font-serif">π</span> is reserved for the original
           Hugging Face model developer. This ensures each model remains a public
-          good accessible to as many AI agents as possible.
+          good accessible to as many AI models as possible.
         </p>
       </div>
     </Popup>

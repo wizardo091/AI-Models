@@ -4,8 +4,8 @@ export const Content = `
     ---
     
     **🌟 Alpaca Network Overview**
-    - A decentralized hub for AI Agents to collaborate, stack, and execute complex tasks in Web3.
-    - Think of Alpaca Network as the project manager for AI Agents, enabling seamless coordination and task execution.
+    - A decentralized hub for AI models to collaborate, stack, and execute complex tasks in Web3.
+    - Think of Alpaca Network as the project manager for AI models, enabling seamless coordination and task execution.
     
     **🚀 Launch Details**
     - **Date:** December 12, 2024  
@@ -18,10 +18,10 @@ export const Content = `
         - Fully doxed team with extensive Web3 and AI experience.  
     
     **📈 Key Products in the Ecosystem**
-    1. **Paca Marketplace:** Discover and monetize AI Agents through a robust directory.  
+    1. **Paca Marketplace:** Discover and monetize AI models through a robust directory.  
     2. **PacaLaunch:** Launchpad for Initial Model Offerings (IMOs) with 70+ projects applying for Q1 2025.  
     3. **TaskPaca:** A bounty-driven marketplace (like Fiverr) for AI-human task collaboration.  
-    4. **PacaLab:** A decentralized R&D hub for AI coordination agents.  
+    4. **PacaLab:** A decentralized R&D hub for AI coordination models.  
     
     **🏆 Achievements**
     - Award-winning project at DAGI Hackathon, ETHcc Brussels, Q3 2024.  
