@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { ENVS } from "@/configuration";
 import { formatCurrency } from "@/lib/numbers";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Price } from "./Price";
 
@@ -37,7 +36,6 @@ export function DataTablePortfolio({
   tab: string;
   filterAuthor?: string;
 }) {
-  const router = useRouter();
   const [tokenList, setTokenList] = useState<Item[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -45,8 +43,6 @@ export function DataTablePortfolio({
     try {
       setLoading(true);
       const apiUrl = `${ENVS.API_URL}/portfolio/getHolding?address=${address}`;
-      console.log("Fetching tokens from:", apiUrl);
-
       const response = await fetch(apiUrl);
       if (!response.ok) {
         const errorText = await response.text();
@@ -57,29 +53,20 @@ export function DataTablePortfolio({
       }
 
       const tokens = await response.json();
-      console.log("tokens received:", tokens.data.portfolioItems);
-      let tokenList = tokens.data.portfolioItems;
-      const filteredTokens = tokenList.filter((token: Item) => {
-        if (tab === "portfolio") {
-          const match = token.website.match(
-            /huggingface\.co\/([^/]+)\/([^/]+)/
-          );
-          if (match) {
-            const creator = match[1];
-            return !filterAuthor || creator === filterAuthor;
+      const filteredTokens = tokens.data.portfolioItems.filter(
+        (token: Item) => {
+          if (tab === "models") {
+            return (
+              token.contractCreator?.toString().toLowerCase() ===
+              filterAuthor?.toString().toLowerCase()
+            );
           }
           return true;
-        } else {
-          return (
-            token.contractCreator?.toString().toLowerCase() ===
-            filterAuthor?.toString().toLowerCase()
-          );
         }
-      });
-      console.log("filteredTokens received:", filteredTokens);
+      );
       setTokenList(filteredTokens);
     } catch (error) {
-      console.error("Error fetching tokens:", error);
+      console.error("Error fetching portfolio tokens:", error);
     } finally {
       setLoading(false);
     }
