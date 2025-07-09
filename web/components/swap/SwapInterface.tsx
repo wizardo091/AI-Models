@@ -16,7 +16,8 @@ import { GradientButton } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import { IModel } from "@/lib/interface";
 import { usePriceHistoryUpdate } from "@/hooks/usePriceHistoryUpdate";
-import { useTokenBalances } from "@/hooks/useTokenBalances";
+import { useBalances } from "@/contexts/BalanceContext";
+import { ConnectWalletButton } from "../ConnectWalletButton";
 
 type Token = "PACA" | "USDC" | "WETH";
 
@@ -69,56 +70,59 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const [usdEquivalent, setUsdEquivalent] = useState("0.00");
   const [outputUsdEquivalent, setOutputUsdEquivalent] = useState("0.00");
   const [modelBalance, setModelBalance] = useState("0");
+  const [wethPrice, setWethPrice] = useState(0);
+  const { balances, getBalance, refresh } = useBalances();
 
-  const {
-    balances: tokenBalances,
-    getTokenBalance,
-    refresh,
-  } = useTokenBalances();
+  const getModelBalance = useCallback(async () => {
+    if (isGraduated && agentTokenAddress) {
+      getBalance(agentTokenAddress).then(setModelBalance);
+    } else if (!isGraduated && tokenAddress) {
+      getBalance(tokenAddress).then(setModelBalance);
+    }
+  }, [isGraduated, agentTokenAddress, tokenAddress, getBalance]);
 
   useEffect(() => {
-    if (!tokenAddress) return;
-    getTokenBalance(tokenAddress).then(setModelBalance);
-  }, [tokenAddress]);
+    getModelBalance();
+  }, [getModelBalance]);
 
-  const tokens: TokenDetails = {
-    PACA: {
-      icon: "/alpaca.png",
-      price: 0.0011, // Fixed PACA price
-      decimals: 18,
-      address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
-      balance: tokenBalances.PACA,
-    },
-    USDC: {
-      icon: "/usdc.png",
-      price: 1, // USDC is always 1:1
-      decimals: 6,
-      address: ENVS.USDC_CONTRACT_ADDRESS as Address,
-      balance: tokenBalances.USDC,
-    },
-    WETH: {
-      icon: "/weth.png",
-      price: 0, // Will be fetched from CoinGecko
-      decimals: 18,
-      address: ENVS.WETH_CONTRACT_ADDRESS as Address,
-      balance: tokenBalances.WETH,
-    },
-  };
+  const tokens: TokenDetails = useMemo(
+    () => ({
+      PACA: {
+        icon: "/alpaca.png",
+        price: 0.0011,
+        decimals: 18,
+        address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
+        balance: balances.PACA,
+      },
+      USDC: {
+        icon: "/usdc.png",
+        price: 1,
+        decimals: 6,
+        address: ENVS.USDC_CONTRACT_ADDRESS as Address,
+        balance: balances.USDC,
+      },
+      WETH: {
+        icon: "/weth.png",
+        price: wethPrice, // see next suggestion
+        decimals: 18,
+        address: ENVS.WETH_CONTRACT_ADDRESS as Address,
+        balance: balances.WETH,
+      },
+    }),
+    [balances, wethPrice]
+  );
 
   // Fetch ETH price from CoinGecko
   useEffect(() => {
     const fetchEthPrice = async () => {
       try {
-        const response = await fetch(
+        const res = await fetch(
           "https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd"
         );
-        if (response.ok) {
-          const data = await response.json();
-          const ethPrice = data.ethereum.usd;
-          tokens.WETH.price = ethPrice;
-        }
-      } catch (error) {
-        console.error("Error fetching ETH price:", error);
+        const data = await res.json();
+        setWethPrice(data.ethereum.usd);
+      } catch (err) {
+        console.error("Error fetching ETH price:", err);
       }
     };
     fetchEthPrice();
@@ -237,30 +241,12 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   ]);
 
   const handlePercentageClick = (percentage: number) => {
-    const maxAmount = isBuyMode
-      ? tokens[selectedToken].balance
-      : tokenBalances.model;
+    const maxAmount = isBuyMode ? tokens[selectedToken].balance : modelBalance;
     const amount = (Number(maxAmount) * percentage).toString();
     setFromAmount(amount);
     calculateOutputAmount(amount);
   };
 
-  // Validate amount
-  const validateAmount = useCallback(
-    (value: string) => {
-      // Allow empty string or "0"
-      if (!value || value === "0") return true;
-
-      const numValue = Number(value);
-      const maxBalance = isBuyMode
-        ? Number(tokens[selectedToken].balance)
-        : Number(modelBalance);
-      return !isNaN(numValue) && numValue <= maxBalance && numValue > 0;
-    },
-    [tokens, selectedToken, isBuyMode, tokenBalances]
-  );
-
-  // Get the updatePriceHistory function from the hook
   const { updatePriceHistory } = usePriceHistoryUpdate(tokenAddress);
 
   const percentOfBigInt = (value: bigint, percent: number): bigint => {
@@ -404,11 +390,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         amountOutMin,
       });
 
+      await getModelBalance();
       await refresh();
-      if (tokenAddress) {
-        const modelBal = await getTokenBalance(tokenAddress);
-        setModelBalance(modelBal);
-      }
       await updatePriceHistory();
     } catch (err) {
       console.error("Swap error:", err);
@@ -423,7 +406,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     isGraduated,
     selectedToken,
     modelData.id,
-    getTokenBalance,
+    getBalance,
+    getModelBalance,
     refresh,
     updatePriceHistory,
   ]);
@@ -445,7 +429,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             tokens={tokens}
             modelData={modelData}
             ticker={ticker}
-            tokenBalances={tokenBalances}
+            modelBalance={modelBalance}
+            tokenBalances={balances}
             inputValue={fromAmount}
             onInputChange={setFromAmount}
             inputDisabled={isApproving || isSwapping}
@@ -482,7 +467,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             tokens={tokens}
             modelData={modelData}
             ticker={ticker}
-            tokenBalances={tokenBalances}
+            modelBalance={modelBalance}
+            tokenBalances={balances}
             inputValue={toAmount}
             inputDisabled={true}
             usdEquivalent={outputUsdEquivalent}
@@ -506,17 +492,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
               disabled={isApproving || isSwapping}
             />
           ) : (
-            <div
-              className="w-full bg-gradient-to-r from-[#FF6B6B] to-[#6FCFB2] p-[1px] rounded-xl"
-              style={{
-                backgroundImage:
-                  "linear-gradient(93.06deg, rgb(255, 107, 107) 2.66%, rgb(111, 207, 178) 98.99%)",
-              }}
-            >
-              <button className="w-full h-12 md:h-14 rounded-xl font-medium text-base md:text-lg bg-[#151515] text-white hover:bg-opacity-90 transition-all">
-                Connect Wallet
-              </button>
-            </div>
+            <ConnectWalletButton />
           )}
         </div>
       </div>

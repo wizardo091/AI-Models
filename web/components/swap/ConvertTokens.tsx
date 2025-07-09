@@ -9,7 +9,7 @@ import { ENVS } from "@/configuration";
 import { GradientButton } from "@/components/ui/button";
 import toast from "react-hot-toast";
 import { IModel } from "@/lib/interface";
-import { useTokenBalances } from "@/hooks/useTokenBalances";
+import { useBalances } from "@/contexts/BalanceContext";
 
 type TokenDetail = {
   Price: number;
@@ -38,23 +38,19 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
   tokenAddress,
   agentTokenAddress,
   isGraduated,
-  tokenDetail,
   ticker,
-  singularityProgressBarValue,
 }) => {
   const { address: userAddress, isConnected } = useAccount();
   const [isConverting, setIsConverting] = useState(false);
-
-  // Use the custom hook for token balances
-  const { getTokenBalance } = useTokenBalances();
+  const { getBalance } = useBalances();
   const [preGradBalance, setPreGradBalance] = useState("0");
   const [postGradBalance, setPostGradBalance] = useState("0");
 
   useEffect(() => {
     if (!tokenAddress) return;
-    getTokenBalance(tokenAddress).then(setPreGradBalance);
+    getBalance(tokenAddress).then(setPreGradBalance);
     if (agentTokenAddress) {
-      getTokenBalance(agentTokenAddress).then(setPostGradBalance);
+      getBalance(agentTokenAddress).then(setPostGradBalance);
     }
   }, [tokenAddress]);
 
@@ -139,21 +135,21 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
     agentTokenAddress,
     ticker,
     modelData.id,
-    getTokenBalance,
+    getBalance,
   ]);
 
   const refreshBalances = useCallback(async () => {
     try {
       if (tokenAddress) {
-        getTokenBalance(tokenAddress).then(setPreGradBalance);
+        getBalance(tokenAddress).then(setPreGradBalance);
       }
       if (agentTokenAddress) {
-        getTokenBalance(agentTokenAddress).then(setPostGradBalance);
+        getBalance(agentTokenAddress).then(setPostGradBalance);
       }
     } catch (error) {
       console.error("Error refreshing balances:", error);
     }
-  }, [getTokenBalance, tokenAddress, agentTokenAddress, isGraduated]);
+  }, [getBalance, tokenAddress, agentTokenAddress, isGraduated]);
 
   return (
     <div className="flex flex-col w-full bg-white/5 border-2 border-[#484848] rounded-lg p-5 lg:p-8 gap-5 backdrop-blur-xl">
@@ -193,15 +189,12 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
                 className="w-6 h-6 md:w-8 md:h-8 rounded-full"
                 alt={modelData.id}
               />
-              <span className="text-white font-bold text-lg">
+              <span className="text-white font-bold text-lg truncate pr-2">
                 {ticker || modelData.id}
               </span>
             </div>
             <span className="text-[#FFFFFF] font-bold text-lg">
-              {parseFloat(postGradBalance).toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 6,
-              })}
+              {parseFloat(postGradBalance).toFixed(2)}
             </span>
           </div>
 
@@ -215,10 +208,7 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
                   </span>
                 </div>
                 <span className="text-[#888888] font-bold text-sm">
-                  {parseFloat(preGradBalance).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 6,
-                  })}
+                  {parseFloat(preGradBalance).toFixed(2)}
                 </span>
               </div>
             </>

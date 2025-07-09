@@ -13,7 +13,7 @@ import { useAccount } from "wagmi";
 import { GradientButton } from "../ui/button";
 import Popup from "./Popup";
 import { formatCurrency } from "@/lib/numbers";
-import { useTokenBalances } from "@/hooks/useTokenBalances";
+import { useBalances } from "@/contexts/BalanceContext";
 
 interface PopupProps {
   isOpen: boolean;
@@ -39,11 +39,12 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
   // Use the custom hook for token balances
   const {
-    balances: tokenBalances,
+    balances,
     loading: balancesLoading,
     error: balancesError,
-  } = useTokenBalances();
-  const userBalance = parseFloat(tokenBalances.PACA);
+    refresh,
+  } = useBalances();
+  const userBalance = parseFloat(balances.PACA);
 
   const handlePacaChange = (value: string) => {
     const parsedValue = parseFloat(value);
@@ -168,11 +169,11 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     try {
       await approveTokens(pacaAmount);
       const tokenAddress = await launchToken(pacaAmount);
-
       await callTokenCreationWebhook(tokenAddress);
 
+      // Refresh token balances after successful token creation
+      await refresh();
       toast.success("AI Model Token created successfully!", { id: "launch" });
-
       onClose();
       if (onSuccess) onSuccess();
     } catch (error) {
