@@ -41,8 +41,8 @@ const fetchWithRetries = async (url: string, options: RequestInit = {}, retries 
       headers: {
         ...options.headers,
         'Accept': 'application/json',
-        'Origin': 'https://models.alpacanetwork.ai',
-        'Referer': 'https://models.alpacanetwork.ai/'
+        'Origin': 'https://modelz.io',
+        'Referer': 'https://modelz.io/'
       }
     };
     

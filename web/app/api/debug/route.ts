@@ -27,8 +27,8 @@ export async function GET(request: NextRequest) {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'Origin': 'https://models.alpacanetwork.ai',
-          'Referer': 'https://models.alpacanetwork.ai/'
+          'Origin': 'https://modelz.io',
+          'Referer': 'https://modelz.io/'
         },
       });
       
@@ -55,8 +55,8 @@ export async function GET(request: NextRequest) {
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
-          'Origin': 'https://models.alpacanetwork.ai',
-          'Referer': 'https://models.alpacanetwork.ai/'
+          'Origin': 'https://modelz.io',
+          'Referer': 'https://modelz.io/'
         },
       });
       

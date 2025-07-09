@@ -21,8 +21,8 @@ const fetchWithTimeout = async (url: string, options: RequestInit, timeout: numb
       signal: controller.signal,
       headers: {
         ...options.headers,
-        'Origin': 'https://models.alpacanetwork.ai',
-        'Referer': 'https://models.alpacanetwork.ai/'
+        'Origin': 'https://modelz.io',
+        'Referer': 'https://modelz.io/'
       }
     });
     clearTimeout(id);

@@ -63,7 +63,7 @@ export async function GET() {
       headers: {
         'Accept': 'application/json',
         'User-Agent': 'Vercel-Deployment-Test',
-        'Origin': 'https://models.alpacanetwork.ai'
+        'Origin': 'https://modelz.io'
       },
       cache: 'no-store'
     });
