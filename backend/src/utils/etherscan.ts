@@ -70,6 +70,13 @@ export const getBlockNumber = async (timestamp: number): Promise<number> => {
       );
       return 0;
     }
+
+    // Clamp timestamp to current time if in the future
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (timestamp > nowSec) {
+      timestamp = nowSec;
+    }
+
     const response = await axiosInstance.get(etherscanV2Url, {
       params: {
         chainid: 8453, // Base Mainnet
