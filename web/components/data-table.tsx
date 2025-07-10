@@ -623,7 +623,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                 >
                   {headerGroup.headers.map((header) => {
                     return (
-                      <TableHead key={header.id}>
+                      <TableHead key={header.id} className="py-5">
                         {header.isPlaceholder
                           ? null
                           : flexRender(
@@ -672,9 +672,11 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="md:hidden">
           <Table>
             <TableHeader>
-              <TableRow className="text-right text-lg bg-[#151515]">
-                <TableHead className="text-left">Token</TableHead>
-                <TableHead className="whitespace-nowrap">Price PACA</TableHead>
+              <TableRow className="text-right text-base bg-[#151515]">
+                <TableHead className="text-left py-4 pl-3">Token</TableHead>
+                <TableHead className="whitespace-nowrap pr-2">
+                  Price PACA
+                </TableHead>
                 <TableHead className="pr-0">MCAP</TableHead>
                 <TableHead></TableHead>
               </TableRow>
@@ -685,7 +687,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                   <Fragment key={row.id}>
                     <TableRow
                       data-state={row.getIsSelected() && "selected"}
-                      className="backdrop-blur-[8px] bg-[#FFFFFF04] text-white text-lg"
+                      className="backdrop-blur-[8px] bg-[#FFFFFF04] text-white text-base"
                     >
                       <TableCell className="ml-2 py-4">
                         <Link
@@ -724,7 +726,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                             }}
                           />
                           <div className="flex flex-col text-left max-w-[150px]">
-                            <span className="truncate text-base">
+                            <span className="truncate">
                               {(row.getValue("Token") as string).replace(
                                 "model ",
                                 ""
@@ -816,7 +818,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           </div>
                         </Link>
                       </TableCell>
-                      <TableCell className="pr-0">
+                      <TableCell className="pr-2">
                         $
                         {showUSDPrice ? (
                           <Price value={Number(row.getValue("priceInUSD"))} />
