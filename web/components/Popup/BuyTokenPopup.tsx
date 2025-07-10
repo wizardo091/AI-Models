@@ -108,6 +108,13 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     }
   }, [pacaAmount]);
 
+  // Check if user has sufficient balance for the total transaction
+  const hasSufficientBalance = (): boolean => {
+    if (balancesLoading || balancesError) return false;
+    const totalAmount = pacaAmount + 25000 + swapFee;
+    return userBalance >= totalAmount;
+  };
+
   const validateBeforeSubmit = (): string | null => {
     if (!account.address) return "Please connect your wallet";
     if (balancesLoading) return "Loading balance data, please wait...";
@@ -457,13 +464,21 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
                 ? "Approving..."
                 : isPending
                   ? "Creating Token..."
-                  : "Create AI Model Token"
+                  : !hasSufficientBalance()
+                    ? "Insufficient Balance"
+                    : "Create AI Model Token"
           }
           onClick={handleSubmit}
           disabled={
-            balancesLoading || !!balancesError || isPending || isApproving
+            balancesLoading ||
+            !!balancesError ||
+            isPending ||
+            isApproving ||
+            !hasSufficientBalance()
           }
-          isActive={true}
+          isActive={
+            hasSufficientBalance() && !balancesLoading && !balancesError
+          }
           width="w-full"
           className="bg-[#1A1A1A]"
         />
