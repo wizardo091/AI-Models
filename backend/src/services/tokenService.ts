@@ -24,6 +24,7 @@ class TokenService {
   private updateInterval: NodeJS.Timeout | null = null;
   private lastUpdateTime: number = 0;
   private readonly UPDATE_INTERVAL = 60 * 1000; // 1 minute
+  private pacaInUSD = 0.0011; // fall back value
 
   constructor() {
     this.cachedTokens = [];
@@ -135,6 +136,26 @@ class TokenService {
     try {
       this.isFetchingTokens = true;
       logger.info("Starting token fetch process");
+
+      // Fetch PACA price in USD from CoinGecko API
+      try {
+        logger.info("Fetching Paca AI Price from Coingecko");
+        const response = await fetch(
+          "https://api.coingecko.com/api/v3/simple/price?ids=paca-ai&vs_currencies=usd"
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (data && data["paca-ai"] && data["paca-ai"].usd) {
+            this.pacaInUSD = data["paca-ai"].usd;
+            logger.info(`Fetched Paca AI Price: ${this.pacaInUSD}$`);
+          } else {
+            logger.warn("Failed to fetch Paca AI Price from Coingecko");
+          }
+        }
+      } catch (err) {
+        // If fetch fails, fallback to default value
+        logger.error("Failed to fetch Paca AI Price from Coingecko");
+      }
 
       // Create a map to store tokens by their contract address
       const previousTokenMap = new Map<string, TokenInfo>();
@@ -708,8 +729,6 @@ class TokenService {
     holderCount: string
   ): Promise<TokenInfo> {
     try {
-      const pacaInUSD = 0.0011; // Assume 1 PACA equals to 0.0011 USD
-
       let currentPrice = 0;
       let reserve0 = 0;
       let reserve1 = 0;
@@ -761,7 +780,7 @@ class TokenService {
         }
 
         // Calculate TVL
-        tvl = pacaInUSD * reserve1;
+        tvl = this.pacaInUSD * reserve1;
 
         // Calculate Volume 24hr change
         volume24hDecimal =
@@ -769,7 +788,7 @@ class TokenService {
           contractTokenInfo.data.lastUpdated.toNumber() + 24 * 60 * 60
             ? parseFloat(
                 ethers.utils.formatEther(contractTokenInfo.data.volume24H)
-              ) * pacaInUSD
+              ) * this.pacaInUSD
             : 0;
       } else {
         // Get reserves from the UniswapV2 pair contract when token is trading on Uniswap
@@ -797,10 +816,10 @@ class TokenService {
 
         if (token0 == process.env.PACA_CONTRACT_ADDRESS) {
           currentPrice = reserve0 / reserve1;
-          tvl = pacaInUSD * reserve0;
+          tvl = this.pacaInUSD * reserve0;
         } else {
           currentPrice = reserve1 / reserve0;
-          tvl = pacaInUSD * reserve1;
+          tvl = this.pacaInUSD * reserve1;
         }
 
         // Get Total Supply
@@ -843,7 +862,7 @@ class TokenService {
           }
         }
         volume24hDecimal =
-          parseFloat(ethers.utils.formatEther(volume24h)) * pacaInUSD;
+          parseFloat(ethers.utils.formatEther(volume24h)) * this.pacaInUSD;
       }
 
       const prevPrice = await this.getTokenPrice(
@@ -854,7 +873,7 @@ class TokenService {
         contractTokenInfo
       );
       const priceChange = (currentPrice / prevPrice - 1) * 100;
-      const priceInUSD = pacaInUSD * currentPrice;
+      const priceInUSD = this.pacaInUSD * currentPrice;
       const marketCap = circulatingSupply * priceInUSD;
 
       const tokenInfo: TokenInfo = {
