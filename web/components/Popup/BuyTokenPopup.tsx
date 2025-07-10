@@ -34,15 +34,15 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   onSuccess,
 }) => {
   const account = useAccount();
-  const [pacaAmount, setPacaAmount] = useState(25000);
+  const [pacaAmount, setPacaAmount] = useState(1);
   const [errorMessage, setErrorMessage] = useState("");
   const [estimatedTokens, setEstimatedTokens] = useState(0);
   const [tokenPercentage, setTokenPercentage] = useState(0);
   const [isPending, setIsPending] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
-  // Fixed fees (could be made dynamic from the contract)
-  const swapFee = 100;
-  const securityFee = 100;
+
+  const swapFee = 100; // Fixed fees (could be made dynamic from the contract)
+  const securityFee = 25000; // This is the 25k that gets held and returned at graduation
 
   const {
     balances,
@@ -52,6 +52,15 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   } = useBalances();
   const userBalance = parseFloat(balances.PACA);
 
+  // For buying tokens: newReserve1 = reserve1 + amountIn, newReserve0 = k / newReserve1
+  // amountOut = reserve0 - newReserve0
+  const simulateBuy = (amountIn: bigint, r0: bigint, r1: bigint) => {
+    const k = r0 * r1;
+    const newR1 = r1 + amountIn;
+    const newR0 = k / newR1;
+    return { amountOut: r0 - newR0, newR0, newR1 };
+  };
+
   // Calculate swap fee and estimated tokens based on bonding curve for new token creation
   const calculateEstimatedTokens = async (pacaInput: number) => {
     if (pacaInput <= 0) {
@@ -59,39 +68,30 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
       setTokenPercentage(0);
       return;
     }
+    // Calculate tokens based on amount after fee deduction
+    const amountIn = parseEther(pacaInput.toString());
+    // Initial reserves: reserve0 = initialSupply, reserve1 = liquidity
+    const initialSupply = 1_000_000_000;
+    const reserve0 = BigInt(initialSupply) * BigInt(10 ** 18); // Convert to wei
+    // From line 223: router.addInitialLiquidity(1.1 * 10**6 * 1 ether);
+    const reserve1 = BigInt(1_100_000) * BigInt(10 ** 18);
 
-    try {
-      // Calculate tokens based on amount after fee deduction
-      const txFee = BigInt(swapFee);
-      const amountIn = parseEther(pacaInput.toString()) - txFee;
-      const initialSupply = BigInt(1000000000);
-      // From line 223: router.addInitialLiquidity(1.1 * 10**6 * 1 ether);
-      const liquidity = BigInt(1_100_000) * BigInt(10 ** 18);
+    const { newR0, newR1 } = simulateBuy(
+      parseEther("75000"),
+      reserve0,
+      reserve1
+    );
+    const { amountOut: userTokens } = simulateBuy(amountIn, newR0, newR1);
+    const tokensReceived = parseFloat(formatEther(userTokens));
+    setEstimatedTokens(tokensReceived);
 
-      // Initial reserves: reserve0 = initialSupply, reserve1 = liquidity
-      const reserve0 = initialSupply * BigInt(10 ** 18); // Convert to wei
-      const reserve1 = liquidity;
-
-      // For buying tokens: newReserve1 = reserve1 + amountIn, newReserve0 = k / newReserve1
-      // amountOut = reserve0 - newReserve0
-      const newReserve1 = reserve1 + amountIn;
-      const newReserve0 = (reserve0 * reserve1) / newReserve1;
-      const amountOut = reserve0 - newReserve0;
-      const tokensReceived = parseFloat(formatEther(amountOut));
-      setEstimatedTokens(tokensReceived);
-
-      // Calculate percentage for new tokens (based on initial supply)
-      const percentage =
-        (tokensReceived / parseFloat(formatEther(reserve0))) * 100;
-      setTokenPercentage(percentage);
-    } catch (error) {
-      console.error("Error calculating estimated tokens:", error);
-      setEstimatedTokens(0);
-      setTokenPercentage(0);
-    }
+    // Calculate percentage for new tokens (based on initial supply)
+    const percentage = (tokensReceived / initialSupply) * 100;
+    setTokenPercentage(percentage);
   };
 
   const handlePacaChange = (value: string) => {
+    setErrorMessage("");
     const parsedValue = parseFloat(value);
     if (!isNaN(parsedValue) && parsedValue >= 0) {
       setPacaAmount(parsedValue);
@@ -111,7 +111,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   // Check if user has sufficient balance for the total transaction
   const hasSufficientBalance = (): boolean => {
     if (balancesLoading || balancesError) return false;
-    const totalAmount = pacaAmount + 25000 + swapFee;
+    const totalAmount = pacaAmount + securityFee + swapFee;
     return userBalance >= totalAmount;
   };
 
@@ -119,8 +119,11 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     if (!account.address) return "Please connect your wallet";
     if (balancesLoading) return "Loading balance data, please wait...";
     if (balancesError) return `Error loading balance: ${balancesError}`;
+    if (pacaAmount < 1) {
+      return `Amount must be greater than 1 PACA`;
+    }
 
-    const totalAmount = pacaAmount + 25000 + swapFee;
+    const totalAmount = pacaAmount + securityFee + swapFee;
     if (totalAmount > userBalance)
       return `Insufficient balance. Total required: ${formatCurrency(totalAmount)} PACA (Max: ${formatCurrency(userBalance)} PACA)`;
 
@@ -129,8 +132,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
   const ensureApproval = async (amount: number): Promise<boolean> => {
     try {
-      const totalAmount =
-        parseEther(amount.toString()) + parseEther(securityFee.toString());
+      const totalAmount = parseEther(amount.toString());
 
       // Check current allowance
       const currentAllowance = (await readContract(config, {
@@ -242,11 +244,10 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
       setErrorMessage(validationError);
       return;
     }
-    setErrorMessage("");
 
     try {
       setIsPending(true);
-      const totalAmount = pacaAmount + 25000 + swapFee;
+      const totalAmount = pacaAmount + securityFee + swapFee;
 
       const approvalSuccess = await ensureApproval(totalAmount);
       if (!approvalSuccess) {
@@ -254,7 +255,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
         return;
       }
 
-      const tokenAddress = await launchToken(pacaAmount);
+      const tokenAddress = await launchToken(pacaAmount + swapFee);
       await callTokenCreationWebhook(tokenAddress);
 
       // Refresh token balances after successful token creation
@@ -279,8 +280,8 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     >
       <div className="flex flex-col py-6 px-4 gap-4">
         <p className="text-lg text-center px-6">
-          It's optional, but buying a small amount of coins can help protect
-          your coin from snipers.
+          Buying a small amount of coins can help protect your coin from
+          snipers.
         </p>
 
         {/* PACA Amount */}
@@ -347,7 +348,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
                     i
                   </text>
                 </svg>
-                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-base rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
                   This fee will be returned to you when the model reaches
                   Singularity.
                 </div>
@@ -355,7 +356,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             </div>
             <div>
               <div className="flex flex-row items-center justify-center gap-2">
-                <span>25000</span>
+                <span>{securityFee.toLocaleString()}</span>
                 <img
                   src="./AlpacaSmallLogo.svg"
                   alt="Deepseek"
@@ -389,14 +390,14 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
                     i
                   </text>
                 </svg>
-                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
-                  This fee is charged when swapping pre-singularity tokens.
+                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-base rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                  Fee for pre-singularity token swaps
                 </div>
               </div>
             </div>
             <div>
               <div className="flex flex-row items-center justify-center gap-2">
-                <span>100</span>
+                <span>{swapFee}</span>
                 <img
                   src="./AlpacaSmallLogo.svg"
                   alt="PACA"
@@ -413,10 +414,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             <div>
               <div className="flex flex-col items-end justify-center gap-3">
                 <div className="flex flex-row items-center justify-center gap-2">
-                  <span>
-                    {pacaAmount > 0 && "-"}
-                    {pacaAmount}
-                  </span>
+                  <span>{pacaAmount.toLocaleString()}</span>
                   <img
                     src="./AlpacaSmallLogo.svg"
                     alt="PACA"
@@ -446,7 +444,9 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
           <div className="py-3 flex flex-row items-start justify-between w-full text-white">
             <span>Total</span>
             <div className="flex flex-row items-center justify-center gap-2">
-              <span>{formatCurrency(pacaAmount + 25000 + swapFee)}</span>
+              <span>
+                {(pacaAmount + securityFee + swapFee).toLocaleString()}
+              </span>
               <img
                 src="./AlpacaSmallLogo.svg"
                 alt="$PACA"
@@ -466,7 +466,9 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
                   ? "Creating Token..."
                   : !hasSufficientBalance()
                     ? "Insufficient Balance"
-                    : "Create AI Model Token"
+                    : pacaAmount < 1
+                      ? `Min 1 PACA Required`
+                      : "Create AI Model Token"
           }
           onClick={handleSubmit}
           disabled={
@@ -474,10 +476,14 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             !!balancesError ||
             isPending ||
             isApproving ||
-            !hasSufficientBalance()
+            !hasSufficientBalance() ||
+            pacaAmount < 1
           }
           isActive={
-            hasSufficientBalance() && !balancesLoading && !balancesError
+            hasSufficientBalance() &&
+            pacaAmount >= 1 &&
+            !balancesLoading &&
+            !balancesError
           }
           width="w-full"
           className="bg-[#1A1A1A]"
