@@ -38,8 +38,12 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   const [errorMessage, setErrorMessage] = useState("");
   const [estimatedTokens, setEstimatedTokens] = useState(0);
   const [tokenPercentage, setTokenPercentage] = useState(0);
+  const [isPending, setIsPending] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
+  // Fixed fees (could be made dynamic from the contract)
+  const swapFee = 100;
+  const securityFee = 100;
 
-  // Use the custom hook for token balances
   const {
     balances,
     loading: balancesLoading,
@@ -48,34 +52,43 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   } = useBalances();
   const userBalance = parseFloat(balances.PACA);
 
-  // Calculate estimated tokens based on bonding curve for new token creation
+  // Calculate swap fee and estimated tokens based on bonding curve for new token creation
   const calculateEstimatedTokens = async (pacaInput: number) => {
     if (pacaInput <= 0) {
       setEstimatedTokens(0);
       setTokenPercentage(0);
       return;
     }
-    const amountIn = parseEther(pacaInput.toString());
-    const initialSupply = BigInt(1000000000);
-    // From line 223: router.addInitialLiquidity(1.1 * 10**6 * 1 ether);
-    const liquidity = BigInt(1_100_000) * BigInt(10 ** 18);
 
-    // Initial reserves: reserve0 = initialSupply, reserve1 = liquidity
-    const reserve0 = initialSupply * BigInt(10 ** 18); // Convert to wei
-    const reserve1 = liquidity;
+    try {
+      // Calculate tokens based on amount after fee deduction
+      const txFee = BigInt(swapFee);
+      const amountIn = parseEther(pacaInput.toString()) - txFee;
+      const initialSupply = BigInt(1000000000);
+      // From line 223: router.addInitialLiquidity(1.1 * 10**6 * 1 ether);
+      const liquidity = BigInt(1_100_000) * BigInt(10 ** 18);
 
-    // For buying tokens: newReserve1 = reserve1 + amountIn, newReserve0 = k / newReserve1
-    // amountOut = reserve0 - newReserve0
-    const newReserve1 = reserve1 + amountIn;
-    const newReserve0 = (reserve0 * reserve1) / newReserve1;
-    const amountOut = reserve0 - newReserve0;
-    const tokensReceived = parseFloat(formatEther(amountOut));
-    setEstimatedTokens(tokensReceived);
+      // Initial reserves: reserve0 = initialSupply, reserve1 = liquidity
+      const reserve0 = initialSupply * BigInt(10 ** 18); // Convert to wei
+      const reserve1 = liquidity;
 
-    // Calculate percentage for new tokens (based on initial supply)
-    const percentage =
-      (tokensReceived / parseFloat(formatEther(reserve0))) * 100;
-    setTokenPercentage(percentage);
+      // For buying tokens: newReserve1 = reserve1 + amountIn, newReserve0 = k / newReserve1
+      // amountOut = reserve0 - newReserve0
+      const newReserve1 = reserve1 + amountIn;
+      const newReserve0 = (reserve0 * reserve1) / newReserve1;
+      const amountOut = reserve0 - newReserve0;
+      const tokensReceived = parseFloat(formatEther(amountOut));
+      setEstimatedTokens(tokensReceived);
+
+      // Calculate percentage for new tokens (based on initial supply)
+      const percentage =
+        (tokensReceived / parseFloat(formatEther(reserve0))) * 100;
+      setTokenPercentage(percentage);
+    } catch (error) {
+      console.error("Error calculating estimated tokens:", error);
+      setEstimatedTokens(0);
+      setTokenPercentage(0);
+    }
   };
 
   const handlePacaChange = (value: string) => {
@@ -99,39 +112,58 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     if (!account.address) return "Please connect your wallet";
     if (balancesLoading) return "Loading balance data, please wait...";
     if (balancesError) return `Error loading balance: ${balancesError}`;
-    if (pacaAmount > userBalance)
-      return `Insufficient balance. Max: ${userBalance} PACA`;
+
+    const totalAmount = pacaAmount + 25000 + swapFee;
+    if (totalAmount > userBalance)
+      return `Insufficient balance. Total required: ${formatCurrency(totalAmount)} PACA (Max: ${formatCurrency(userBalance)} PACA)`;
 
     return null;
   };
 
-  const approveTokens = async (amount: number) => {
-    const securityFee = (await readContract(config, {
-      address: ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
-      abi: Bonding.abi,
-      functionName: "securityFee",
-    })) as bigint;
-    const approveAmount = parseEther(amount.toString()) + securityFee;
-
+  const ensureApproval = async (amount: number): Promise<boolean> => {
     try {
+      const totalAmount =
+        parseEther(amount.toString()) + parseEther(securityFee.toString());
+
+      // Check current allowance
+      const currentAllowance = (await readContract(config, {
+        address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
+        abi: PacaAI.abi,
+        functionName: "allowance",
+        args: [
+          account.address as `0x${string}`,
+          ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`,
+        ],
+      })) as bigint;
+
+      // If current allowance is sufficient, no need to approve
+      if (currentAllowance >= totalAmount) {
+        return true;
+      }
+
+      setIsApproving(true);
       toast.loading("Approving PACA tokens...", { id: "approve" });
+
       const approveTx = await writeContract(config, {
         address: ENVS.PACAAI_CONTRACT_ADDRESS as `0x${string}`,
         abi: PacaAI.abi,
         functionName: "approve",
-        args: [ENVS.BONDING_CONTRACT_ADDRESS, approveAmount],
+        args: [ENVS.BONDING_CONTRACT_ADDRESS as `0x${string}`, totalAmount],
       });
 
-      await publicClient.waitForTransactionReceipt({ hash: approveTx });
+      await publicClient.waitForTransactionReceipt({
+        hash: approveTx,
+        timeout: 60_000,
+      });
+
       toast.success("PACA tokens approved successfully!", { id: "approve" });
+      return true;
     } catch (error) {
-      toast.error(
-        `Approval failed: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }`,
-        { id: "approve" }
-      );
-      throw error;
+      console.error("Token approval failed:", error);
+      toast.error("Token approval failed", { id: "approve" });
+      return false;
+    } finally {
+      setIsApproving(false);
     }
   };
 
@@ -166,12 +198,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
       return tokenAddress;
     } catch (error) {
-      toast.error(
-        `Token creation failed: ${
-          error instanceof Error ? error.message : "Unknown error"
-        }`,
-        { id: "launch" }
-      );
+      toast.error(`Token creation failed`, { id: "launch" });
       throw error;
     }
   };
@@ -194,9 +221,11 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
         console.log("Token creation webhook successful:", result);
       } else {
         console.error("Token creation webhook failed:", await response.text());
+        throw new Error("Token creation webhook failed");
       }
     } catch (error) {
       console.error("Error calling token creation webhook:", error);
+      throw new Error("Error calling token creation webhook");
     }
   };
 
@@ -209,18 +238,28 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
     setErrorMessage("");
 
     try {
-      await approveTokens(pacaAmount);
+      setIsPending(true);
+      const totalAmount = pacaAmount + 25000 + swapFee;
+
+      const approvalSuccess = await ensureApproval(totalAmount);
+      if (!approvalSuccess) {
+        setIsPending(false);
+        return;
+      }
+
       const tokenAddress = await launchToken(pacaAmount);
       await callTokenCreationWebhook(tokenAddress);
 
       // Refresh token balances after successful token creation
       await refresh();
       toast.success("AI Model Token created successfully!", { id: "launch" });
+      setIsPending(false);
       onClose();
       if (onSuccess) onSuccess();
     } catch (error) {
-      // Error messages are already toasts in the helpers
       console.error(error);
+      setIsPending(false);
+      toast.error("Token creation failed", { id: "launch" });
     }
   };
 
@@ -239,7 +278,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
         {/* PACA Amount */}
         <div>
-          <p className="text-xl font-bold pb-1">$PACA</p>
+          <p className="text-xl font-bold pb-1">$PACA Buy Amount</p>
           <Input
             placeholder="25000"
             type="number"
@@ -318,6 +357,47 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
               </div>
             </div>
           </div>
+          {/* Swap Fee */}
+          <div className="py-3 border-opacity-20 border-b border-white flex flex-row items-center justify-between w-full">
+            <div className="flex items-center gap-2">
+              <span>Swap Fee</span>
+              {/* Info Icon */}
+              <div className="relative group">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="cursor-pointer"
+                >
+                  <circle cx="12" cy="12" r="10" fill="#484848" />
+                  <text
+                    x="12"
+                    y="16"
+                    textAnchor="middle"
+                    fontSize="12"
+                    fill="#fff"
+                  >
+                    i
+                  </text>
+                </svg>
+                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-72 bg-[#222] text-white text-xs rounded-lg shadow-lg p-3 z-50 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto transition-opacity duration-200 border border-[#484848]">
+                  This fee is charged when swapping pre-singularity tokens.
+                </div>
+              </div>
+            </div>
+            <div>
+              <div className="flex flex-row items-center justify-center gap-2">
+                <span>100</span>
+                <img
+                  src="./AlpacaSmallLogo.svg"
+                  alt="PACA"
+                  className="w-6 h-6 rounded-full"
+                />
+              </div>
+            </div>
+          </div>
           {/* Your Initial Buy */}
           <div className="py-3 border-opacity-20 border-b border-white flex flex-row items-start justify-between w-full">
             <div>
@@ -332,7 +412,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
                   </span>
                   <img
                     src="./AlpacaSmallLogo.svg"
-                    alt="Deepseek"
+                    alt="PACA"
                     className="w-6 h-6 rounded-full"
                   />
                 </div>
@@ -356,10 +436,10 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             </div>
           </div>
           {/* Total */}
-          <div className="py-3 flex flex-row items-start justify-between w-full">
+          <div className="py-3 flex flex-row items-start justify-between w-full text-white">
             <span>Total</span>
             <div className="flex flex-row items-center justify-center gap-2">
-              <span>{pacaAmount + 25000}</span>
+              <span>{formatCurrency(pacaAmount + 25000 + swapFee)}</span>
               <img
                 src="./AlpacaSmallLogo.svg"
                 alt="$PACA"
@@ -371,10 +451,18 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
         <GradientButton
           name={
-            balancesLoading ? "Loading Balance..." : "Create AI Model Token"
+            balancesLoading
+              ? "Loading Balance..."
+              : isApproving
+                ? "Approving..."
+                : isPending
+                  ? "Creating Token..."
+                  : "Create AI Model Token"
           }
           onClick={handleSubmit}
-          disabled={balancesLoading || !!balancesError}
+          disabled={
+            balancesLoading || !!balancesError || isPending || isApproving
+          }
           isActive={true}
           width="w-full"
           className="bg-[#1A1A1A]"
