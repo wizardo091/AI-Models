@@ -71,6 +71,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const [outputUsdEquivalent, setOutputUsdEquivalent] = useState("0.00");
   const [modelBalance, setModelBalance] = useState("0");
   const [wethPrice, setWethPrice] = useState(0);
+  const [pacaPrice, setPacaPrice] = useState(0);
   const { balances, getBalance, refresh } = useBalances();
 
   const getModelBalance = useCallback(async () => {
@@ -89,7 +90,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     () => ({
       PACA: {
         icon: "/alpaca.png",
-        price: 0.0011,
+        price: pacaPrice,
         decimals: 18,
         address: ENVS.PACAAI_CONTRACT_ADDRESS as Address,
         balance: balances.PACA,
@@ -109,7 +110,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         balance: balances.WETH,
       },
     }),
-    [balances, wethPrice]
+    [balances, wethPrice, pacaPrice]
   );
 
   // Fetch ETH price from CoinGecko
@@ -126,6 +127,22 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       }
     };
     fetchEthPrice();
+  }, []);
+
+  // Fetch PACA price from CoinGecko
+  useEffect(() => {
+    const fetchPacaPrice = async () => {
+      try {
+        const res = await fetch(
+          "https://api.coingecko.com/api/v3/simple/price?ids=paca-ai&vs_currencies=usd"
+        );
+        const data = await res.json();
+        setPacaPrice(data["paca-ai"].usd);
+      } catch (err) {
+        console.error("Error fetching PACA price:", err);
+      }
+    };
+    fetchPacaPrice();
   }, []);
 
   // Calculate output amount based on known prices
