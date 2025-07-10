@@ -6,9 +6,9 @@ import { config, publicClient } from "@/app/client-layout";
 import { Input } from "@/components/ui/input";
 import { ENVS } from "@/configuration";
 import { readContract, writeContract } from "@wagmi/core";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { toast } from "react-hot-toast";
-import { parseEther } from "viem";
+import { parseEther, formatEther } from "viem";
 import { useAccount } from "wagmi";
 import { GradientButton } from "../ui/button";
 import Popup from "./Popup";
@@ -36,6 +36,8 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   const account = useAccount();
   const [pacaAmount, setPacaAmount] = useState(25000);
   const [errorMessage, setErrorMessage] = useState("");
+  const [estimatedTokens, setEstimatedTokens] = useState(0);
+  const [tokenPercentage, setTokenPercentage] = useState(0);
 
   // Use the custom hook for token balances
   const {
@@ -46,12 +48,52 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
   } = useBalances();
   const userBalance = parseFloat(balances.PACA);
 
+  // Calculate estimated tokens based on bonding curve for new token creation
+  const calculateEstimatedTokens = async (pacaInput: number) => {
+    if (pacaInput <= 0) {
+      setEstimatedTokens(0);
+      setTokenPercentage(0);
+      return;
+    }
+    const amountIn = parseEther(pacaInput.toString());
+    const initialSupply = BigInt(1000000000);
+    // From line 223: router.addInitialLiquidity(1.1 * 10**6 * 1 ether);
+    const liquidity = BigInt(1_100_000) * BigInt(10 ** 18);
+
+    // Initial reserves: reserve0 = initialSupply, reserve1 = liquidity
+    const reserve0 = initialSupply * BigInt(10 ** 18); // Convert to wei
+    const reserve1 = liquidity;
+
+    // For buying tokens: newReserve1 = reserve1 + amountIn, newReserve0 = k / newReserve1
+    // amountOut = reserve0 - newReserve0
+    const newReserve1 = reserve1 + amountIn;
+    const newReserve0 = (reserve0 * reserve1) / newReserve1;
+    const amountOut = reserve0 - newReserve0;
+    const tokensReceived = parseFloat(formatEther(amountOut));
+    setEstimatedTokens(tokensReceived);
+
+    // Calculate percentage for new tokens (based on initial supply)
+    const percentage =
+      (tokensReceived / parseFloat(formatEther(reserve0))) * 100;
+    setTokenPercentage(percentage);
+  };
+
   const handlePacaChange = (value: string) => {
     const parsedValue = parseFloat(value);
     if (!isNaN(parsedValue) && parsedValue >= 0) {
       setPacaAmount(parsedValue);
     }
   };
+
+  // Calculate estimated tokens when PACA amount changes
+  useEffect(() => {
+    if (pacaAmount > 0) {
+      calculateEstimatedTokens(pacaAmount);
+    } else {
+      setEstimatedTokens(0);
+      setTokenPercentage(0);
+    }
+  }, [pacaAmount]);
 
   const validateBeforeSubmit = (): string | null => {
     if (!account.address) return "Please connect your wallet";
@@ -231,7 +273,7 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
         {/* You will receive */}
         <div className="text-xl flex flex-row items-center justify-start w-full gap-2">
-          <p>You will receive 0</p>
+          <p>Estimated tokens: {formatCurrency(estimatedTokens)}</p>
           <img
             src={modelData.profilePhoto || "./Deepseek.png"}
             alt={modelData.modelName || "Deepseek"}
@@ -291,7 +333,10 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
             <div>
               <div className="flex flex-col items-end justify-center gap-3">
                 <div className="flex flex-row items-center justify-center gap-2">
-                  <span>{pacaAmount}</span>
+                  <span>
+                    {pacaAmount > 0 && "-"}
+                    {pacaAmount}
+                  </span>
                   <img
                     src="./AlpacaSmallLogo.svg"
                     alt="Deepseek"
@@ -299,13 +344,21 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
                   />
                 </div>
                 <div className="flex flex-row items-center justify-center gap-2">
-                  <span>0 (0%)</span>
+                  <span>
+                    {estimatedTokens > 0 && "+"}
+                    {formatCurrency(estimatedTokens)}
+                  </span>
                   <img
                     src={modelData.profilePhoto || "./Deepseek.png"}
                     alt={modelData.modelName || "Deepseek"}
                     className="w-6 h-6 rounded-full"
                   />
                 </div>
+                {estimatedTokens > 0 && (
+                  <div className="text-sm">
+                    ({tokenPercentage.toFixed(2)}% of initial supply)
+                  </div>
+                )}
               </div>
             </div>
           </div>
