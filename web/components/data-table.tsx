@@ -28,7 +28,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
-import { MarketCapFilterPopup } from "./Popup/MarketCapFilterPopup";
 import { Price } from "./Price";
 import HowWorksPopup from "./Popup/HowWorksPopup";
 
@@ -108,9 +107,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
 
   const [singularityFilter, setSingularityFilter] = useState<boolean>(false);
   const [isPopupOpen, setIsPopupOpen] = useState<boolean>(false);
-  const [marketCapFilter, setMarketCapFilter] =
-    useState<MarketCapFilter | null>(null);
-  const [showMarketCapFilter, setShowMarketCapFilter] = useState(false);
   const [showUSDPrice, setShowUSDPrice] = useState<boolean>(false);
 
   const columns: ColumnDef<Item>[] = [
@@ -295,10 +291,8 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           if (value.includes("B")) return num * 1000000000;
           return num;
         };
-
         const valueA = getMarketCapValue(rowA.getValue("MarketCap"));
         const valueB = getMarketCapValue(rowB.getValue("MarketCap"));
-
         return valueA - valueB;
       },
     },
@@ -402,17 +396,12 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
       },
     },
   ];
-  type MarketCapFilter = {
-    operator: "<" | ">" | "=";
-    value: string;
-  };
 
   const fetchTokenList = async () => {
     try {
       setLoading(true);
       setError(null);
       const apiUrl = `${ENVS.API_URL}/tokens`;
-      console.log("Fetching tokens from:", apiUrl);
 
       try {
         const response = await fetch(apiUrl, {
@@ -447,7 +436,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         }
 
         const data = await response.json();
-        console.log("API response:", data);
 
         // Check if the response has a 'value' property containing the token array
         const tokens = data.value || data;
@@ -458,7 +446,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           return;
         }
 
-        console.log("Tokens processed:", tokens.length);
         const filteredTokens = filterAuthor
           ? tokens.filter((token: Item) => {
               const match = token.website?.match(
@@ -471,14 +458,12 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
               return false;
             })
           : tokens;
-        setTokenList(filteredTokens);
 
         // Apply singularity filter if enabled
         const filteredTokens2 = singularityFilter
           ? filteredTokens.filter((token) => token.isGraduated === true)
           : filteredTokens;
 
-        console.log("filteredTokens2", filteredTokens2);
         setTokenList(filteredTokens2);
       } catch (fetchError) {
         console.error("Fetch error:", fetchError);
@@ -537,49 +522,8 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
       result = result.filter((token) => token.isGraduated === true);
     }
 
-    // Apply market cap filter if exists
-    if (marketCapFilter) {
-      const filterValue = parseFloat(
-        marketCapFilter.value.replace(/[^0-9.]/g, "")
-      );
-      if (!isNaN(filterValue)) {
-        result = result.filter((token) => {
-          const marketCapString = token.MarketCap;
-          let marketCapValue = 0;
-
-          if (marketCapString.includes("K")) {
-            marketCapValue =
-              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000;
-          } else if (marketCapString.includes("M")) {
-            marketCapValue =
-              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000;
-          } else if (marketCapString.includes("B")) {
-            marketCapValue =
-              parseFloat(marketCapString.replace(/[^0-9.]/g, "")) * 1000000000;
-          } else {
-            marketCapValue = parseFloat(
-              marketCapString.replace(/[^0-9.]/g, "")
-            );
-          }
-
-          if (isNaN(marketCapValue)) return false;
-
-          switch (marketCapFilter.operator) {
-            case "<":
-              return marketCapValue < filterValue;
-            case ">":
-              return marketCapValue > filterValue;
-            case "=":
-              return marketCapValue === filterValue;
-            default:
-              return true;
-          }
-        });
-      }
-    }
-
     return result;
-  }, [tokenList, filterAuthor, singularityFilter, marketCapFilter]);
+  }, [tokenList, filterAuthor, singularityFilter]);
 
   // Toggle row expansion
   const toggleRowExpansion = (rowId: string) => {
@@ -655,10 +599,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           {/* Left Buttons */}
           <div className="flex flex-row flex-wrap gap-2">
             <GradientButton
-              name="Market Cap"
-              onClick={() => setShowMarketCapFilter(true)}
-            />
-            <GradientButton
               name="Singularity"
               isActive={singularityFilter}
               onClick={() => setSingularityFilter(!singularityFilter)}
@@ -683,7 +623,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                 >
                   {headerGroup.headers.map((header) => {
                     return (
-                      <TableHead key={header.id}>
+                      <TableHead key={header.id} className="py-5">
                         {header.isPlaceholder
                           ? null
                           : flexRender(
@@ -732,9 +672,11 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         <div className="md:hidden">
           <Table>
             <TableHeader>
-              <TableRow className="text-right text-lg bg-[#151515]">
-                <TableHead className="text-left">Token</TableHead>
-                <TableHead className="whitespace-nowrap">Price PACA</TableHead>
+              <TableRow className="text-right text-base bg-[#151515]">
+                <TableHead className="text-left py-4 pl-3">Token</TableHead>
+                <TableHead className="whitespace-nowrap pr-2">
+                  Price PACA
+                </TableHead>
                 <TableHead className="pr-0">MCAP</TableHead>
                 <TableHead></TableHead>
               </TableRow>
@@ -745,7 +687,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                   <Fragment key={row.id}>
                     <TableRow
                       data-state={row.getIsSelected() && "selected"}
-                      className="backdrop-blur-[8px] bg-[#FFFFFF04] text-white text-lg"
+                      className="backdrop-blur-[8px] bg-[#FFFFFF04] text-white text-base"
                     >
                       <TableCell className="ml-2 py-4">
                         <Link
@@ -784,7 +726,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                             }}
                           />
                           <div className="flex flex-col text-left max-w-[150px]">
-                            <span className="truncate text-base">
+                            <span className="truncate">
                               {(row.getValue("Token") as string).replace(
                                 "model ",
                                 ""
@@ -876,7 +818,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           </div>
                         </Link>
                       </TableCell>
-                      <TableCell className="pr-0">
+                      <TableCell className="pr-2">
                         $
                         {showUSDPrice ? (
                           <Price value={Number(row.getValue("priceInUSD"))} />
@@ -1027,12 +969,6 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
         isOpen={isPopupOpen}
         onClose={() => setIsPopupOpen(false)}
         router={router}
-      />
-      <MarketCapFilterPopup
-        isOpen={showMarketCapFilter}
-        onClose={() => setShowMarketCapFilter(false)}
-        onApply={(filter) => setMarketCapFilter(filter)}
-        currentFilter={marketCapFilter}
       />
     </div>
   );

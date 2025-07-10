@@ -1,6 +1,8 @@
+import Link from "next/link";
 import React from "react";
 
 const DeveloperBox = ({ modelData, tokenAddress }: any) => {
+  console.log(JSON.stringify(modelData));
   return (
     <div
       className={`flex flex-col w-full p-5 md:p-[30px] gap-3 justify-between items-center
@@ -34,13 +36,13 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => {
           >
             BaseScan
           </a>
-          <a
-            href={`/developers/${modelData.id}`}
+          <Link
+            href={`/developers/${modelData.author}`}
             rel="noopener noreferrer"
             className="text-[#FFFFFF50] text-xs md:text-sm border border-[#FFFFFF50] border-opacity-20 rounded-[8px] backdrop-blur-[12px] p-1 md:p-2 hover:bg-white/10"
           >
             Developer
-          </a>
+          </Link>
           <a
             href={`https://huggingface.co/${modelData.author}`}
             target="_blank"

@@ -128,7 +128,7 @@ const CreateNewModelPopup = ({
       // 1. Check if token exists
       const tokensResponse = await fetch(`${ENVS.API_URL}/tokens`);
       if (tokensResponse.ok) {
-        const tokens = (await tokensResponse.json()).value || [];
+        const tokens = (await tokensResponse.json()) || [];
         const normalizedInput = normalizedLink.toLowerCase().replace(/\/$/, "");
 
         const existing = tokens.find(
@@ -372,7 +372,7 @@ const CreateNewModelPopup = ({
             name="Continue"
             onClick={handleTickerSubmit}
             isActive={true}
-            disabled={!displayModelDetails}
+            disabled={!displayModelDetails || modelStatus !== "available"}
             width="w-full"
           />
         </div>
