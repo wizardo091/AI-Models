@@ -215,7 +215,7 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
             </>
           )}
         </div>
-        {parseFloat(preGradBalance) > 0 && (
+        {parseFloat(preGradBalance) > 0 && isGraduated && (
           <GradientButton
             name={isConverting ? "Converting..." : "Convert Tokens"}
             isActive={true}
