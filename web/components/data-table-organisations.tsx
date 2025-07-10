@@ -51,7 +51,9 @@ export function DataTableOrganisations({
     const seen = new Map<string, Item>();
     for (const token of tokens) {
       if (!token.creator) continue;
+
       if (!seen.has(token.creator)) {
+        // First time seeing this creator - initialize with current values
         seen.set(token.creator, {
           creator: token.creator,
           Token: token.creator,
@@ -62,6 +64,19 @@ export function DataTableOrganisations({
           Holders: token.Holders || "0",
           contractAddress: token.contractAddress || "",
           website: token.website || "",
+        });
+      } else {
+        // Creator already exists - sum the TVL values
+        const existing = seen.get(token.creator)!;
+        const existingTVL = parseFloat(existing.TVL.replace(/[,$]/g, "")) || 0;
+        const currentTVL =
+          parseFloat((token.TVL || "0").replace(/[,$]/g, "")) || 0;
+        const totalTVL = existingTVL + currentTVL;
+
+        // Update the existing entry with summed TVL
+        seen.set(token.creator, {
+          ...existing,
+          TVL: totalTVL.toString(),
         });
       }
     }
