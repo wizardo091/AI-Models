@@ -23,8 +23,9 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { getRelativeTime } from "@/lib/utils";
+import { formatCurrency } from "@/lib/numbers";
 
 interface Transaction {
   hash: string;
@@ -59,6 +60,10 @@ interface DataTableTransactionsProps {
   showAllUsers?: boolean; // For models page - show all users' transactions
 }
 
+const Header = ({ children }: { children: React.ReactNode }) => {
+  return <div className={`text-left p-2 text-lg`}>{children}</div>;
+};
+
 export function DataTableTransactions({
   address,
   contractAddress,
@@ -86,32 +91,9 @@ export function DataTableTransactions({
       return `${value} ${symbol}`;
     }
   };
-  function formatNumberValue(value: string): string {
-    try {
-      const numValue = parseFloat(value);
-      if (isNaN(numValue)) return "0";
-
-      // Format with appropriate suffix (K, M, B)
-      if (numValue >= 1e9) {
-        return `${(numValue / 1e9).toFixed(1)}B`;
-      } else if (numValue >= 1e6) {
-        return `${(numValue / 1e6).toFixed(1)}M`;
-      } else if (numValue >= 1e3) {
-        return `${(numValue / 1e3).toFixed(1)}K`;
-      } else {
-        return numValue.toFixed(0);
-      }
-    } catch (error) {
-      return "0";
-    }
-  }
 
   const formatAddress = (addr: string) => {
     return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
-  };
-
-  const formatDate = (timestamp: number) => {
-    return new Date(timestamp).toLocaleString();
   };
 
   const getTransactionType = (tx: Transaction, userAddress: string) => {
@@ -131,125 +113,82 @@ export function DataTableTransactions({
     {
       accessorKey: "tokenSymbol",
       header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            AI Model
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
+        return <Header>AI Model</Header>;
       },
       cell: ({ row }) => {
         const tx = row.original;
-        return (
-          <span className="text-[21px] font-bold font-Ubuntu text-white text-left">
-            {tx.tokenSymbol}
-          </span>
-        );
+        return <div className="text-left">{tx.tokenSymbol}</div>;
       },
     },
     {
       accessorKey: "timeStamp",
       header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Time
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
+        return <Header>Time</Header>;
       },
       cell: ({ row }) => (
-        <span className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF] text-left">
+        <div className="text-left">
           {getRelativeTime(row.getValue("timeStamp"))}
-        </span>
+        </div>
       ),
     },
     {
       accessorKey: "type",
       header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Type
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
+        return <Header>Type</Header>;
       },
       cell: ({ row }) => {
         const tx = row.original;
+        const transactionType = showAllUsers
+          ? "Swap"
+          : getTransactionType(tx, address || "");
+
+        console.log("transactionType", tx);
         return (
-          <span
-            className={`px-2 py-1 text-[21px] font-bold font-Ubuntu text-left ${
-              showAllUsers
-                ? "  text-blue-400"
-                : getTransactionType(tx, address || "") === "Buy"
-                  ? "  text-green-400"
-                  : getTransactionType(tx, address || "") === "Sell"
-                    ? "  text-red-400"
-                    : "  text-gray-400"
+          <div
+            className={`text-left ${
+              transactionType === "Buy"
+                ? "text-green-400"
+                : transactionType === "Sell"
+                  ? "text-red-400"
+                  : "text-gray-400"
             }`}
           >
-            {showAllUsers ? "Swap" : getTransactionType(tx, address || "")}
-          </span>
+            {transactionType}
+          </div>
         );
       },
     },
     {
       accessorKey: "hash",
       header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Hash
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
+        return <Header>Hash</Header>;
       },
       cell: ({ row }) => (
         <a
           href={`https://basescan.org/tx/${row.getValue("hash")}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[21px] font-bold font-Ubuntu text-blue-400 hover:text-blue-300 text-left"
+          className="text-blue-400 hover:text-blue-300 text-left"
         >
           {formatAddress(row.getValue("hash"))}
         </a>
       ),
     },
-
     {
       accessorKey: "value",
       header: ({ column }) => {
-        return (
-          <Button
-            className="text-[14px] font-bold md:text-[21px] lg:text-[21px] font-Ubuntu text-[#FFFFFF] justify-start px-0"
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Amount
-            <ArrowUpDown className="ml-2 h-4 w-4" />
-          </Button>
-        );
+        return <Header>Amount</Header>;
       },
       cell: ({ row }) => {
         const tx = row.original;
+        const formattedValue = formatValue(tx.value, tx.tokenDecimal, "");
+        const numericValue = parseFloat(formattedValue.replace(/[^\d.]/g, ""));
+
         return (
-          <span className="text-[21px] font-bold font-Ubuntu text-white text-left">
-            {formatNumberValue(formatValue(tx.value, tx.tokenDecimal, ""))}
-          </span>
+          <div>
+            {formatCurrency(numericValue, 4)}{" "}
+            <span className="text-white/50">{tx.tokenSymbol}</span>
+          </div>
         );
       },
     },
@@ -346,25 +285,26 @@ export function DataTableTransactions({
   if (loading) {
     return (
       <div className="w-full h-64 flex items-center justify-center">
-        <div className="text-[21px] font-bold font-Ubuntu text-[#FFFFFF50]">
-          Loading transactions...
-        </div>
+        <div className="text-[#FFFFFF50]">Loading transactions...</div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="text-center py-8">
-        <p className="text-red-400">{error}</p>
-        <Button
+      <div className="w-full h-64 flex flex-col items-center justify-center">
+        <div className="text-[#FF5252]">Error loading transactions</div>
+        <div className="text-[#FFFFFF80] mt-2 max-w-md text-center">
+          {error}
+        </div>
+        <button
           onClick={() => {
             setError(null);
           }}
-          className="mt-4 rounded-[8px] backdrop-blur-[12px] bg-[#151515] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-4"
+          className="mt-4 px-4 py-2 bg-[#FFFFFF20] rounded-md hover:bg-[#FFFFFF30] transition-colors"
         >
-          Retry
-        </Button>
+          Try Again
+        </button>
       </div>
     );
   }
@@ -385,7 +325,7 @@ export function DataTableTransactions({
     <div className="w-full">
       <div className="rounded-md">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4">
-          <span className="text-[#FFFFFF50] font-regular text-[18px] md:text-[21px]">
+          <span className="text-[#FFFFFF50]">
             Transactions ({transactions?.length ?? 0})
           </span>
         </div>
@@ -393,21 +333,15 @@ export function DataTableTransactions({
         {/* Desktop View */}
         <div className="hidden md:block">
           <Table>
-            <TableHeader>
+            <TableHeader className="px-6">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow
                   key={headerGroup.id}
-                  style={{
-                    borderColor: "rgba(255, 255, 255, 0.40)",
-                  }}
-                  className="border-b border-[#FFFFFF20] bg-[#151515]"
+                  className="bg-[#151515] font-bold"
                 >
                   {headerGroup.headers.map((header) => {
                     return (
-                      <TableHead
-                        key={header.id}
-                        className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] !bg-[#151515] text-left"
-                      >
+                      <TableHead key={header.id} className="py-2">
                         {header.isPlaceholder
                           ? null
                           : flexRender(
@@ -420,26 +354,16 @@ export function DataTableTransactions({
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody className="!bg-transparent">
+            <TableBody className="bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.04)",
-                      borderWidth: "0px",
-                    }}
-                    className="backdrop-blur-[12%] border border-[#FFFFFF20]"
+                    className="backdrop-blur-[8px] bg-[#FFFFFF04] text-lg"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        style={{
-                          backgroundColor: "rgba(255, 255, 255, 0.04)",
-                        }}
-                        key={cell.id}
-                        className="py-4 backdrop-blur-[12%] text-left"
-                      >
+                      <TableCell key={cell.id} className="py-4 text-left">
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()
@@ -452,7 +376,7 @@ export function DataTableTransactions({
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="h-24 text-left text-[#FFFFFF50] pl-4"
+                    className="h-24 text-center text-[#FFFFFF50]"
                   >
                     No results.
                   </TableCell>
@@ -466,46 +390,40 @@ export function DataTableTransactions({
         <div className="md:hidden">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#FFFFFF20] bg-[#000000]">
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] text-left">
-                  Type
-                </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] text-left">
-                  Hash
-                </TableHead>
-                <TableHead className="text-[14px] font-regular font-Ubuntu text-[#FFFFFF50] text-left">
-                  Amount
-                </TableHead>
+              <TableRow className="text-base bg-[#151515]">
+                <TableHead className="text-left py-4 pl-3">Type</TableHead>
+                <TableHead className="whitespace-nowrap pr-2">Hash</TableHead>
+                <TableHead className="pr-0">Amount</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="bg-transparent">
               {table.getRowModel().rows?.length ? (
                 table.getRowModel().rows.map((row) => (
-                  <>
+                  <React.Fragment key={row.id}>
                     <TableRow
-                      key={row.id}
-                      className="border backdrop-blur-[12px] text-white"
+                      data-state={row.getIsSelected() && "selected"}
+                      className="backdrop-blur-[8px] bg-[#FFFFFF04] text-white text-base"
                     >
-                      <TableCell className="py-4 text-left">
+                      <TableCell className="py-4">
                         {flexRender(
-                          row.getVisibleCells()[0].column.columnDef.cell,
-                          row.getVisibleCells()[0].getContext()
+                          row.getVisibleCells()[2].column.columnDef.cell,
+                          row.getVisibleCells()[2].getContext()
                         )}
                       </TableCell>
-                      <TableCell className="py-4 text-left">
+                      <TableCell className="py-4">
                         {flexRender(
-                          row.getVisibleCells()[1].column.columnDef.cell,
-                          row.getVisibleCells()[1].getContext()
+                          row.getVisibleCells()[3].column.columnDef.cell,
+                          row.getVisibleCells()[3].getContext()
                         )}
                       </TableCell>
-                      <TableCell className="py-4 text-left">
+                      <TableCell className="py-4">
                         {flexRender(
                           row.getVisibleCells()[4].column.columnDef.cell,
                           row.getVisibleCells()[4].getContext()
                         )}
                       </TableCell>
-                      <TableCell className="py-4 text-left">
+                      <TableCell className="py-4">
                         <Button
                           variant="ghost"
                           onClick={() => toggleRowExpansion(row.id)}
@@ -520,57 +438,30 @@ export function DataTableTransactions({
                       </TableCell>
                     </TableRow>
                     {expandedRows[row.id] && (
-                      <TableRow className="border  border-[#FFFFFF20] backdrop-blur-[12px] text-white">
+                      <TableRow className="backdrop-blur-[8px] bg-[#FFFFFF04] text-base">
                         <TableCell
                           colSpan={4}
-                          className="p-4 border border-[#FFFFFF20] text-left"
+                          className="p-4"
+                          style={{ borderLeft: "3px solid #484848" }}
                         >
-                          <div className="grid grid-cols-1 gap-4">
-                            {/* <div className="flex justify-between items-center">
-                              <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                From
-                              </span>
-                              <div>
+                          <div className="grid grid-cols-1 gap-3">
+                            <div className="flex justify-between items-center">
+                              <div>AI Model</div>
+                              <div className="font-bold">
                                 {flexRender(
                                   row.getVisibleCells()[0].column.columnDef
                                     .cell,
                                   row.getVisibleCells()[0].getContext()
                                 )}
                               </div>
-                            </div> */}
-                            <div className="flex justify-between items-center">
-                              <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                To
-                              </span>
-                              <div>
-                                {flexRender(
-                                  row.getVisibleCells()[3].column.columnDef
-                                    .cell,
-                                  row.getVisibleCells()[3].getContext()
-                                )}
-                              </div>
                             </div>
                             <div className="flex justify-between items-center">
-                              <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                Time
-                              </span>
-                              <div>
+                              <div>Time</div>
+                              <div className="font-bold">
                                 {flexRender(
-                                  row.getVisibleCells()[1]?.column.columnDef
+                                  row.getVisibleCells()[1].column.columnDef
                                     .cell,
-                                  row.getVisibleCells()[1]?.getContext()
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex justify-between items-center">
-                              <span className="text-[14px] font-regular font-Ubuntu text-[#FFF]">
-                                Type
-                              </span>
-                              <div>
-                                {flexRender(
-                                  row.getVisibleCells()[2]?.column.columnDef
-                                    .cell,
-                                  row.getVisibleCells()[2]?.getContext()
+                                  row.getVisibleCells()[1].getContext()
                                 )}
                               </div>
                             </div>
@@ -578,13 +469,13 @@ export function DataTableTransactions({
                         </TableCell>
                       </TableRow>
                     )}
-                  </>
+                  </React.Fragment>
                 ))
               ) : (
                 <TableRow>
                   <TableCell
                     colSpan={4}
-                    className="h-24 text-left text-[#FFFFFF50] pl-4"
+                    className="h-24 text-center text-[#FFFFFF50]"
                   >
                     No results.
                   </TableCell>
