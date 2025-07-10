@@ -412,7 +412,7 @@ contract Bonding is
 
         IERC20(router.assetToken()).forceApprove(agentFactory, assetBalance);
         uint256 id = IAgentFactoryV3(agentFactory).initFromBondingCurve(
-            string.concat(_token.data._name, " by Alpaca"),
+            string.concat(_token.data._name, " by Modelz"),
             _token.data.ticker,
             _token.cores,
             _deployParams.tbaSalt,
