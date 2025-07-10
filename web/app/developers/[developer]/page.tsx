@@ -12,7 +12,7 @@ const MetricItem = ({
   label: string;
   value: string | number;
 }) => (
-  <div className="bg-[#151515] border-[3px] border-[#333333] rounded-xl px-4 py-2 w-40 flex flex-col items-center justify-center">
+  <div className="bg-[#151515] z-10 border-[3px] border-[#333333] rounded-xl px-4 py-2 w-40 flex flex-col items-center justify-center">
     <div className="text-2xl font-semibold">{value}</div>
     <div className="text-[#999999] text-xl font-bold">{label}</div>
   </div>
@@ -88,8 +88,8 @@ export default function DeveloperPage({
   }
 
   return (
-    <div className="w-full max- w-screen-xl mx-auto mt-32 px-4">
-      <div className="flex items-center justify-between mb-8">
+    <div className="w-full max-w-screen-xl mx-auto px-4">
+      <div className="flex flex-col md:flex-row gap-4 items-center justify-between mb-8">
         <div className="flex items-center gap-4">
           <img
             src={orgInfo?.avatar || "/default-avatar.png"}
@@ -115,7 +115,7 @@ export default function DeveloperPage({
             </div>
           </div>
         </div>
-        <div className={`flex flex-row gap-4`}>
+        <div className={`grid grid-cols-2 md:flex md:flex-row gap-4`}>
           <MetricItem
             label="Market Cap"
             value={`$${formatCurrency(marketCap)}`}

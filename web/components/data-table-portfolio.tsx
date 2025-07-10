@@ -110,7 +110,7 @@ export function DataTablePortfolio({
   return (
     <>
       {/* Model Cards Grid */}
-      <div className="flex flex-row flex-wrap gap-4 w-full overflow-x-auto">
+      <div className="flex flex-row flex-wrap gap-4 w-full overflow-x-auto justify-center md:justify-start">
         {tokenList.map((token, index) => {
           const { creator, modelName, fullModel } = getModelInfo(token);
           const change = token.hrChg24 || "+36.25%";
