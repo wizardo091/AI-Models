@@ -65,7 +65,7 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("p-2 align-middle text-right pr-[24px]", className)}
+    className={`p-2 align-middle text-right mr-4 md:pr-[24px] ${className}`}
     {...props}
   />
 ));

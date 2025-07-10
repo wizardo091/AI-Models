@@ -22,14 +22,14 @@ export default function Home({
 
   // Main Layout
   return (
-    <div className="flex flex-col lg:flex-row justify-between gap-4 mt-30 lg:mt-16 w-full">
+    <div className="flex flex-col lg:flex-row justify-start gap-4 w-full">
       {/* Left Column */}
       <div className="flex flex-col gap-4 rounded-[8px] w-full">
         <div className="overflow-x-auto">
           {/* Header */}
           <div className="w-full">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4 mb-8">
-              <div className="flex gap-4 mt-10">
+              <div className="flex flex-wrap mt-10 gap-2 md:gap-4 justify-center md:justify-start">
                 <GradientButton
                   name="Portfolio Page"
                   isActive={activeTab === "portfolio"}

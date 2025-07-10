@@ -60,8 +60,18 @@ interface DataTableTransactionsProps {
   showAllUsers?: boolean; // For models page - show all users' transactions
 }
 
-const Header = ({ children }: { children: React.ReactNode }) => {
-  return <div className={`text-left p-2 text-lg`}>{children}</div>;
+const Header = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => {
+  return (
+    <div className={`text-right py-2 pr-[24px] text-lg ${className}`}>
+      {children}
+    </div>
+  );
 };
 
 export function DataTableTransactions({
@@ -113,7 +123,7 @@ export function DataTableTransactions({
     {
       accessorKey: "tokenSymbol",
       header: ({ column }) => {
-        return <Header>AI Model</Header>;
+        return <Header className="!text-left pl-2">AI Model</Header>;
       },
       cell: ({ row }) => {
         const tx = row.original;
@@ -186,7 +196,9 @@ export function DataTableTransactions({
         return (
           <div>
             {formatCurrency(numericValue, 4)}{" "}
-            <span className="text-white/50">{tx.tokenSymbol}</span>
+            <span className="text-white/50 hidden md:inline">
+              {tx.tokenSymbol}
+            </span>
           </div>
         );
       },
@@ -390,8 +402,10 @@ export function DataTableTransactions({
             <TableHeader>
               <TableRow className="text-base bg-[#151515]">
                 <TableHead className="text-left py-4 pl-3">Type</TableHead>
-                <TableHead className="whitespace-nowrap pr-2">Hash</TableHead>
-                <TableHead className="pr-0">Amount</TableHead>
+                <TableHead className="whitespace-nowrap pr-4 text-right">
+                  Hash
+                </TableHead>
+                <TableHead className="pr-4 text-right">Amount</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
@@ -439,7 +453,6 @@ export function DataTableTransactions({
                       <TableRow className="backdrop-blur-[8px] bg-[#FFFFFF04] text-base">
                         <TableCell
                           colSpan={4}
-                          className="p-4"
                           style={{ borderLeft: "3px solid #484848" }}
                         >
                           <div className="grid grid-cols-1 gap-3">

@@ -7,7 +7,7 @@ import Spline from "@splinetool/react-spline";
 
 export default function Home() {
   return (
-    <div className="mt-40 lg:mt-32 w-full">
+    <div className="mt-24 w-full">
       <DataTable />
     </div>
   );

@@ -231,7 +231,7 @@ export default function CreatorModelPage({
   if (isMobile) {
     return (
       <div
-        className={`flex flex-col gap-4 max-w-full min-h-screen w-full mx-auto mt-36 p-4
+        className={`flex flex-col gap-4 max-w-full min-h-screen w-full mx-auto mt-24 p-4
           border-white/20 border-[3px] rounded-lg h-fit backdrop-blur-md`}
       >
         <HeaderSection
