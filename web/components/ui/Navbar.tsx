@@ -11,7 +11,6 @@ import {
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import BetaLabel from "../beta-release";
 import { ConnectWalletButton } from "../ConnectWalletButton";
 import NewModel from "../Popup/CreateNewModelPopup";
 import HowWorksPopup from "../Popup/HowWorksPopup";
@@ -211,7 +210,6 @@ export default function Navbar() {
             </NavigationMenuList>
           </NavigationMenu>
         </div>
-        <BetaLabel />
       </div>
 
       <SearchPopup isOpen={isOpen} onClose={() => setIsOpen(false)} />
