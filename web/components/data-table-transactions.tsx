@@ -142,7 +142,6 @@ export function DataTableTransactions({
           ? "Swap"
           : getTransactionType(tx, address || "");
 
-        console.log("transactionType", tx);
         return (
           <div
             className={`text-left ${
@@ -258,7 +257,6 @@ export function DataTableTransactions({
         const data: TransactionResponse = await response.json();
 
         if (data.success) {
-          console.log("data.data.transactions", data.data.transactions);
           setTransactions(data.data.transactions);
         } else {
           setError(data.message || "Failed to fetch transactions");

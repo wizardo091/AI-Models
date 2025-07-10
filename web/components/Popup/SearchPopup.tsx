@@ -62,7 +62,6 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
     try {
       setLoading(true);
       const apiUrl = `${ENVS.API_URL}/tokens`;
-      console.log("Fetching tokens from:", apiUrl);
 
       const response = await fetch(apiUrl, {
         method: "GET",
@@ -83,7 +82,6 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
       }
 
       const data = await response.json();
-      console.log("API response:", data);
 
       // Check if the response has a 'value' property containing the token array
       const tokens = data.value || data;
@@ -93,7 +91,6 @@ const SearchPopup: React.FC<SearchPopupProps> = ({ isOpen, onClose }) => {
         throw new Error("Tokens data is not in expected format");
       }
 
-      console.log("Tokens processed:", tokens.length);
       setTokenList(tokens);
     } catch (error) {
       console.error("Error fetching tokens:", error);

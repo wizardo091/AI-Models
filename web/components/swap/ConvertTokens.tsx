@@ -131,6 +131,7 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
   }, [
     isConnected,
     userAddress,
+    preGradBalance,
     tokenAddress,
     agentTokenAddress,
     ticker,
