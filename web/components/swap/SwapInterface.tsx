@@ -7,6 +7,7 @@ import { readContract, writeContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
 import FERC20 from "@/abi/FERC20.json";
 import FRouter from "@/abi/FRouter.json";
+import FFactory from "@/abi/FFactory.json";
 import Bonding from "@/abi/Bonding.json";
 import PacaAI from "@/abi/PacaAI.json";
 import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
@@ -157,7 +158,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           // Calculate Swap fee for buy method
           const fee = (await readContract(config, {
             address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
-            abi: FRouter.abi as Abi,
+            abi: FFactory.abi as Abi,
             functionName: "buyTax",
           })) as bigint;
 
@@ -199,13 +200,22 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         setToAmount("0");
       }
     },
-    [tokenAddress, isBuyMode, setToAmount, isGraduated, agentTokenAddress]
+    [tokenAddress, isBuyMode, isGraduated, agentTokenAddress]
   );
 
   const debouncedCalculate = useMemo(
     () => debounce(calculateOutputAmount, 500),
     [calculateOutputAmount]
   );
+
+  // Trigger calculation when fromAmount changes
+  useEffect(() => {
+    if (fromAmount) {
+      debouncedCalculate(fromAmount);
+    } else {
+      setToAmount("0");
+    }
+  }, [fromAmount, debouncedCalculate]);
 
   useEffect(() => {
     return () => {
