@@ -2,7 +2,6 @@ import Link from "next/link";
 import React from "react";
 
 const DeveloperBox = ({ modelData, tokenAddress }: any) => {
-  console.log(JSON.stringify(modelData));
   return (
     <div
       className={`flex flex-col w-full p-5 md:p-[30px] gap-3 justify-between items-center
