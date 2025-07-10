@@ -114,19 +114,43 @@ export function DataTableOrganisations({
         const uniqueCreators = Array.from(
           new Set(processedTokens.map((token: any) => token.creator))
         ).map((creator) => {
-          // Find the first token for this creator to use as representative
-          const representativeToken = processedTokens.find(
+          // Find all tokens for this creator
+          const creatorTokens = processedTokens.filter(
             (token: any) => token.creator === creator
           );
+
+          // Find the first token for this creator to use as representative for non-numeric fields
+          const representativeToken = creatorTokens[0];
+
+          // Sum up all TVLs, MarketCaps, and Holders for this creator
+          const totalTVL = creatorTokens.reduce((sum, token) => {
+            const tvl = parseFloat(token.TVL?.replace(/[^0-9.-]/g, "") || "0");
+            return sum + (isNaN(tvl) ? 0 : tvl);
+          }, 0);
+
+          const totalMarketCap = creatorTokens.reduce((sum, token) => {
+            const marketCap = parseFloat(
+              token.MarketCap?.replace(/[^0-9.-]/g, "") || "0"
+            );
+            return sum + (isNaN(marketCap) ? 0 : marketCap);
+          }, 0);
+
+          const totalHolders = creatorTokens.reduce((sum, token) => {
+            const holders = parseInt(
+              token.Holders?.replace(/[^0-9]/g, "") || "0"
+            );
+            return sum + (isNaN(holders) ? 0 : holders);
+          }, 0);
+
           return {
             creator: creator,
             // Include any other relevant information from the representative token
             Token: creator,
-            MarketCap: representativeToken?.MarketCap || "0",
+            MarketCap: totalMarketCap.toLocaleString(),
             hrChg24: representativeToken?.hrChg24 || "0%",
             imgurl: representativeToken?.imgurl || "",
-            TVL: representativeToken?.TVL || "0",
-            Holders: representativeToken?.Holders || "0",
+            TVL: totalTVL.toLocaleString(),
+            Holders: totalHolders.toLocaleString(),
             contractAddress: representativeToken?.contractAddress || "",
             website: representativeToken?.website || "",
           };
