@@ -54,11 +54,21 @@ const BuyTokenPopup: React.FC<PopupProps> = ({
 
   // For buying tokens: newReserve1 = reserve1 + amountIn, newReserve0 = k / newReserve1
   // amountOut = reserve0 - newReserve0
-  const simulateBuy = (amountIn: bigint, r0: bigint, r1: bigint) => {
+  const simulateBuy = (
+    amountIn: bigint,
+    r0: bigint,
+    r1: bigint,
+    fee: bigint = BigInt(1)
+  ) => {
+    // Calculate transaction fee: (fee * amountIn) / 100
+    const txFee = (fee * amountIn) / BigInt(100);
+    // Amount after fee deduction
+    const amount = amountIn - txFee;
+
     const k = r0 * r1;
-    const newR1 = r1 + amountIn;
+    const newR1 = r1 + amount;
     const newR0 = k / newR1;
-    return { amountOut: r0 - newR0, newR0, newR1 };
+    return { amountOut: r0 - newR0, newR0, newR1, txFee };
   };
 
   // Calculate swap fee and estimated tokens based on bonding curve for new token creation
