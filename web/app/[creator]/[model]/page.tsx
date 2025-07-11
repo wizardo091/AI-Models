@@ -740,16 +740,23 @@ const TabSection = ({
                   <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
                 </div>
               ) : (
-                holders.map((holder, index) => (
-                  <div key={index} className="flex justify-between">
-                    <span className="text-sm md:text-base truncate max-w-[120px] md:max-w-none">
-                      {holder.TokenHolderAddress}
-                    </span>
-                    <span className="text-[#FFFFFF50] text-sm md:text-base">
-                      {formatCurrency(formatEther(holder.TokenHolderQuantity))}
-                    </span>
-                  </div>
-                ))
+                [...holders]
+                  .sort((a, b) => {
+                    // Compare as BigNumber strings
+                    const aNum = BigInt(a.TokenHolderQuantity);
+                    const bNum = BigInt(b.TokenHolderQuantity);
+                    return bNum > aNum ? 1 : bNum < aNum ? -1 : 0;
+                  })
+                  .map((holder, index) => (
+                    <div key={index} className="flex justify-between">
+                      <span className="text-sm md:text-base truncate max-w-[120px] md:max-w-none">
+                        {holder.TokenHolderAddress}
+                      </span>
+                      <span className="text-[#FFFFFF50] text-sm md:text-base">
+                        {formatCurrency(formatEther(holder.TokenHolderQuantity))}
+                      </span>
+                    </div>
+                  ))
               )}
 
               <div className="flex justify-between items-center mt-4">
