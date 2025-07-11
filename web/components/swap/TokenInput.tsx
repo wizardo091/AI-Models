@@ -92,13 +92,31 @@ export const TokenInput: React.FC<TokenInputProps> = ({
         {showMaxButton && (
           <div className="flex items-center gap-2">
             <GradientButton
+              onClick={() => handlePercentageClick(0.25)}
+              name="25%"
+              className="text-xs md:text-xs px-0 py-0 h-full !leading-none"
+              outerClass="h-[28px]"
+              isActive
+            >
+              25%
+            </GradientButton>
+            <GradientButton
               onClick={() => handlePercentageClick(0.5)}
-              name="MAX"
+              name="50%"
               className="text-xs md:text-xs px-0 py-0 h-full !leading-none"
               outerClass="h-[28px]"
               isActive
             >
               50%
+            </GradientButton>
+            <GradientButton
+              onClick={() => handlePercentageClick(0.75)}
+              name="75%"
+              className="text-xs md:text-xs px-0 py-0 h-full !leading-none"
+              outerClass="h-[28px]"
+              isActive
+            >
+              75%
             </GradientButton>
             <GradientButton
               onClick={() => handlePercentageClick(1)}

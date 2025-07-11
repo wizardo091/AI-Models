@@ -21,6 +21,7 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
     text: string;
     type: "success" | "error";
   } | null>(null);
+  const [dontShowAgain, setDontShowAgain] = useState(false);
 
   // Validate email format
   useEffect(() => {
@@ -77,10 +78,22 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
     }
   };
 
+  const handleMaybeLater = () => {
+    if (dontShowAgain) {
+      localStorage.setItem("emailOptInHide", "true");
+    }
+    onClose();
+  };
+
   return (
     <Popup
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (dontShowAgain) {
+          localStorage.setItem("emailOptInHide", "true");
+        }
+        onClose();
+      }}
       title={<p>Opt-in for Airdrops</p>}
       className="w-max"
     >
@@ -123,7 +136,7 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
         <div className="flex flex-col sm:flex-row items-center gap-3 justify-center">
           <GradientButton
             name="Maybe Later"
-            onClick={onClose}
+            onClick={handleMaybeLater}
             className="w-full sm:w-auto"
             disabled={isSubmitting}
           />
@@ -135,6 +148,20 @@ const EmailOptInPopup: React.FC<EmailOptInPopupProps> = ({
             className="w-full sm:w-auto"
           />
         </div>
+
+        <div className="flex justify-center mt-4">
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="dont-show-again"
+              checked={dontShowAgain}
+              onChange={() => setDontShowAgain((v) => !v)}
+            />
+            <label htmlFor="dont-show-again" className="text-sm text-gray-300 select-none cursor-pointer">
+              Don't show me this again
+            </label>
+          </div>
+        </div>
       </div>
     </Popup>
   );
@@ -145,11 +172,10 @@ const EmailOptInPopupManager = () => {
   const [showPopup, setShowPopup] = useState(false);
 
   useEffect(() => {
-    // Check if user has already opted in
+    // Check if user has already opted in or opted out
     const emailOptIn = localStorage.getItem("emailOptIn");
-
-    // If no email is saved, show the popup
-    if (!emailOptIn) {
+    const emailOptInHide = localStorage.getItem("emailOptInHide");
+    if (!emailOptIn && !emailOptInHide) {
       setShowPopup(true);
     }
   }, []);
