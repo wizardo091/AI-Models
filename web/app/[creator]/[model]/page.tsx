@@ -15,6 +15,7 @@ import SwapInterface from "@/components/swap/SwapInterface";
 import TokenDataBox from "@/components/swap/TokenDataBox";
 import DeveloperBox from "@/components/swap/DeveloperBox";
 import ConvertTokens from "@/components/swap/ConvertTokens";
+import { formatCurrency } from "@/lib/numbers";
 
 type TokenDetail = {
   Price: number;
@@ -745,7 +746,7 @@ const TabSection = ({
                       {holder.TokenHolderAddress}
                     </span>
                     <span className="text-[#FFFFFF50] text-sm md:text-base">
-                      {formatEther(holder.TokenHolderQuantity)}
+                      {formatCurrency(formatEther(holder.TokenHolderQuantity))}
                     </span>
                   </div>
                 ))
