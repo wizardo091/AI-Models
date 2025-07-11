@@ -41,11 +41,12 @@ const EmailOptInHandler = () => {
     if (isConnected && !hasConnected) {
       setHasConnected(true);
 
-      // Check if user has already opted in for emails
+      // Check if user has already opted in for emails or opted out
       const emailOptIn = localStorage.getItem("emailOptIn");
+      const emailOptInHide = localStorage.getItem("emailOptInHide");
 
-      // If user hasn't opted in, show the popup
-      if (!emailOptIn) {
+      // If user hasn't opted in or opted out, show the popup
+      if (!emailOptIn && !emailOptInHide) {
         setShowEmailPopup(true);
       }
     }
