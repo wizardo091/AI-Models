@@ -267,11 +267,39 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     setOutputUsdEquivalent,
   ]);
 
+  // Helper to format to 2 decimals, rounding down
+  const formatToTwoDecimals = (value: string | number) => {
+    const num = Math.floor(Number(value) * 100) / 100;
+    return num.toFixed(2);
+  };
+
   const handlePercentageClick = (percentage: number) => {
     const maxAmount = isBuyMode ? tokens[selectedToken].balance : modelBalance;
-    const amount = (Number(maxAmount) * percentage).toString();
+    const rawAmount = Number(maxAmount) * percentage;
+    // Always round down to 2 decimals for all percentages
+    const amount = formatToTwoDecimals(rawAmount);
     setFromAmount(amount);
     calculateOutputAmount(amount);
+  };
+
+  // Allow user to type freely, but always round/truncate to 2 decimals when updating state
+  const handleInputChange = (value: string) => {
+    // Allow empty string for clearing
+    if (value === "") {
+      setFromAmount("");
+      calculateOutputAmount("");
+      return;
+    }
+    // Only allow numbers
+    if (!/^\d*(\.\d*)?$/.test(value)) return;
+    // Truncate to 2 decimals for state and output
+    const [whole, decimals] = value.split(".");
+    let truncated = value;
+    if (decimals && decimals.length > 2) {
+      truncated = `${whole}.${decimals.slice(0, 2)}`;
+    }
+    setFromAmount(truncated);
+    calculateOutputAmount(truncated);
   };
 
   const { updatePriceHistory } = usePriceHistoryUpdate(tokenAddress);
@@ -459,7 +487,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             modelBalance={modelBalance}
             tokenBalances={balances}
             inputValue={fromAmount}
-            onInputChange={setFromAmount}
+            onInputChange={handleInputChange}
             inputDisabled={isApproving || isSwapping}
             usdEquivalent={usdEquivalent}
             handlePercentageClick={handlePercentageClick}
