@@ -3,7 +3,12 @@ import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
 import uniswapPair from "@uniswap/v2-periphery/build/IUniswapV2Pair.json";
 import { TokenInfo, ContractTokenInfo } from "../types/token";
 import logger from "../config/logger";
-import { getBlockNumber, fetchLogs, axiosInstance } from "../utils/etherscan";
+import {
+  getBlockNumber,
+  fetchLogs,
+  axiosInstance,
+  EtherscanLog,
+} from "../utils/etherscan";
 import BONDING_ABI from "../abi/Bonding.json";
 import FERC20_ABI from "../abi/FERC20.json";
 import FFACTORY_ABI from "../abi/FFactory.json";
@@ -560,7 +565,7 @@ class TokenService {
             return 0;
           }
 
-          const fromBlockNumber = mintEvent.blockNumber;
+          const fromBlockNumber = Number(mintEvent.blockNumber);
 
           // Fetch all UpdatedReserves events at the same block as mintEvent
           const updatedReservesEventsAtMintBlock = await fetchLogs({
@@ -571,14 +576,16 @@ class TokenService {
           });
 
           // Find the UpdatedReserves event with the greatest logIndex at the mintEvent's block
-          let targetUpdatedReservesEvent: ethers.Event | null = null;
+          let targetUpdatedReservesEvent: EtherscanLog | null = null;
           if (
             Array.isArray(updatedReservesEventsAtMintBlock) &&
             updatedReservesEventsAtMintBlock.length > 0
           ) {
             targetUpdatedReservesEvent = updatedReservesEventsAtMintBlock
-              .filter((event) => event.blockNumber == fromBlockNumber)
-              .sort((a, b) => b.logIndex - a.logIndex)[0];
+              .filter(
+                (event) => Number(event.blockNumber) == Number(fromBlockNumber)
+              )
+              .sort((a, b) => Number(b.logIndex) - Number(a.logIndex))[0];
           }
 
           let price = 0;
@@ -677,7 +684,7 @@ class TokenService {
               ? reserve0 / reserve1
               : reserve1 / reserve0;
 
-          const fromBlockNumber = mintEvent.blockNumber;
+          const fromBlockNumber = Number(mintEvent.blockNumber);
 
           if (toBlockNumber <= fromBlockNumber) {
             return price;

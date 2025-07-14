@@ -1,4 +1,4 @@
-import { BigNumber, ethers } from "ethers";
+import { ethers } from "ethers";
 import uniswapFactory from "@uniswap/v2-periphery/build/IUniswapV2Factory.json";
 import tokenService from "./tokenService";
 import logger from "../config/logger";
@@ -7,10 +7,8 @@ import TokenAge from "../models/TokenAge";
 import { Bar, UdfHistoryResponse } from "../types/tradingview";
 import { ContractTokenInfo } from "../types/token";
 import BONDING_ABI from "../abi/Bonding.json";
-import { monitorMemory } from "../utils/memoryMonitor";
-import { getBlockNumber, fetchLogs } from "../utils/etherscan";
+import { getBlockNumber, fetchLogs, EtherscanLog } from "../utils/etherscan";
 import {
-  RESOLUTIONS,
   getResolutionInSeconds,
   clampTimestampToResolution,
 } from "../utils/HistoryUpdate";
@@ -25,15 +23,6 @@ interface SwapHistoryPoint {
   amountOut: number;
   timestamp: number;
 }
-
-// Cache configuration
-const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const BACKGROUND_UPDATE_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
-
-// Performance/memory optimization parameters
-const MAX_EVENTS_PER_BATCH = 500; // Process events in batches to avoid memory spikes
-const CLEANUP_INTERVAL_MS = 60 * 1000; // 1 minute
-const MAX_TIME_RANGE_DAYS = 365; // Limit time range to reduce memory usage
 
 const topicForSwapEvent = ethers.utils.id(
   "Swap(uint256,uint256,uint256,uint256)"
@@ -50,58 +39,9 @@ const topicForUniswapSyncEvent = ethers.utils.id("Sync(uint112,uint112)");
 class PriceHistoryService {
   private provider: ethers.providers.JsonRpcProvider | null = null;
   private bondingContract: ethers.Contract | null = null;
-  private cachedTokens: Set<string> = new Set();
-  private updatePromises: Map<string, Promise<void>> = new Map();
-  private lastUpdated: Map<string, number> = new Map();
-  private cleanupTimer: NodeJS.Timeout | null = null;
 
   constructor() {
     this.initializeProvider();
-    this.startBackgroundUpdater();
-    this.startCleanupTimer();
-  }
-
-  /**
-   * Start a timer to periodically clean up resources
-   */
-  private startCleanupTimer(): void {
-    this.cleanupTimer = setInterval(() => {
-      try {
-        // Log memory usage
-        monitorMemory("PriceHistoryService cleanup");
-
-        // Clear any stale promises
-        const now = Date.now();
-        for (const [tokenAddress, lastUpdate] of this.lastUpdated.entries()) {
-          if (now - lastUpdate > CACHE_TTL_MS * 3) {
-            // If a token hasn't been accessed in 3x the TTL, remove it from cache
-            this.cachedTokens.delete(tokenAddress);
-            this.lastUpdated.delete(tokenAddress);
-            logger.info(`Removed stale token ${tokenAddress} from cache`);
-          }
-        }
-
-        // Suggest garbage collection
-        if (global.gc) {
-          global.gc();
-        }
-      } catch (error) {
-        logger.error("Error in cleanup timer:", error);
-      }
-    }, CLEANUP_INTERVAL_MS);
-  }
-
-  /**
-   * Clean up resources on service shutdown
-   */
-  public cleanup(): void {
-    if (this.cleanupTimer) {
-      clearInterval(this.cleanupTimer);
-      this.cleanupTimer = null;
-    }
-    this.cachedTokens.clear();
-    this.updatePromises.clear();
-    this.lastUpdated.clear();
   }
 
   private initializeProvider(): void {
@@ -126,288 +66,6 @@ class PriceHistoryService {
       logger.error("Failed to initialize provider:", error);
     }
   }
-
-  /**
-   * Start background updater for cached tokens
-   */
-  private startBackgroundUpdater(): void {
-    setInterval(async () => {
-      try {
-        // Log memory before update
-        monitorMemory("PriceHistoryService background update start");
-
-        // Process tokens in sequence to avoid memory spikes
-        const tokenAddresses = Array.from(this.cachedTokens);
-        for (const tokenAddress of tokenAddresses) {
-          // Only update if not currently updating and enough time has passed
-          const lastUpdate = this.lastUpdated.get(tokenAddress) || 0;
-          if (
-            !this.updatePromises.has(tokenAddress) &&
-            Date.now() - lastUpdate > CACHE_TTL_MS
-          ) {
-            await this.updateTokenCache(tokenAddress);
-
-            // Add a small delay between tokens to allow GC to work
-            await new Promise((resolve) => setTimeout(resolve, 100));
-          }
-        }
-
-        // Log memory after update
-        monitorMemory("PriceHistoryService background update end");
-      } catch (error) {
-        logger.error("Error in background updater:", error);
-      }
-    }, BACKGROUND_UPDATE_INTERVAL_MS);
-  }
-
-  /**
-   * Update cache for a specific token
-   */
-  private async updateTokenCache(tokenAddress: string): Promise<void> {
-    // Skip if already updating
-    if (this.updatePromises.has(tokenAddress)) {
-      return;
-    }
-
-    // Create update promise
-    const updatePromise = this.fetchAndStoreLatestData(tokenAddress);
-    this.updatePromises.set(tokenAddress, updatePromise);
-
-    try {
-      await updatePromise;
-      this.lastUpdated.set(tokenAddress, Date.now());
-    } catch (error) {
-      logger.error(`Error updating cache for ${tokenAddress}:`, error);
-    } finally {
-      this.updatePromises.delete(tokenAddress);
-
-      // Suggest garbage collection after updating cache
-      if (global.gc) {
-        global.gc();
-      }
-    }
-  }
-
-  /**
-   * Fetch the latest data and store in DB
-   */
-  private async fetchAndStoreLatestData(tokenAddress: string): Promise<void> {
-    try {
-      // Get current time
-      const now = Math.floor(Date.now() / 1000);
-
-      // Limit time range to reduce memory usage
-      const oneYearAgo = now - 60 * 60 * 24 * MAX_TIME_RANGE_DAYS;
-      const from = oneYearAgo;
-
-      // Monitor memory at start
-      monitorMemory(`fetchAndStoreLatestData for ${tokenAddress} - start`);
-
-      // Get current token data
-      const tokenInfo = await this.getVirtualTokenData(tokenAddress);
-      if (!tokenInfo || !tokenInfo.data) {
-        logger.warn(`No token info found for ${tokenAddress}`);
-        return;
-      }
-
-      // Get historical events in chunks to avoid memory spikes
-      logger.info(
-        `Fetching historical events for ${tokenAddress} from ${from} to ${now}`
-      );
-      const allEvents = await this.fetchHistoricalEventsChunked(
-        tokenInfo,
-        from,
-        now
-      );
-
-      if (allEvents.length === 0) {
-        logger.warn(`No historical events found for ${tokenAddress}`);
-        return;
-      }
-
-      // Process events to calculate prices
-      logger.info(
-        `Processing ${allEvents.length} events to calculate prices for ${tokenAddress}`
-      );
-      const priceHistory = await this.processEventsToPriceChunked(
-        tokenAddress,
-        allEvents
-      );
-
-      // Store price history for different resolutions
-      for (const resolution of RESOLUTIONS) {
-        const resolutionInSeconds = getResolutionInSeconds(resolution);
-        const bars = this.generateBarsFromPriceHistory(
-          priceHistory,
-          from,
-          now,
-          resolutionInSeconds
-        );
-        // Save to database
-        await this.saveBarsToDatabase(tokenAddress, resolution, bars);
-        // Allow GC between resolution processing
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-
-      // Add token to cached tokens set
-      this.cachedTokens.add(tokenAddress);
-
-      // Monitor memory at end
-      monitorMemory(`fetchAndStoreLatestData for ${tokenAddress} - end`);
-    } catch (error) {
-      logger.error(
-        `Error fetching and storing data for ${tokenAddress}:`,
-        error
-      );
-      throw error;
-    }
-  }
-
-  /**
-   * Fetch historical events in chunks to avoid memory spikes
-   */
-  private async fetchHistoricalEventsChunked(
-    contractTokenInfo: ContractTokenInfo,
-    from: number,
-    to: number
-  ): Promise<{ event: ethers.Event; timestamp: number }[]> {
-    try {
-      // Calculate optimal chunk size based on time range
-      const totalDays = (to - from) / (60 * 60 * 24);
-      const chunkSizeDays = Math.min(
-        30,
-        Math.max(1, Math.ceil(totalDays / 12))
-      );
-      const chunkSizeSeconds = chunkSizeDays * 24 * 60 * 60;
-
-      logger.info(
-        `Fetching events in chunks of ${chunkSizeDays} days for ${contractTokenInfo.token}`
-      );
-
-      let allEvents: { event: ethers.Event; timestamp: number }[] = [];
-
-      for (
-        let chunkStart = from;
-        chunkStart < to;
-        chunkStart += chunkSizeSeconds
-      ) {
-        const chunkEnd = Math.min(to, chunkStart + chunkSizeSeconds);
-        logger.info(
-          `Fetching chunk from ${new Date(
-            chunkStart * 1000
-          ).toISOString()} to ${new Date(chunkEnd * 1000).toISOString()}`
-        );
-
-        const chunkEvents = await this.fetchHistoricalEvents(
-          contractTokenInfo,
-          chunkStart,
-          chunkEnd
-        );
-        allEvents = allEvents.concat(chunkEvents);
-
-        // Allow GC between chunks
-        await new Promise((resolve) => setTimeout(resolve, 100));
-
-        // Log memory after each chunk
-        monitorMemory(
-          `After fetching events chunk for ${contractTokenInfo.token}`
-        );
-      }
-
-      // Sort all events by timestamp
-      return allEvents.sort((a, b) => a.timestamp - b.timestamp);
-    } catch (error) {
-      logger.error(
-        `Error fetching historical events in chunks for ${contractTokenInfo.token}:`,
-        error
-      );
-      return [];
-    }
-  }
-
-  /**
-   * Process events to price history in chunks
-   */
-  private async processEventsToPriceChunked(
-    tokenAddress: string,
-    events: { event: ethers.Event; timestamp: number }[]
-  ): Promise<PriceHistoryPoint[]> {
-    try {
-      if (events.length === 0) {
-        return [];
-      }
-
-      const priceHistory: PriceHistoryPoint[] = [];
-
-      // Find the mint event to get initial reserves
-      const mintEvent = events.find((e) => e.event.event === "Mint");
-      if (!mintEvent) {
-        return priceHistory;
-      }
-
-      let [reserve0, reserve1] = mintEvent.event.args! as [
-        BigNumber,
-        BigNumber
-      ];
-
-      // Calculate initial price
-      const initialReserve0Float = parseFloat(
-        ethers.utils.formatEther(reserve0)
-      );
-      const initialReserve1Float = parseFloat(
-        ethers.utils.formatEther(reserve1)
-      );
-      const initialPrice = initialReserve1Float / initialReserve0Float;
-
-      // Add initial price point
-      priceHistory.push({
-        timestamp: mintEvent.timestamp,
-        price: initialPrice,
-      });
-
-      // Process swaps in batches
-      const swapEvents = events.filter((e) => e.event.event === "Swap");
-      const batchSize = MAX_EVENTS_PER_BATCH;
-
-      for (let i = 0; i < swapEvents.length; i += batchSize) {
-        const batch = swapEvents.slice(i, i + batchSize);
-        logger.info(
-          `Processing batch ${i / batchSize + 1}/${Math.ceil(
-            swapEvents.length / batchSize
-          )} (${batch.length} events)`
-        );
-
-        // Apply all swaps in this batch
-        for (const e of batch) {
-          const [amount0In, amount0Out, amount1In, amount1Out] = e.event
-            .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
-
-          // Update reserves
-          reserve0 = reserve0.add(amount0In).sub(amount0Out);
-          reserve1 = reserve1.add(amount1In).sub(amount1Out);
-
-          // Calculate price
-          const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-          const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
-          const price = reserve1Float / reserve0Float;
-
-          priceHistory.push({
-            timestamp: e.timestamp,
-            price,
-          });
-        }
-
-        // Allow GC between batches
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-
-      return priceHistory;
-    } catch (error) {
-      logger.error(`Error processing events for ${tokenAddress}:`, error);
-      return [];
-    }
-  }
-
   /**
    * Save price bars to database
    */
@@ -567,137 +225,6 @@ class PriceHistoryService {
   }
 
   /**
-   * Process events to price history
-   */
-  private async processEventsToPrice(
-    tokenAddress: string,
-    events: { event: ethers.Event; timestamp: number }[]
-  ): Promise<PriceHistoryPoint[]> {
-    try {
-      const priceHistory: PriceHistoryPoint[] = [];
-      let [reserve0, reserve1] = [BigNumber.from(0), BigNumber.from(0)];
-
-      // Find the mint event to get initial reserves
-      const mintEvent = events.find((e) => e.event.event === "Mint");
-      if (!mintEvent) {
-        return priceHistory;
-      }
-
-      [reserve0, reserve1] = mintEvent.event.args! as [BigNumber, BigNumber];
-
-      // Calculate initial price
-      const initialReserve0Float = parseFloat(
-        ethers.utils.formatEther(reserve0)
-      );
-      const initialReserve1Float = parseFloat(
-        ethers.utils.formatEther(reserve1)
-      );
-      const initialPrice = initialReserve1Float / initialReserve0Float;
-
-      // Add initial price point
-      priceHistory.push({
-        timestamp: mintEvent.timestamp,
-        price: initialPrice,
-      });
-
-      // Apply all swaps to calculate price points
-      for (const e of events) {
-        if (e.event.event !== "Swap") continue;
-
-        const [amount0In, amount0Out, amount1In, amount1Out] = e.event
-          .args! as [BigNumber, BigNumber, BigNumber, BigNumber];
-        reserve0 = reserve0.add(amount0In).sub(amount0Out);
-        reserve1 = reserve1.add(amount1In).sub(amount1Out);
-
-        // Calculate price
-        const reserve0Float = parseFloat(ethers.utils.formatEther(reserve0));
-        const reserve1Float = parseFloat(ethers.utils.formatEther(reserve1));
-        const price = reserve1Float / reserve0Float;
-
-        priceHistory.push({
-          timestamp: e.timestamp,
-          price,
-        });
-      }
-
-      return priceHistory;
-    } catch (error) {
-      logger.error(`Error processing events for ${tokenAddress}:`, error);
-      return [];
-    }
-  }
-
-  /**
-   * Generate bars from price history
-   */
-  private generateBarsFromPriceHistory(
-    priceHistory: PriceHistoryPoint[],
-    from: number,
-    to: number,
-    resolutionInSeconds: number
-  ): Bar[] {
-    if (priceHistory.length === 0) {
-      return [];
-    }
-
-    // Calculate bar count and create bars array
-    const barCount = Math.ceil((to - from) / resolutionInSeconds);
-    const bars: Bar[] = [];
-
-    // Sort price history by timestamp
-    priceHistory.sort((a, b) => a.timestamp - b.timestamp);
-
-    // Initialize with the first price we know
-    let lastPrice = priceHistory[0].price;
-
-    for (let i = 0; i < barCount; i++) {
-      const barStart = from + i * resolutionInSeconds;
-      const barEnd = from + (i + 1) * resolutionInSeconds;
-
-      // Filter price history within this bar's range
-      const barPrices = priceHistory.filter(
-        (p) => p.timestamp >= barStart && p.timestamp < barEnd
-      );
-
-      if (barPrices.length > 0) {
-        // We have prices in this range
-        const open = barPrices[0].price;
-        const close = barPrices[barPrices.length - 1].price;
-
-        // Calculate high and low
-        let high = open;
-        let low = open;
-
-        for (const price of barPrices) {
-          high = Math.max(high, price.price);
-          low = Math.min(low, price.price);
-        }
-
-        bars.push({
-          time: barStart,
-          open,
-          high,
-          low,
-          close,
-        });
-
-        lastPrice = close;
-      } else {
-        // No prices in this range, use the last known price
-        bars.push({
-          time: barStart,
-          open: lastPrice,
-          high: lastPrice,
-          low: lastPrice,
-          close: lastPrice,
-        });
-      }
-    }
-
-    return bars;
-  }
-
-  /**
    * Fetch virtual token data from the bonding contract
    */
   private async getVirtualTokenData(
@@ -724,7 +251,7 @@ class PriceHistoryService {
     contractTokenInfo: ContractTokenInfo,
     fromTimestamp: number,
     toTimestamp: number
-  ): Promise<{ event: ethers.Event; timestamp: number }[]> {
+  ): Promise<{ event: EtherscanLog; timestamp: number }[]> {
     try {
       // Convert timestamps to block numbers
       const fromBlockNumber = await getBlockNumber(fromTimestamp);
@@ -735,10 +262,10 @@ class PriceHistoryService {
         contractTokenInfo
       );
 
-      let swapEvents: ethers.Event[] = [];
-      let updatedReservesEvents: ethers.Event[] = [];
-      let uniswapSwapEvents: ethers.Event[] = [];
-      let uniswapSyncEvents: ethers.Event[] = [];
+      let swapEvents: EtherscanLog[] = [];
+      let updatedReservesEvents: EtherscanLog[] = [];
+      let uniswapSwapEvents: EtherscanLog[] = [];
+      let uniswapSyncEvents: EtherscanLog[] = [];
 
       if (toBlockNumber <= graduatedBlockNumber) {
         // Before graduation — fetch from legacy pair contract
@@ -810,28 +337,22 @@ class PriceHistoryService {
         }
       }
 
-      // Helper function to attach timestamps to events by querying their block
-      const withTimestamps = async (
-        events: ethers.Event[]
-      ): Promise<{ event: ethers.Event; timestamp: number }[]> => {
-        return Promise.all(
-          events.map(async (event) => {
-            const block = await this.provider!.getBlock(event.blockNumber);
-            return { event, timestamp: block.timestamp };
-          })
-        );
-      };
+      // Attach timestamps using the timeStamp field from EtherscanLog
+      const attachTimestamps = (events: EtherscanLog[]) =>
+        events.map((event) => ({
+          event,
+          timestamp: Number(event.timeStamp),
+        }));
 
-      // Convert all events to include timestamps
-      const allEvents = await Promise.all([
-        withTimestamps(swapEvents),
-        withTimestamps(updatedReservesEvents),
-        withTimestamps(uniswapSwapEvents),
-        withTimestamps(uniswapSyncEvents),
-      ]);
+      // Combine all events and sort by timestamp
+      const allEvents = [
+        ...attachTimestamps(swapEvents),
+        ...attachTimestamps(updatedReservesEvents),
+        ...attachTimestamps(uniswapSwapEvents),
+        ...attachTimestamps(uniswapSyncEvents),
+      ];
 
-      // Flatten and sort by timestamp
-      return allEvents.flat().sort((a, b) => a.timestamp - b.timestamp);
+      return allEvents.sort((a, b) => a.timestamp - b.timestamp);
     } catch (error) {
       logger.error(
         `Error fetching historical events for ${contractTokenInfo.token}:`,
@@ -1077,9 +598,6 @@ class PriceHistoryService {
           }
         }
       }
-
-      // console.log(`PriceHistory for ${tokenAddress}`, priceHistory);
-      // console.log(`SwapHistory for ${tokenAddress}`, swapHistory);
 
       // Calculate resolution in seconds
       const resolutionInSeconds = getResolutionInSeconds(resolution);
