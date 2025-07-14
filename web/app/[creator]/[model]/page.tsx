@@ -439,7 +439,7 @@ const HeaderSection = ({
                           : "text-[#ffffff95]"
                     }`}
                   >
-                    {tokenDetail.hrChg24 >= 0 ? "+" : "-"}
+                    {tokenDetail.hrChg24 >= 0 ? "+" : ""}
                     {tokenDetail.hrChg24}%
                   </p>
                 )}
@@ -753,7 +753,9 @@ const TabSection = ({
                         {holder.TokenHolderAddress}
                       </span>
                       <span className="text-[#FFFFFF50] text-sm md:text-base">
-                        {formatCurrency(formatEther(holder.TokenHolderQuantity))}
+                        {formatCurrency(
+                          formatEther(holder.TokenHolderQuantity)
+                        )}
                       </span>
                     </div>
                   ))
