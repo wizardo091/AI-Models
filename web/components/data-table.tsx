@@ -264,11 +264,10 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
       },
       cell: ({ row }) => (
         <div className="text-[21px] text-right font-bold font-Ubuntu">
-          $
           {showUSDPrice ? (
-            <Price value={Number(row.getValue("priceInUSD"))} />
+            <>$<Price value={Number(row.getValue("priceInUSD"))} /></>
           ) : (
-            <Price value={Number(row.getValue("priceInPaca"))} />
+            <><Price value={Number(row.getValue("priceInPaca"))} /> PACA</>
           )}
         </div>
       ),

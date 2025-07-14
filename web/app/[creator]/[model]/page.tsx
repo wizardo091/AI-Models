@@ -528,7 +528,7 @@ const HeaderSection = ({
         <div className="flex flex-row items-center justify-center gap-2 md:gap-6 mt-4 md:mt-0">
           <div className="bg-[#151515] border-[3px] border-[#333333] rounded-xl px-4 py-3 w-full flex flex-col items-center justify-center">
             <div className="text-xl md:text-2xl lg:text-3xl font-semibold mt-1">
-              $<Price value={Number(tokenDetail?.priceInPaca)} />
+              <Price value={Number(tokenDetail?.priceInPaca)} />
             </div>
             <div className="text-[#999999] text-xl font-bold">Price PACA</div>
           </div>
