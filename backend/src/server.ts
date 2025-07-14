@@ -176,8 +176,8 @@ const connectDB = async () => {
     }
 
     // Preload all price history
-    await preloadAllPriceHistory();
-    logger.info("All price history preloaded");
+    // await preloadAllPriceHistory();
+    // logger.info("All price history preloaded");
 
     // Start hourly price history update
     startHourlyPriceHistoryUpdate();

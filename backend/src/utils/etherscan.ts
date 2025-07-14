@@ -1,5 +1,4 @@
 import axios from "axios";
-import { ethers } from "ethers";
 import logger from "../config/logger";
 
 // Shared axios instance for Etherscan requests
@@ -7,6 +6,21 @@ export const axiosInstance = axios.create({
   timeout: 10000, // 10 second timeout
 });
 export const etherscanV2Url = "https://api.etherscan.io/v2/api";
+
+// Define the EtherscanLog interface for logs returned by Etherscan
+export interface EtherscanLog {
+  address: string;
+  topics: string[];
+  data: string;
+  blockNumber: string;
+  blockHash: string;
+  timeStamp: string;
+  gasPrice: string;
+  gasUsed: string;
+  logIndex: string;
+  transactionHash: string;
+  transactionIndex: string;
+}
 
 /**
  * Fetch logs from Etherscan with flexible parameters.
@@ -24,7 +38,7 @@ export const fetchLogs = async (options: {
   fromBlock?: number;
   toBlock?: number;
   [key: string]: any;
-}): Promise<ethers.Event[]> => {
+}): Promise<EtherscanLog[]> => {
   try {
     const apiKey = process.env.BASESCAN_API_KEY;
     if (!apiKey) {
