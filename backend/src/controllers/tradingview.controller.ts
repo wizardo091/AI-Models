@@ -2,15 +2,8 @@ import { Request, Response } from "express";
 import priceHistoryService from "../services/priceHistory.service";
 import logger from "../config/logger";
 import { SymbolInfo, UdfConfiguration } from "../types/tradingview";
-import {
-  UpdateHistory,
-  getResolutionInSeconds,
-  clampTimestampToResolution,
-} from "../utils/HistoryUpdate";
+import { UpdateHistory } from "../utils/HistoryUpdate";
 import { RESOLUTIONS } from "../utils/HistoryUpdate";
-import { UdfHistoryResponse } from "../types/tradingview";
-import PriceHistory from "../models/PriceHistory";
-import TokenAge from "../models/TokenAge";
 
 class TradingViewController {
   constructor() {
@@ -106,85 +99,10 @@ class TradingViewController {
           .status(200)
           .json({ s: "error", errmsg: "Missing required parameters" });
       }
-      let fromTimestamp = parseInt(from as string);
-      let toTimestamp = parseInt(to as string);
-
-      // Clamp toTimestamp to current time if in the future
-      const nowSec = Math.floor(Date.now() / 1000);
-      if (toTimestamp > nowSec) {
-        logger.warn(
-          `Requested 'to' timestamp (${toTimestamp}) is in the future. Clamping to current time (${nowSec}).`
-        );
-        toTimestamp = nowSec;
-      }
-
-      // Clamp fromTimestamp to token creation date if before creation
-      try {
-        const tokenAgeDoc = await TokenAge.findOne({
-          tokenAddress: tokenAddress as string,
-        });
-        if (tokenAgeDoc && tokenAgeDoc.creationDate) {
-          const creationTimestamp = Math.floor(
-            new Date(tokenAgeDoc.creationDate).getTime() / 1000
-          );
-          if (fromTimestamp < creationTimestamp) {
-            logger.warn(
-              `Requested 'from' timestamp (${fromTimestamp}) is before token creation (${creationTimestamp}). Clamping to creation time.`
-            );
-            fromTimestamp = creationTimestamp;
-          }
-        }
-      } catch (err) {
-        logger.error(
-          "Error checking token creation date in TokenAge model",
-          err
-        );
-      }
-
-      // Clamp fromTimestamp and toTimestamp to resolution interval
-      const resolutionInSeconds = getResolutionInSeconds(resolution as string);
-      fromTimestamp = clampTimestampToResolution(
-        fromTimestamp,
-        resolutionInSeconds,
-        "down"
-      );
-      toTimestamp = clampTimestampToResolution(
-        toTimestamp,
-        resolutionInSeconds,
-        "up"
-      );
+      const fromTimestamp = parseInt(from as string);
+      const toTimestamp = parseInt(to as string);
 
       try {
-        // Try to get from cache
-        const cachedData = await this.getHistoryFromCache(
-          tokenAddress as string,
-          fromTimestamp,
-          toTimestamp,
-          resolution as string
-        );
-
-        // Calculate expected bar count
-        const barCount = Math.ceil(
-          (toTimestamp - fromTimestamp) / resolutionInSeconds
-        );
-
-        if (cachedData && cachedData.t && cachedData.t.length >= barCount) {
-          // Use cached data directly, but check for array consistency
-          const { t, o, h, l, c, v } = cachedData;
-          if (
-            [t, o, h, l, c, v].some((arr) => !arr || arr.length !== t.length)
-          ) {
-            logger.error(
-              `Cached data arrays are mismatched for ${tokenAddress} at ${resolution}`
-            );
-            return {
-              s: "error",
-              errmsg: "Cached data arrays are mismatched",
-            };
-          }
-          return res.status(200).json(cachedData);
-        }
-
         // Get price history from service
         logger.info("Processing the history", tokenAddress);
         const history = await priceHistoryService.getHistory(
@@ -294,49 +212,6 @@ class TradingViewController {
         status: "error",
         message: `Failed to update cache: ${error.message}`,
       });
-    }
-  }
-
-  /**
-   * Get history from cache
-   */
-  public async getHistoryFromCache(
-    tokenAddress: string,
-    fromTimestamp: number,
-    toTimestamp: number,
-    resolution: string
-  ): Promise<UdfHistoryResponse | null> {
-    try {
-      const doc = await PriceHistory.findOne({
-        tokenAddress,
-        resolution,
-        pricePoints: {
-          $elemMatch: {
-            timestamp: { $gte: fromTimestamp, $lte: toTimestamp },
-          },
-        },
-      });
-
-      if (!doc?.historyData) {
-        return null;
-      }
-
-      return {
-        s: "ok",
-        t: doc.historyData.t || [],
-        o: doc.historyData.o || [],
-        h: doc.historyData.h || [],
-        l: doc.historyData.l || [],
-        c: doc.historyData.c || [],
-        v: doc.historyData.v || [],
-      };
-    } catch (error) {
-      logger.error(
-        `Error getting history from cache for ${tokenAddress}:`,
-        error
-      );
-
-      return null;
     }
   }
 }
