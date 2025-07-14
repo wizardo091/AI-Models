@@ -39,18 +39,20 @@ export default function TradingViewChart(props: TradingViewChartProps) {
   const chartContainerRef =
     useRef<HTMLDivElement>() as React.MutableRefObject<HTMLInputElement>;
 
+  // Detect user's local timezone
+  const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
   useEffect(() => {
     const widgetOptions: ChartingLibraryWidgetOptions = {
       autosize: true,
       container: chartContainerRef.current,
       symbol: props.tokenSymbol,
       interval: "60" as ResolutionString,
-      timezone: "Etc/UTC",
       theme: "dark",
       locale: "en" as LanguageCode,
       library_path: "/static/charting_library/",
       // debug: true,
-
+      timezone: localTimezone as any, // Set timezone to local, cast to any to satisfy type
       datafeed: {
         onReady: (callback: OnReadyCallback) => {
           console.log("[onReady]: Method call");
@@ -99,7 +101,7 @@ export default function TradingViewChart(props: TradingViewChartProps) {
               description: `${props.tokenSymbol}/PACA`,
               type: "crypto",
               session: "24x7",
-              timezone: "Etc/UTC",
+              timezone: localTimezone as any, // Set timezone to local, cast to any to satisfy type
               exchange: "ALPACA",
               minmov: 1,
               pricescale: 100000000,
