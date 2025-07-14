@@ -45,24 +45,35 @@ export const fetchLogs = async (options: {
       logger.warn("BaseScan API key is missing, cannot fetch logs");
       return [];
     }
-    // Build params from options, then override/set required fields
-    const params: Record<string, any> = {
-      ...options,
-      chainid: 8453, // Base Mainnet
-      module: "logs",
-      action: "getLogs",
-      apikey: apiKey,
-    };
-    // Only add fromBlock/toBlock if provided
-    if (options.fromBlock === undefined) delete params.fromBlock;
-    if (options.toBlock === undefined) delete params.toBlock;
-    const response = await axiosInstance.get(etherscanV2Url, { params });
-    const result = response.data?.result;
-    if (Array.isArray(result)) {
-      return result;
-    } else {
-      return [];
+
+    const offset = 1000; // Etherscan max per page
+    let page = 1;
+    let allLogs: EtherscanLog[] = [];
+    while (true) {
+      // Build params for this page
+      const params: Record<string, any> = {
+        ...options,
+        chainid: 8453,
+        module: "logs",
+        action: "getLogs",
+        apikey: apiKey,
+        offset,
+        page,
+      };
+      if (options.fromBlock === undefined) delete params.fromBlock;
+      if (options.toBlock === undefined) delete params.toBlock;
+
+      const response = await axiosInstance.get(etherscanV2Url, { params });
+      const result = response.data?.result;
+      if (Array.isArray(result)) {
+        allLogs = allLogs.concat(result);
+        if (result.length < offset) break; // last page
+        page++;
+      } else {
+        break; // error or no more data
+      }
     }
+    return allLogs;
   } catch (error) {
     logger.error(
       `Error fetching logs for ${options.address} topic ${options.topic0}:`,
