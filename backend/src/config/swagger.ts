@@ -15,7 +15,7 @@ const options = {
     servers: [
       {
         url: process.env.NODE_ENV === 'production' 
-          ? 'https://api.pacamodels.com' 
+          ? 'https://backend.alpacanetwork.ai' 
           : 'http://localhost:3001',
         description: process.env.NODE_ENV === 'production' ? 'Production server' : 'Development server',
       },
@@ -40,7 +40,18 @@ const options = {
     './src/routes/**/*.ts',
     './src/controllers/*.ts',
     './src/controllers/**/*.ts',
+    './dist/routes/*.js',
+    './dist/routes/**/*.js',
+    './dist/controllers/*.js',
+    './dist/controllers/**/*.js',
   ],
 };
 
-export const specs = swaggerJsdoc(options); 
+export const specs = swaggerJsdoc(options);
+
+// Debug logging
+console.log('Swagger specs generated:', {
+  paths: Object.keys((specs as any).paths || {}),
+  definitions: Object.keys((specs as any).definitions || {}),
+  components: Object.keys((specs as any).components || {}),
+}); 

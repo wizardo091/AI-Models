@@ -105,10 +105,12 @@ app.get("/health", (req, res) => {
 app.use("/api", router);
 
 // Swagger documentation
+console.log('Setting up Swagger documentation at /api-docs');
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, {
   customCss: '.swagger-ui .topbar { display: none }',
   customSiteTitle: 'Paca Models API Documentation',
 }));
+console.log('Swagger documentation setup complete');
 
 // Error handling middleware should be last
 app.use(errorHandler);
