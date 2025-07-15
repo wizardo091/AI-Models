@@ -299,7 +299,7 @@ export default function AboutFees() {
           <div className="mb-8">
             <h2 className="text-2xl font-bold mb-4">Powered by TradingView</h2>
             <p className="leading-relaxed">
-              Paca Models leverages TradingView's advanced charting technology to provide users with real-time, interactive financial data and analytics. TradingView powers the charts and market data visualizations across our platform, ensuring a seamless and professional trading experience for all users.
+              Paca Models leverages <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-blue-400">TradingView</a>'s advanced charting technology to provide users with real-time, interactive financial data and analytics. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-blue-400">TradingView</a> powers the charts and market data visualizations across our platform, ensuring a seamless and professional trading experience for all users.
             </p>
           </div>
 

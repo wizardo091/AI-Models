@@ -15,7 +15,48 @@ router.get("/", (req, res) => {
   res.status(200).json({ message: "Portfolio router is working" });
 });
 
-// Original route
+/**
+ * @swagger
+ * /api/portfolio/getHolding:
+ *   get:
+ *     summary: Get portfolio holdings
+ *     description: Retrieve portfolio holdings for a specific wallet address
+ *     tags: [Portfolio]
+ *     parameters:
+ *       - in: query
+ *         name: address
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: The wallet address to get portfolio for
+ *     responses:
+ *       200:
+ *         description: Portfolio holdings retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 holdings:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       tokenAddress:
+ *                         type: string
+ *                       tokenName:
+ *                         type: string
+ *                       balance:
+ *                         type: string
+ *                       value:
+ *                         type: string
+ *                 totalValue:
+ *                   type: string
+ *       400:
+ *         description: Invalid wallet address
+ *       500:
+ *         description: Internal server error
+ */
 router.get("/getHolding", getPortfolio);
 
 export default router;
