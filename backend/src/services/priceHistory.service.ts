@@ -420,6 +420,8 @@ class PriceHistoryService {
         resolutionInSeconds,
         "up"
       );
+      logger.info(`Clampped fromTimeStamp: ${fromTimestamp}`);
+      logger.info(`Clampped toTimeStamp: ${toTimestamp}`);
 
       // Try to get from cache
       const cachedData = await this.getHistoryFromCache(
@@ -691,25 +693,38 @@ class PriceHistoryService {
       const doc = await PriceHistory.findOne({
         tokenAddress,
         resolution,
-        pricePoints: {
-          $elemMatch: {
-            timestamp: { $gte: fromTimestamp, $lte: toTimestamp },
-          },
-        },
       });
 
       if (!doc?.historyData) {
         return null;
       }
 
+      const {
+        t = [],
+        o = [],
+        h = [],
+        l = [],
+        c = [],
+        v = [],
+      } = doc.historyData;
+      // Find indices where t is in range
+      const indices = t
+        .map((timestamp: number, idx: number) =>
+          timestamp >= fromTimestamp && timestamp <= toTimestamp ? idx : -1
+        )
+        .filter((idx: number) => idx !== -1);
+      // Filter all arrays by these indices
+      const filterByIndices = (arr: any[]) =>
+        indices.map((idx: number) => arr[idx]);
+
       return {
         s: "ok",
-        t: doc.historyData.t || [],
-        o: doc.historyData.o || [],
-        h: doc.historyData.h || [],
-        l: doc.historyData.l || [],
-        c: doc.historyData.c || [],
-        v: doc.historyData.v || [],
+        t: filterByIndices(t),
+        o: filterByIndices(o),
+        h: filterByIndices(h),
+        l: filterByIndices(l),
+        c: filterByIndices(c),
+        v: filterByIndices(v),
       };
     } catch (error) {
       logger.error(
