@@ -8,6 +8,8 @@ import fs from "fs";
 import { config } from "dotenv";
 import { join } from "path";
 import compression from "compression";
+import swaggerUi from 'swagger-ui-express';
+import { specs } from './config/swagger';
 
 // Load environment variables from the correct path
 const envPath = path.resolve(__dirname, "../.env");
@@ -101,6 +103,12 @@ app.get("/health", (req, res) => {
 
 // Routes
 app.use("/api", router);
+
+// Swagger documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, {
+  customCss: '.swagger-ui .topbar { display: none }',
+  customSiteTitle: 'Paca Models API Documentation',
+}));
 
 // Error handling middleware should be last
 app.use(errorHandler);

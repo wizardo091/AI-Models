@@ -12,7 +12,53 @@ router.get("/health", (_req: Request, res: Response) => {
   res.json({ status: "success", message: "Assets service is healthy" });
 });
 
-// Get all assets with pagination
+/**
+ * @swagger
+ * /api/assets:
+ *   get:
+ *     summary: Get all assets
+ *     description: Retrieve a paginated list of all assets
+ *     tags: [Assets]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 10
+ *         description: Number of assets per page
+ *     responses:
+ *       200:
+ *         description: Assets retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 assets:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: number
+ *                       name:
+ *                         type: string
+ *                       symbol:
+ *                         type: string
+ *                       contractAddress:
+ *                         type: string
+ *       500:
+ *         description: Internal server error
+ */
 router.get("/", [
   query('page').optional().isInt({ min: 1 }),
   query('limit').optional().isInt({ min: 1, max: 100 }),
@@ -30,7 +76,43 @@ router.get("/", [
   }
 });
 
-// Get details of a specific asset
+/**
+ * @swagger
+ * /api/assets/{id}:
+ *   get:
+ *     summary: Get asset by ID
+ *     description: Retrieve details of a specific asset by its ID
+ *     tags: [Assets]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: The asset ID
+ *     responses:
+ *       200:
+ *         description: Asset retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: number
+ *                 name:
+ *                   type: string
+ *                 symbol:
+ *                   type: string
+ *                 contractAddress:
+ *                   type: string
+ *       400:
+ *         description: Invalid ID format
+ *       404:
+ *         description: Asset not found
+ *       500:
+ *         description: Internal server error
+ */
 router.get("/:id", [
   param('id').isInt().notEmpty(),
 ], async (req: Request, res: Response, next: NextFunction) => {
@@ -61,7 +143,54 @@ router.get("/:id", [
   }
 });
 
-// Upload a new asset
+/**
+ * @swagger
+ * /api/assets:
+ *   post:
+ *     summary: Create a new asset
+ *     description: Upload a new asset to the system
+ *     tags: [Assets]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - name
+ *               - symbol
+ *               - contractAddress
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: Asset name
+ *               symbol:
+ *                 type: string
+ *                 description: Asset symbol
+ *               contractAddress:
+ *                 type: string
+ *                 description: Smart contract address
+ *     responses:
+ *       201:
+ *         description: Asset created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: number
+ *                 name:
+ *                   type: string
+ *                 symbol:
+ *                   type: string
+ *                 contractAddress:
+ *                   type: string
+ *       400:
+ *         description: Invalid asset data
+ *       500:
+ *         description: Internal server error
+ */
 router.post("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const newToken = new Token(req.body);
@@ -72,7 +201,59 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-// Update an asset's metadata
+/**
+ * @swagger
+ * /api/assets/{id}:
+ *   put:
+ *     summary: Update asset metadata
+ *     description: Update the metadata of an existing asset
+ *     tags: [Assets]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: The asset ID to update
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 description: Updated asset name
+ *               symbol:
+ *                 type: string
+ *                 description: Updated asset symbol
+ *               contractAddress:
+ *                 type: string
+ *                 description: Updated contract address
+ *     responses:
+ *       200:
+ *         description: Asset updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: number
+ *                 name:
+ *                   type: string
+ *                 symbol:
+ *                   type: string
+ *                 contractAddress:
+ *                   type: string
+ *       400:
+ *         description: Invalid update data
+ *       404:
+ *         description: Asset not found
+ *       500:
+ *         description: Internal server error
+ */
 router.put("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const updatedAsset = await Token.findOneAndUpdate(
@@ -95,7 +276,36 @@ router.put("/:id", async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-// Delete an asset (if needed)
+/**
+ * @swagger
+ * /api/assets/{id}:
+ *   delete:
+ *     summary: Delete an asset
+ *     description: Remove an asset from the system
+ *     tags: [Assets]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: The asset ID to delete
+ *     responses:
+ *       200:
+ *         description: Asset deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Asset deleted successfully"
+ *       404:
+ *         description: Asset not found
+ *       500:
+ *         description: Internal server error
+ */
 router.delete("/:id", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const deletedAsset = await Token.findOneAndDelete({

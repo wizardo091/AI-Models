@@ -29,8 +29,94 @@ const apiLimiter = rateLimit({
 // Apply rate limiting to all routes
 router.use(apiLimiter);
 
-// Set up both model_data and models endpoints to use the same controller
+/**
+ * @swagger
+ * /api/huggingface/model_data:
+ *   get:
+ *     summary: Get HuggingFace model data
+ *     description: Fetch model information from HuggingFace API
+ *     tags: [HuggingFace]
+ *     parameters:
+ *       - in: query
+ *         name: model_id
+ *         schema:
+ *           type: string
+ *         description: The HuggingFace model ID
+ *         example: "gpt2"
+ *     responses:
+ *       200:
+ *         description: Model data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                 author:
+ *                   type: string
+ *                 downloads:
+ *                   type: number
+ *                 likes:
+ *                   type: number
+ *                 pipeline_tag:
+ *                   type: string
+ *                 lastModified:
+ *                   type: string
+ *       400:
+ *         description: Invalid model ID
+ *       404:
+ *         description: Model not found
+ *       429:
+ *         description: Rate limit exceeded
+ *       500:
+ *         description: Internal server error
+ */
 router.get("/model_data", hfController.fetchModelData);
+
+/**
+ * @swagger
+ * /api/huggingface/models:
+ *   get:
+ *     summary: Get HuggingFace models (alias)
+ *     description: Alias for /model_data endpoint - fetch model information from HuggingFace API
+ *     tags: [HuggingFace]
+ *     parameters:
+ *       - in: query
+ *         name: model_id
+ *         schema:
+ *           type: string
+ *         description: The HuggingFace model ID
+ *         example: "gpt2"
+ *     responses:
+ *       200:
+ *         description: Model data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id:
+ *                   type: string
+ *                 author:
+ *                   type: string
+ *                 downloads:
+ *                   type: number
+ *                 likes:
+ *                   type: number
+ *                 pipeline_tag:
+ *                   type: string
+ *                 lastModified:
+ *                   type: string
+ *       400:
+ *         description: Invalid model ID
+ *       404:
+ *         description: Model not found
+ *       429:
+ *         description: Rate limit exceeded
+ *       500:
+ *         description: Internal server error
+ */
 router.get("/models", hfController.fetchModelData);
 
 export default router;

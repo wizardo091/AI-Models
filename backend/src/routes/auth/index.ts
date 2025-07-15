@@ -26,7 +26,42 @@ router.get("/status", (_req: Request, res: Response) => {
   res.json({ status: "success", authenticated: false, message: "Authentication service is operational" });
 });
 
-// Generate nonce for signing
+/**
+ * @swagger
+ * /api/auth/signup:
+ *   post:
+ *     summary: User signup
+ *     description: Generate a nonce for wallet signature authentication
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - walletAddress
+ *             properties:
+ *               walletAddress:
+ *                 type: string
+ *                 description: The user's wallet address
+ *                 example: "0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b6"
+ *     responses:
+ *       200:
+ *         description: Nonce generated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 nonce:
+ *                   type: string
+ *                   description: The nonce to sign for authentication
+ *       400:
+ *         description: Invalid wallet address
+ *       500:
+ *         description: Internal server error
+ */
 router.post(
   "/signup",
   validateWalletAddress(),
@@ -49,7 +84,49 @@ router.post(
   }
 );
 
-// Verify signature and log in
+/**
+ * @swagger
+ * /api/auth/login:
+ *   post:
+ *     summary: User login
+ *     description: Verify wallet signature and authenticate user
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - walletAddress
+ *               - signature
+ *             properties:
+ *               walletAddress:
+ *                 type: string
+ *                 description: The user's wallet address
+ *                 example: "0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b6"
+ *               signature:
+ *                 type: string
+ *                 description: The signature of the nonce message
+ *                 example: "0x..."
+ *     responses:
+ *       200:
+ *         description: Login successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 token:
+ *                   type: string
+ *                   description: JWT authentication token
+ *       400:
+ *         description: Invalid signature or missing signature
+ *       401:
+ *         description: User not found or invalid signature
+ *       500:
+ *         description: Internal server error
+ */
 router.post(
   "/login",
   [validateWalletAddress(), validate],
@@ -99,7 +176,25 @@ router.post(
   }
 );
 
-// Logout (optional, JWT-based)
+/**
+ * @swagger
+ * /api/auth/logout:
+ *   post:
+ *     summary: User logout
+ *     description: Logout user (JWT-based, client should discard token)
+ *     tags: [Authentication]
+ *     responses:
+ *       200:
+ *         description: Logout successful
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: "Logged out successfully"
+ */
 router.post("/logout", (_req: Request, res: Response) => {
   res.json({ message: "Logged out successfully" });
 });
