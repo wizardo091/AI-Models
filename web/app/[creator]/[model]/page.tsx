@@ -29,6 +29,12 @@ type TokenDetail = {
   CirculatingSupply?: string;
 };
 
+type TokenHolder = {
+  TokenHolderAddress: string;
+  TokenHolderQuantity: string;
+  isGraduated?: boolean; // Track if this holder is from graduated token
+};
+
 export default function CreatorModelPage({
   params: { creator, model },
 }: {
@@ -160,6 +166,9 @@ export default function CreatorModelPage({
         if (matchingToken) {
           setHolderCount(parseInt(matchingToken.Holders));
           setTokenDetail(parseTokenDetails(matchingToken));
+
+          // Fetch accurate holder count immediately
+          fetchAccurateHolderCount();
         } else {
           console.log("No matching token found for address:", tokenAddress);
         }
@@ -190,6 +199,83 @@ export default function CreatorModelPage({
           "Failed to fetch token graduation progress. Please try again."
         );
       }
+    }
+  };
+
+  const fetchAccurateHolderCount = async () => {
+    if (!tokenAddress && !agentTokenAddress) return;
+
+    try {
+      // Create requests for both addresses if they exist
+      const requests = [];
+
+      if (tokenAddress && tokenAddress !== zeroAddress) {
+        requests.push(
+          axios.get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
+            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
+          })
+        );
+      }
+
+      if (agentTokenAddress && agentTokenAddress !== zeroAddress) {
+        requests.push(
+          axios.get(`${ENVS.API_URL}/tokens/holders/${agentTokenAddress}`, {
+            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
+          })
+        );
+      }
+
+      if (requests.length === 0) return;
+
+      const responses = await Promise.all(requests);
+
+      // Merge holders from all responses
+      const allHolders: TokenHolder[] = [];
+
+      responses.forEach((res, index) => {
+        if (res.data.holders) {
+          // Mark holders from agentTokenAddress as graduated
+          const isFromGraduatedToken =
+            index === 1 &&
+            agentTokenAddress &&
+            agentTokenAddress !== zeroAddress;
+
+          const holdersWithGraduation = res.data.holders.map((holder: any) => ({
+            ...holder,
+            isGraduated: isFromGraduatedToken,
+          }));
+
+          allHolders.push(...holdersWithGraduation);
+        }
+      });
+
+      // Remove duplicates based on TokenHolderAddress
+      const holderMap = new Map<string, TokenHolder>();
+
+      allHolders.forEach((holder) => {
+        const existing = holderMap.get(holder.TokenHolderAddress);
+        if (!existing) {
+          holderMap.set(holder.TokenHolderAddress, holder);
+        } else {
+          // If we have a duplicate, prefer the one with higher quantity or graduated status
+          const existingQuantity = BigInt(existing.TokenHolderQuantity);
+          const currentQuantity = BigInt(holder.TokenHolderQuantity);
+
+          if (currentQuantity > existingQuantity || holder.isGraduated) {
+            holderMap.set(holder.TokenHolderAddress, {
+              ...holder,
+              isGraduated: existing.isGraduated || holder.isGraduated,
+            });
+          }
+        }
+      });
+
+      const uniqueHolders = Array.from(holderMap.values());
+
+      // Update the holder count with the accurate merged count
+      setHolderCount(uniqueHolders.length);
+    } catch (error) {
+      console.error("Error fetching accurate holder count:", error);
     }
   };
 
@@ -676,37 +762,123 @@ const TabSection = ({
   const [activeSection, setActiveSection] = React.useState<
     "transactions" | "holders"
   >("transactions");
-  const [holders, setHolders] = React.useState<any[]>([]);
+  const [holders, setHolders] = React.useState<TokenHolder[]>([]);
   const [holderLoading, setHolderLoading] = React.useState(false);
   const [totalHolders, setTotalHolders] = React.useState(holderCount);
   const [page, setPage] = React.useState(1);
   const offset = 20;
 
   useEffect(() => {
-    if (activeSection === "holders" && tokenAddress) {
+    if (activeSection === "holders" && (tokenAddress || agentTokenAddress)) {
       setHolderLoading(true);
-      axios
-        .get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
-          params: { page, offset },
+
+      // Create requests for both addresses if they exist
+      const requests = [];
+
+      if (tokenAddress && tokenAddress !== zeroAddress) {
+        requests.push(
+          axios.get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
+            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
+          })
+        );
+      }
+
+      if (agentTokenAddress && agentTokenAddress !== zeroAddress) {
+        requests.push(
+          axios.get(`${ENVS.API_URL}/tokens/holders/${agentTokenAddress}`, {
+            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
+          })
+        );
+      }
+
+      if (requests.length === 0) {
+        setHolders([]);
+        setHolderLoading(false);
+        return;
+      }
+
+      Promise.all(requests)
+        .then((responses) => {
+          // Merge holders from all responses
+          const allHolders: TokenHolder[] = [];
+
+          responses.forEach((res, index) => {
+            if (res.data.holders) {
+              // Mark holders from agentTokenAddress as graduated
+              const isFromGraduatedToken =
+                index === 1 &&
+                agentTokenAddress &&
+                agentTokenAddress !== zeroAddress;
+
+              const holdersWithGraduation = res.data.holders.map(
+                (holder: any) => ({
+                  ...holder,
+                  isGraduated: isFromGraduatedToken,
+                })
+              );
+
+              allHolders.push(...holdersWithGraduation);
+            }
+          });
+
+          // Remove duplicates based on TokenHolderAddress, keeping graduated status
+          const holderMap = new Map<string, TokenHolder>();
+
+          allHolders.forEach((holder) => {
+            const existing = holderMap.get(holder.TokenHolderAddress);
+            if (!existing) {
+              holderMap.set(holder.TokenHolderAddress, holder);
+            } else {
+              // If we have a duplicate, prefer the one with higher quantity or graduated status
+              const existingQuantity = BigInt(existing.TokenHolderQuantity);
+              const currentQuantity = BigInt(holder.TokenHolderQuantity);
+
+              if (currentQuantity > existingQuantity || holder.isGraduated) {
+                holderMap.set(holder.TokenHolderAddress, {
+                  ...holder,
+                  isGraduated: existing.isGraduated || holder.isGraduated,
+                });
+              }
+            }
+          });
+
+          const uniqueHolders = Array.from(holderMap.values());
+
+          // Sort by quantity (highest first)
+          const sortedHolders = uniqueHolders.sort((a, b) => {
+            const aNum = BigInt(a.TokenHolderQuantity);
+            const bNum = BigInt(b.TokenHolderQuantity);
+            return bNum > aNum ? 1 : bNum < aNum ? -1 : 0;
+          });
+
+          setTotalHolders(sortedHolders.length);
+
+          // Implement client-side pagination
+          const startIndex = (page - 1) * offset;
+          const endIndex = startIndex + offset;
+          const paginatedHolders = sortedHolders.slice(startIndex, endIndex);
+
+          setHolders(paginatedHolders);
         })
-        .then((res) => {
-          setHolders(res.data.holders);
-          // Update total holders count from API response if available
-          if (res.data.totalHolders !== undefined) {
-            setTotalHolders(res.data.totalHolders);
-          } else if (res.data.total !== undefined) {
-            setTotalHolders(res.data.total);
-          }
+        .catch(() => {
+          setHolders([]);
+          setTotalHolders(0);
         })
-        .catch(() => setHolders([]))
-        .finally(() => setHolderLoading(false));
+        .finally(() => {
+          setHolderLoading(false);
+        });
     }
-  }, [activeSection, tokenAddress, page]);
+  }, [activeSection, tokenAddress, agentTokenAddress, page]);
 
   // Update totalHolders when holderCount changes
   useEffect(() => {
     setTotalHolders(holderCount);
   }, [holderCount]);
+
+  // Reset page to 1 when token addresses change
+  useEffect(() => {
+    setPage(1);
+  }, [tokenAddress, agentTokenAddress]);
 
   const goToNextPage = () => setPage((p) => p + 1);
   const goToPreviousPage = () => setPage((p) => Math.max(1, p - 1));
@@ -718,7 +890,7 @@ const TabSection = ({
           { id: "transactions", label: "Transactions" },
           {
             id: "holders",
-            label: `Holders${isMobile ? "" : ` (${totalHolders})`}`,
+            label: `Holders (${totalHolders})`,
           },
         ].map((tab) => (
           <GradientButton
@@ -731,54 +903,135 @@ const TabSection = ({
       </div>
 
       {/* Tab Content */}
-      <div className="mt-6 border-opacity-20 bg-[#151515] border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
+      <div className="mt-6 border-opacity-20 bg-[#151515]  border border-[#FFFFFF50] rounded-[8px] backdrop-blur-[12px] p-4">
         {activeSection === "holders" && (
-          <div className="text-white">
-            <div className="flex flex-col gap-2">
-              {holderLoading ? (
-                <div className="h-screen w-full flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
-                </div>
-              ) : (
-                [...holders]
-                  .sort((a, b) => {
-                    // Compare as BigNumber strings
-                    const aNum = BigInt(a.TokenHolderQuantity);
-                    const bNum = BigInt(b.TokenHolderQuantity);
-                    return bNum > aNum ? 1 : bNum < aNum ? -1 : 0;
-                  })
-                  .map((holder, index) => (
-                    <div key={index} className="flex justify-between">
-                      <span className="text-sm md:text-base truncate max-w-[120px] md:max-w-none">
-                        {holder.TokenHolderAddress}
-                      </span>
-                      <span className="text-[#FFFFFF50] text-sm md:text-base">
-                        {formatCurrency(
-                          formatEther(holder.TokenHolderQuantity)
-                        )}
-                      </span>
-                    </div>
-                  ))
-              )}
-
-              <div className="flex justify-between items-center mt-4">
-                <button
-                  onClick={goToPreviousPage}
-                  disabled={page === 1 || holderLoading}
-                  className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
-                >
-                  Previous
-                </button>
-                <span className="text-sm md:text-base">Page {page}</span>
-                <button
-                  onClick={goToNextPage}
-                  disabled={offset * page >= totalHolders || holderLoading}
-                  className="px-3 py-1 md:px-4 md:py-2 bg-blue-500 text-white rounded disabled:opacity-50 text-sm md:text-base"
-                >
-                  Next
-                </button>
+          <div className="text-white ">
+            {holderLoading ? (
+              <div className="h-64 w-full flex items-center justify-center">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-white"></div>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* Holders Header */}
+                <div className="flex justify-between items-center mb-4 pb-2 border-b border-[#333333]">
+                  <span className="text-lg font-semibold text-white">
+                    Total Holders: {totalHolders}
+                  </span>
+                  <div className="flex items-center gap-2 text-sm text-[#CCCCCC]">
+                    <div className="flex items-center gap-1"></div>
+                  </div>
+                </div>
+
+                {/* Scrollable Holders List */}
+                <div className="max-h-[400px] md:max-h-[500px] overflow-y-auto scrollbar-thin scrollbar-thumb-[#444444] scrollbar-track-[#222222]">
+                  <div className="space-y-2">
+                    {holders.map((holder, index) => (
+                      <div
+                        key={`${holder.TokenHolderAddress}-${index}`}
+                        className="flex justify-between items-center p-3 bg-[#222222] hover:bg-[#2A2A2A] rounded-lg border border-[#333333] transition-colors duration-200"
+                      >
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <a
+                            href={`https://basescan.org/address/${holder.TokenHolderAddress}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm md:text-base text-blue-400 hover:text-blue-300 font-mono truncate transition-colors duration-200 underline hover:no-underline"
+                          >
+                            {holder.TokenHolderAddress.slice(0, 6)}...
+                            {holder.TokenHolderAddress.slice(-4)}
+                          </a>
+
+                          {/* Copy Button */}
+                          <button
+                            onClick={(e) => {
+                              e.preventDefault();
+                              navigator.clipboard.writeText(
+                                holder.TokenHolderAddress
+                              );
+                              toast.success("Copied address", {
+                                style: {
+                                  background: "#22c55e",
+                                  color: "#fff",
+                                },
+                                duration: 2000,
+                              });
+                            }}
+                            className="hover:bg-white/10 rounded p-1 opacity-50 hover:opacity-100 transition-opacity"
+                          >
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="text-[#CCCCCC]"
+                            >
+                              <rect
+                                x="9"
+                                y="9"
+                                width="13"
+                                height="13"
+                                rx="2"
+                                ry="2"
+                              ></rect>
+                              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                          </button>
+
+                          {/* Graduated Token Indicator */}
+                          {holder.isGraduated && (
+                            <div className="relative group">
+                              <div className="w-5 h-5 bg-[#4CAF50] rounded-full flex items-center justify-center text-white text-xs font-bold cursor-pointer">
+                                G
+                              </div>
+                              <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-200 z-50">
+                                <div className="bg-[#1A1A1A] text-white text-xs rounded-lg py-2 px-3 border border-[#4CAF50] shadow-lg whitespace-nowrap">
+                                  Graduated Token Holder
+                                  <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-[#4CAF50]"></div>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="text-right">
+                          <span className="text-sm md:text-base text-white font-semibold">
+                            {formatCurrency(
+                              formatEther(BigInt(holder.TokenHolderQuantity))
+                            )}
+                          </span>
+                          <div className="text-xs text-[#CCCCCC]">tokens</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Pagination */}
+                <div className="flex justify-between items-center mt-6 pt-4 border-t border-[#333333]">
+                  <button
+                    onClick={goToPreviousPage}
+                    disabled={page === 1 || holderLoading}
+                    className="px-4 py-2 bg-[#333333] hover:bg-[#404040] text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-sm md:text-base"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm md:text-base text-[#CCCCCC] font-medium">
+                    Page {page}
+                  </span>
+                  <button
+                    onClick={goToNextPage}
+                    disabled={page * offset >= totalHolders || holderLoading}
+                    className="px-4 py-2 bg-[#333333] hover:bg-[#404040] text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 text-sm md:text-base"
+                  >
+                    Next
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         )}
         {activeSection === "transactions" && (
