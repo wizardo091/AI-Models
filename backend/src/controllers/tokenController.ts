@@ -5,6 +5,7 @@ import Token from "../models/TokenList";
 import { TokenInfo } from "../types/token";
 import TokenAge from "../models/TokenAge";
 import axios from "axios";
+import TokenHolders from "../models/TokenHolders";
 
 // Cache configuration
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
@@ -262,20 +263,24 @@ export const getAllTokens = async (req: Request, res: Response) => {
 export const getTokenHolders = async (req: Request, res: Response) => {
   const { tokenAddress } = req.params;
   const { page, offset } = req.query;
+  const pageNum = parseInt(page as string) || 1;
+  const pageSize = parseInt(offset as string) || 20;
 
   try {
-    logger.info(
-      `Token controller called - getTokenHolders for ${tokenAddress}`
-    );
-
-    // Call the tokenService to get real holder data
-    const holdersData = await tokenService.getTokenHolders(
-      tokenAddress,
-      parseInt(page as string) || 1,
-      parseInt(offset as string) || 20
-    );
-
-    res.json(holdersData);
+    const record = await TokenHolders.findOne({ tokenAddress });
+    if (!record) {
+      return res
+        .status(404)
+        .json({ error: "No holder data found for this token." });
+    }
+    const start = (pageNum - 1) * pageSize;
+    const paginated = record.holders.slice(start, start + pageSize);
+    res.json({
+      status: "1",
+      holders: paginated,
+      total: record.holders.length,
+      updatedAt: record.updatedAt,
+    });
   } catch (error) {
     logger.error("Error in getTokenHolders controller:", error);
     res.status(500).json({
