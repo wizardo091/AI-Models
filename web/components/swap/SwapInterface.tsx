@@ -375,7 +375,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         ? await writeContract(config, {
             address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
             abi: uniswapRouter.abi as Abi,
-            functionName: "swapExactTokensForTokens",
+            functionName:
+              "swapExactTokensForTokensSupportingFeeOnTransferTokens",
             args: [
               amountIn,
               amountOutMin ?? BigInt(0),
