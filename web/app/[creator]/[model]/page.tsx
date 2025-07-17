@@ -326,7 +326,25 @@ export default function CreatorModelPage({
   if (isLoading) {
     return (
       <div className="h-screen w-full flex items-center justify-center">
-        <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-white"></div>
+        <div className="text-center p-8 max-w-2xl">
+          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white mx-auto mb-8"></div>
+          {!tokenAddress && (
+            <>
+              <p className="font-bold text-3xl mb-4">
+                Your AI Model Token is Almost Here!
+              </p>
+              <p className="text-xl mb-6 text-white/80">
+                The creation process is underway...
+                <br />
+                In less than 10 minutes, your tokenized AI model will be live
+                and tradable on the blockchain.
+              </p>
+              <p className="text-lg text-white/60">
+                Please wait while we prepare your model page...
+              </p>
+            </>
+          )}
+        </div>
       </div>
     );
   }
