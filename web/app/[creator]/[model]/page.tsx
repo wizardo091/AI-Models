@@ -551,11 +551,12 @@ const HeaderSection = ({
                     </svg>
                   </button>
                 </div>
-                <div>
+                <div className="flex items-center gap-2">
                   <a
                     href={huggingFaceUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    title="View on Hugging Face"
                   >
                     <img
                       src="/huggingface.svg"
@@ -563,6 +564,33 @@ const HeaderSection = ({
                       className="w-6 h-6 scale-100 transition-transform hover:scale-110"
                     />
                   </a>
+                  {displayTokenAddress &&
+                    displayTokenAddress !== zeroAddress && (
+                      <>
+                        <a
+                          href={`https://dexscreener.com/base/${displayTokenAddress}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="View on DexScreener"
+                          className="flex items-center justify-center w-6 h-6 bg-[#252525] rounded hover:bg-[#333333] transition-colors"
+                        >
+                          <span className="text-white text-xs font-bold">
+                            DX
+                          </span>
+                        </a>
+                        <a
+                          href={`https://app.uniswap.org/#/tokens/base/${displayTokenAddress}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Trade on Uniswap"
+                          className="flex items-center justify-center w-6 h-6 bg-[#FF007A] rounded hover:bg-[#E6006E] transition-colors"
+                        >
+                          <span className="text-white text-xs font-bold">
+                            UNI
+                          </span>
+                        </a>
+                      </>
+                    )}
                 </div>
                 {tokenDetail?.hrChg24 !== undefined && (
                   <p
