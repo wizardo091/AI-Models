@@ -763,12 +763,14 @@ const TabSection = ({
     "transactions" | "holders"
   >("transactions");
   const [holders, setHolders] = React.useState<TokenHolder[]>([]);
-  const [holderLoading, setHolderLoading] = React.useState(false);
   const [totalHolders, setTotalHolders] = React.useState(holderCount);
+
+  const [holderLoading, setHolderLoading] = React.useState(false);
   const [page, setPage] = React.useState(1);
   const offset = 20;
 
   useEffect(() => {
+    if (activeSection === "holders" && (tokenAddress || agentTokenAddress)) {
     if (activeSection === "holders" && (tokenAddress || agentTokenAddress)) {
       setHolderLoading(true);
 
@@ -890,7 +892,7 @@ const TabSection = ({
           { id: "transactions", label: "Transactions" },
           {
             id: "holders",
-            label: `Holders (${totalHolders})`,
+            label: `Holders${isMobile ? "" : ` (${totalHolders})`}`,
           },
         ].map((tab) => (
           <GradientButton

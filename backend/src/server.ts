@@ -47,6 +47,8 @@ import { initializePriceHistoryScheduler } from "./jobs/initScheduler";
 import { monitorMemory, startMemoryMonitoring } from "./utils/memoryMonitor";
 import { preloadAllPriceHistory } from "./jobs/preloadPriceHistory";
 import { startHourlyPriceHistoryUpdate } from "./jobs/hourlyPriceHistoryUpdate";
+// Import the token holders update job to start cron and initial run
+import "./jobs/updateTokenHolders";
 
 // Add memory check at startup
 monitorMemory("Server startup");
