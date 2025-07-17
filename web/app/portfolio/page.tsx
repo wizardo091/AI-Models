@@ -29,7 +29,7 @@ export default function Home({
           {/* Header */}
           <div className="w-full">
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between w-full gap-4 mb-8">
-              <div className="flex flex-wrap mt-10 gap-2 md:gap-4 justify-center md:justify-start">
+              <div className="flex flex-wrap mt-28 gap-2 md:gap-4 justify-center md:justify-start">
                 <GradientButton
                   name="Portfolio Page"
                   isActive={activeTab === "portfolio"}
@@ -48,20 +48,22 @@ export default function Home({
               </div>
             </div>
           </div>
-          {/* Portfolio */}
-          {activeTab === "portfolio" && (
-            <DataTablePortfolio tab={activeTab} address={address as string} />
-          )}
-          {activeTab === "transactions" && (
-            <DataTableTransactions address={address as string} />
-          )}
-          {activeTab === "models" && (
-            <DataTablePortfolio
-              tab={activeTab}
-              address={address as string}
-              filterAuthor={address as string}
-            />
-          )}
+          <div className="flex flex-col gap-4 h-[100vh]">
+            {/* Portfolio */}
+            {activeTab === "portfolio" && (
+              <DataTablePortfolio tab={activeTab} address={address as string} />
+            )}
+            {activeTab === "transactions" && (
+              <DataTableTransactions address={address as string} />
+            )}
+            {activeTab === "models" && (
+              <DataTablePortfolio
+                tab={activeTab}
+                address={address as string}
+                filterAuthor={address as string}
+              />
+            )}
+          </div>
         </div>
       </div>
     </div>

@@ -1109,6 +1109,7 @@ class TokenService {
       TokenHolderAddress: string;
       TokenHolderQuantity: string;
     }>;
+    totalHolders?: number;
   }> {
     try {
       logger.info(`Getting holders for token ${tokenAddress}`);
@@ -1140,10 +1141,15 @@ class TokenService {
 
       const status = response.data.status;
       const holders = response.data.result;
+      console.log("holders", holders);
+
+      // Get total holder count for pagination
+      const totalHolderCount = await this.getHolderCount(tokenAddress);
 
       return {
         status: status,
         holders: holders,
+        totalHolders: parseInt(totalHolderCount),
       };
     } catch (error) {
       logger.error(`Error getting holders for token ${tokenAddress}:`, error);
@@ -1151,6 +1157,7 @@ class TokenService {
       return {
         status: "0",
         holders: [],
+        totalHolders: 0,
       };
     }
   }

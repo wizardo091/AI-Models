@@ -42,7 +42,7 @@ const getPortfolio = async (req: Request, res: Response) => {
           apikey: BASESCAN_API_KEY,
         },
       });
-      // console.log("response.data", response.data);
+      // console.log("response.data", response.data, address);
 
       if (response.data.status !== "1") {
         console.error("BaseScan API error:", response.data.message);
@@ -60,7 +60,7 @@ const getPortfolio = async (req: Request, res: Response) => {
       // const tokens = response.data.result || [];
       let totalValue = 0;
       const portfolioItems = [];
-      console.log(tokensList);
+      // console.log(tokensList);
       // Process each token to get its current value
       let tokenInResponse = response.data.result;
       // Filter tokens that exist in both lists by matching contract addresses
@@ -68,7 +68,9 @@ const getPortfolio = async (req: Request, res: Response) => {
         tokenInResponse.some(
           (responseToken: any) =>
             responseToken.TokenAddress.toLowerCase() ===
-            token.contractAddress.toLowerCase()
+              token.contractAddress.toLowerCase() ||
+            responseToken.TokenAddress.toLowerCase() ===
+              token.AgentToken.toLowerCase()
         )
       );
 
@@ -137,16 +139,17 @@ const getPortfolio = async (req: Request, res: Response) => {
 
           // Calculate the token balance using TokenQuantity and TokenDivisor
           const tokenObj = tokenInResponse.filter((tokenArrayObj: any) => {
-            // console.log("token:", token);
             if (
               tokenArrayObj.TokenAddress.toLowerCase() ===
-              token.contractAddress.toLowerCase()
+                token.contractAddress.toLowerCase() ||
+              tokenArrayObj.TokenAddress.toLowerCase() ===
+                token.AgentToken.toLowerCase()
             ) {
               // console.log("tokenArray", tokenArrayObj);
               return tokenArrayObj;
             }
           });
-          // console.log("tokenObj", tokenObj);
+
           const balance =
             parseFloat(tokenObj[0].TokenQuantity) /
             Math.pow(10, parseFloat(tokenObj[0].TokenDivisor));
