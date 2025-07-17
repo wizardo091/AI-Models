@@ -206,46 +206,69 @@ export default function CreatorModelPage({
     if (!tokenAddress && !agentTokenAddress) return;
 
     try {
-      // Create requests for both addresses if they exist
-      const requests = [];
+      // Create requests with address tracking
+      const requests: Array<{
+        promise: Promise<any>;
+        address: string;
+        isGraduated: boolean;
+      }> = [];
 
       if (tokenAddress && tokenAddress !== zeroAddress) {
-        requests.push(
-          axios.get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
-            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
-          })
-        );
+        requests.push({
+          promise: axios.get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
+            params: { page: 1, offset: 1000 },
+          }),
+          address: tokenAddress,
+          isGraduated: false,
+        });
       }
 
       if (agentTokenAddress && agentTokenAddress !== zeroAddress) {
-        requests.push(
-          axios.get(`${ENVS.API_URL}/tokens/holders/${agentTokenAddress}`, {
-            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
-          })
-        );
+        requests.push({
+          promise: axios.get(
+            `${ENVS.API_URL}/tokens/holders/${agentTokenAddress}`,
+            {
+              params: { page: 1, offset: 1000 },
+            }
+          ),
+          address: agentTokenAddress,
+          isGraduated: true,
+        });
       }
 
       if (requests.length === 0) return;
 
-      const responses = await Promise.all(requests);
+      const responses = await Promise.allSettled(
+        requests.map((req) => req.promise)
+      );
 
       // Merge holders from all responses
       const allHolders: TokenHolder[] = [];
 
-      responses.forEach((res, index) => {
-        if (res.data.holders) {
-          // Mark holders from agentTokenAddress as graduated
-          const isFromGraduatedToken =
-            index === 1 &&
-            agentTokenAddress &&
-            agentTokenAddress !== zeroAddress;
+      responses.forEach((result, index) => {
+        if (result.status === "fulfilled") {
+          const res = result.value;
+          const requestInfo = requests[index];
 
-          const holdersWithGraduation = res.data.holders.map((holder: any) => ({
-            ...holder,
-            isGraduated: isFromGraduatedToken,
-          }));
+          // Handle different response formats
+          const holders = res.data?.holders || res.data || [];
 
-          allHolders.push(...holdersWithGraduation);
+          if (Array.isArray(holders) && holders.length > 0) {
+            const holdersWithGraduation = holders.map((holder: any) => ({
+              TokenHolderAddress: holder.TokenHolderAddress || holder.address,
+              TokenHolderQuantity:
+                holder.TokenHolderQuantity || holder.balance || "0",
+              isGraduated: requestInfo.isGraduated,
+            }));
+
+            allHolders.push(...holdersWithGraduation);
+          }
+        } else {
+          console.error(
+            "Failed to fetch holders for",
+            requests[index].address,
+            result.reason
+          );
         }
       });
 
@@ -258,14 +281,19 @@ export default function CreatorModelPage({
           holderMap.set(holder.TokenHolderAddress, holder);
         } else {
           // If we have a duplicate, prefer the one with higher quantity or graduated status
-          const existingQuantity = BigInt(existing.TokenHolderQuantity);
-          const currentQuantity = BigInt(holder.TokenHolderQuantity);
+          try {
+            const existingQuantity = BigInt(existing.TokenHolderQuantity);
+            const currentQuantity = BigInt(holder.TokenHolderQuantity);
 
-          if (currentQuantity > existingQuantity || holder.isGraduated) {
-            holderMap.set(holder.TokenHolderAddress, {
-              ...holder,
-              isGraduated: existing.isGraduated || holder.isGraduated,
-            });
+            if (currentQuantity > existingQuantity || holder.isGraduated) {
+              holderMap.set(holder.TokenHolderAddress, {
+                ...holder,
+                isGraduated: existing.isGraduated || holder.isGraduated,
+              });
+            }
+          } catch (error) {
+            console.error("Error comparing quantities:", error);
+            // Keep existing if comparison fails
           }
         }
       });
@@ -274,6 +302,9 @@ export default function CreatorModelPage({
 
       // Update the holder count with the accurate merged count
       setHolderCount(uniqueHolders.length);
+      console.log(
+        `Updated holder count: ${uniqueHolders.length} unique holders from ${allHolders.length} total entries`
+      );
     } catch (error) {
       console.error("Error fetching accurate holder count:", error);
     }
@@ -770,27 +801,44 @@ const TabSection = ({
   const offset = 20;
 
   useEffect(() => {
-    if (activeSection === "holders" && (tokenAddress || agentTokenAddress)) {
+    console.log("TabSection useEffect triggered:", {
+      activeSection,
+      tokenAddress,
+      agentTokenAddress,
+      page,
+    });
+
     if (activeSection === "holders" && (tokenAddress || agentTokenAddress)) {
       setHolderLoading(true);
 
-      // Create requests for both addresses if they exist
-      const requests = [];
+      // Create requests with address tracking
+      const requests: Array<{
+        promise: Promise<any>;
+        address: string;
+        isGraduated: boolean;
+      }> = [];
 
       if (tokenAddress && tokenAddress !== zeroAddress) {
-        requests.push(
-          axios.get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
-            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
-          })
-        );
+        requests.push({
+          promise: axios.get(`${ENVS.API_URL}/tokens/holders/${tokenAddress}`, {
+            params: { page: 1, offset: 1000 },
+          }),
+          address: tokenAddress,
+          isGraduated: false,
+        });
       }
 
       if (agentTokenAddress && agentTokenAddress !== zeroAddress) {
-        requests.push(
-          axios.get(`${ENVS.API_URL}/tokens/holders/${agentTokenAddress}`, {
-            params: { page: 1, offset: 1000 }, // Fetch larger set for merging
-          })
-        );
+        requests.push({
+          promise: axios.get(
+            `${ENVS.API_URL}/tokens/holders/${agentTokenAddress}`,
+            {
+              params: { page: 1, offset: 1000 },
+            }
+          ),
+          address: agentTokenAddress,
+          isGraduated: true,
+        });
       }
 
       if (requests.length === 0) {
@@ -799,27 +847,36 @@ const TabSection = ({
         return;
       }
 
-      Promise.all(requests)
+      Promise.allSettled(requests.map((req) => req.promise))
         .then((responses) => {
           // Merge holders from all responses
           const allHolders: TokenHolder[] = [];
 
-          responses.forEach((res, index) => {
-            if (res.data.holders) {
-              // Mark holders from agentTokenAddress as graduated
-              const isFromGraduatedToken =
-                index === 1 &&
-                agentTokenAddress &&
-                agentTokenAddress !== zeroAddress;
+          responses.forEach((result, index) => {
+            if (result.status === "fulfilled") {
+              const res = result.value;
+              const requestInfo = requests[index];
 
-              const holdersWithGraduation = res.data.holders.map(
-                (holder: any) => ({
-                  ...holder,
-                  isGraduated: isFromGraduatedToken,
-                })
+              // Handle different response formats
+              const holders = res.data?.holders || res.data || [];
+
+              if (Array.isArray(holders) && holders.length > 0) {
+                const holdersWithGraduation = holders.map((holder: any) => ({
+                  TokenHolderAddress:
+                    holder.TokenHolderAddress || holder.address,
+                  TokenHolderQuantity:
+                    holder.TokenHolderQuantity || holder.balance || "0",
+                  isGraduated: requestInfo.isGraduated,
+                }));
+
+                allHolders.push(...holdersWithGraduation);
+              }
+            } else {
+              console.error(
+                "Failed to fetch holders for",
+                requests[index].address,
+                result.reason
               );
-
-              allHolders.push(...holdersWithGraduation);
             }
           });
 
@@ -832,14 +889,19 @@ const TabSection = ({
               holderMap.set(holder.TokenHolderAddress, holder);
             } else {
               // If we have a duplicate, prefer the one with higher quantity or graduated status
-              const existingQuantity = BigInt(existing.TokenHolderQuantity);
-              const currentQuantity = BigInt(holder.TokenHolderQuantity);
+              try {
+                const existingQuantity = BigInt(existing.TokenHolderQuantity);
+                const currentQuantity = BigInt(holder.TokenHolderQuantity);
 
-              if (currentQuantity > existingQuantity || holder.isGraduated) {
-                holderMap.set(holder.TokenHolderAddress, {
-                  ...holder,
-                  isGraduated: existing.isGraduated || holder.isGraduated,
-                });
+                if (currentQuantity > existingQuantity || holder.isGraduated) {
+                  holderMap.set(holder.TokenHolderAddress, {
+                    ...holder,
+                    isGraduated: existing.isGraduated || holder.isGraduated,
+                  });
+                }
+              } catch (error) {
+                console.error("Error comparing quantities:", error);
+                // Keep existing if comparison fails
               }
             }
           });
@@ -848,9 +910,14 @@ const TabSection = ({
 
           // Sort by quantity (highest first)
           const sortedHolders = uniqueHolders.sort((a, b) => {
-            const aNum = BigInt(a.TokenHolderQuantity);
-            const bNum = BigInt(b.TokenHolderQuantity);
-            return bNum > aNum ? 1 : bNum < aNum ? -1 : 0;
+            try {
+              const aNum = BigInt(a.TokenHolderQuantity);
+              const bNum = BigInt(b.TokenHolderQuantity);
+              return bNum > aNum ? 1 : bNum < aNum ? -1 : 0;
+            } catch (error) {
+              console.error("Error sorting holders:", error);
+              return 0;
+            }
           });
 
           setTotalHolders(sortedHolders.length);
@@ -861,8 +928,12 @@ const TabSection = ({
           const paginatedHolders = sortedHolders.slice(startIndex, endIndex);
 
           setHolders(paginatedHolders);
+          console.log(
+            `Loaded ${paginatedHolders.length} holders for page ${page}, total: ${sortedHolders.length}`
+          );
         })
-        .catch(() => {
+        .catch((error) => {
+          console.error("Error in Promise.allSettled:", error);
           setHolders([]);
           setTotalHolders(0);
         })
