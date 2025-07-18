@@ -31,6 +31,7 @@ const Card = ({
 };
 
 const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
+  const router = useRouter();
   return (
     <Popup isOpen={isOpen} onClose={onClose} title={<p>How It Works</p>}>
       <div className="flex flex-col gap-6 p-6">
@@ -108,7 +109,7 @@ const HowWorksPopup: React.FC<HowWorksPopupProps> = ({ isOpen, onClose }) => {
             <GradientButton
               name="Read More"
               onClick={() => {
-                onClose();
+                router.push("/about");
               }}
               width="min-w-fit"
             />
