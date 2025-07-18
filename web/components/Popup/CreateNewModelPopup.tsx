@@ -268,7 +268,7 @@ const CreateNewModelPopup = ({
           {/* Social Buttons */}
           <div className="flex flex-col sm:flex-row gap-3 justify-center mb-4">
             <a
-              href={`https://x.com/intent/tweet?text=🚀 Just created my AI Model Token on @AlpacaNetworkAI! Check out tokenized AI model:&url=${window.location.origin}/${modelId}&hashtags=AI,Blockchain,Token,PacaModels`}
+              href={`https://x.com/intent/tweet?text=🚀 Just created a new model token on @AlpacaNetworkAI! Check it out:&url=${window.location.origin}/${modelId}&hashtags=AI,modelz`}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-white text-black hover:bg-gray-200 px-6 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 flex items-center justify-center gap-2"
@@ -285,7 +285,7 @@ const CreateNewModelPopup = ({
             </a>
 
             <a
-              href={`https://t.me/share/url?url=${encodeURIComponent(window.location.origin + "/" + modelId)}&text=${encodeURIComponent(`🚀 Just created my AI Model Token:   ${window.location.origin + "/" + modelId} on https://modelz.io! Check it out`)}`}
+              href={`https://t.me/share/url?url=${encodeURIComponent(window.location.origin + "/" + modelId)}&text=${encodeURIComponent(`🚀 Just created a new model token on @AlpacaNetworkAI! Check it out:${window.location.origin + "/" + modelId}`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-white text-black hover:bg-gray-200 px-6 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 flex items-center justify-center gap-2"
@@ -302,7 +302,7 @@ const CreateNewModelPopup = ({
             </a>
 
             <a
-              href={`https://warpcast.com/~/compose?text=${encodeURIComponent(`🚀 Just created my AI Model Token: ${window.location.origin}/${modelId} on https://modelz.io \n`)}`}
+              href={`https://warpcast.com/~/compose?text=${encodeURIComponent(`🚀 Just created a new model token on @AlpacaNetworkAI! Check it out:${window.location.origin}/${modelId}\n`)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="bg-white text-black hover:bg-gray-200 px-6 py-3 rounded-lg font-semibold transition-all duration-200 transform hover:scale-105 flex items-center justify-center gap-2"
