@@ -491,6 +491,9 @@ const HeaderSection = ({
   huggingFaceUrl: string;
   singularityProgressBarValue: number;
 }) => {
+  const raw = singularityProgressBarValue;
+  const floored = Math.floor(raw * 100) / 100;
+  const display = Math.min(floored, 100);
   return (
     <div className="flex flex-col w-full p-4 rounded-lg">
       <div className="flex flex-col md:flex-row items-stretch justify-between gap-4">
@@ -564,7 +567,8 @@ const HeaderSection = ({
                       className="w-6 h-6 scale-100 transition-transform hover:scale-110"
                     />
                   </a>
-                  {displayTokenAddress &&
+                  {display >= 100 &&
+                    displayTokenAddress &&
                     displayTokenAddress !== zeroAddress && (
                       <>
                         <a
