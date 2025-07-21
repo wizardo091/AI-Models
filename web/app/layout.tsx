@@ -27,7 +27,7 @@ const geistMono = localFont({
 
 export const metadata: Metadata = {
   title: "Alpaca Network AI",
-  description: "The decentralized AI research lab",
+  description: "Trade Model Tokens. Buy Inference. Power The AI Economy. 🚀",
 };
 
 export const viewport = {
