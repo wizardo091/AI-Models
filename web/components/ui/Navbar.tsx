@@ -34,7 +34,20 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isOpenNewModel, setIsOpenNewModel] = useState(false);
   const [isHowWorksOpen, setIsHowWorksOpen] = useState(false);
+  const [hasVisitedBefore, setHasVisitedBefore] = useState(true); // Default to true to prevent flash
   const router = useRouter();
+
+  // Check for first-time visit and show How it Works popup
+  useEffect(() => {
+    const hasVisited = localStorage.getItem("hasVisitedBefore");
+    if (!hasVisited) {
+      setHasVisitedBefore(false);
+      setIsHowWorksOpen(true);
+      localStorage.setItem("hasVisitedBefore", "true");
+    } else {
+      setHasVisitedBefore(true);
+    }
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
