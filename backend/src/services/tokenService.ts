@@ -522,7 +522,7 @@ class TokenService {
       } else if (response.data?.status === "0") {
         logger.warn(
           `Unexpected response from Etherscan V2 API while fetching holder count for ${tokenAddress}: ${JSON.stringify(
-            response.data.message
+            response.data
           )}`
         );
         return "0";
