@@ -49,10 +49,16 @@ export const fetchLogs = async (options: {
     const offset = 1000; // Etherscan max per page
     let page = 1;
     let allLogs: EtherscanLog[] = [];
-    while (true) {
+    let fromBlock = options.fromBlock;
+    let toBlock = options.toBlock;
+    let keepFetching = true;
+
+    while (keepFetching) {
       // Build params for this page
       const params: Record<string, any> = {
         ...options,
+        fromBlock,
+        toBlock,
         chainid: 8453,
         module: "logs",
         action: "getLogs",
@@ -60,16 +66,66 @@ export const fetchLogs = async (options: {
         offset,
         page,
       };
-      if (options.fromBlock === undefined) delete params.fromBlock;
-      if (options.toBlock === undefined) delete params.toBlock;
+      if (fromBlock === undefined) delete params.fromBlock;
+      if (toBlock === undefined) delete params.toBlock;
 
       const response = await axiosInstance.get(etherscanV2Url, { params });
       const result = response.data?.result;
+      // Handle Etherscan window size error
+      if (
+        response.data?.status === "0" &&
+        typeof response.data?.message === "string" &&
+        response.data.message.includes("Result window is too large")
+      ) {
+        // If we have logs, get the last block number and continue from there
+        if (allLogs.length > 0) {
+          // Find the highest block number in allLogs
+          const lastLog = allLogs[allLogs.length - 1];
+          const lastBlock = Number(lastLog.blockNumber);
+          // Set new fromBlock to lastBlock + 1
+          fromBlock = lastBlock + 1;
+          page = 1;
+          // Continue fetching
+          continue;
+        } else {
+          // If no logs yet, reduce the offset or throw error
+          logger.error(
+            `Etherscan window too large and no logs fetched yet. Try narrowing block range.`
+          );
+          return allLogs;
+        }
+      }
       if (Array.isArray(result)) {
         allLogs = allLogs.concat(result);
-        if (result.length < offset) break; // last page
-        page++;
+        if (result.length < offset) {
+          // last page for this window
+          // If we hit the 10,000 window, continue from last block
+          if (page * offset >= 10000 && result.length > 0) {
+            const lastLog = result[result.length - 1];
+            const lastBlock = Number(lastLog.blockNumber);
+            fromBlock = lastBlock + 1;
+            page = 1;
+            // Continue fetching
+            continue;
+          } else {
+            keepFetching = false;
+            break;
+          }
+        } else {
+          // Next page
+          page++;
+          // If next page would exceed 10,000 window, reset fromBlock
+          if (page * offset > 10000 && result.length > 0) {
+            const lastLog = result[result.length - 1];
+            const lastBlock = Number(lastLog.blockNumber);
+            fromBlock = lastBlock + 1;
+            page = 1;
+            // Continue fetching
+            continue;
+          }
+        }
       } else {
+        keepFetching = false;
         break; // error or no more data
       }
     }
