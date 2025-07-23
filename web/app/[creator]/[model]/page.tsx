@@ -419,10 +419,10 @@ export default function CreatorModelPage({
 
   return (
     <div
-      className={`flex flex-row gap-4 max-w-full min-h-screen w-full mx-auto mt-32`}
+      className={`flex flex-row gap-4 max-w-full min-h-screen w-full mx-auto mt-20`}
     >
       {/* Left Column */}
-      <div className="flex flex-col gap-4 p-4 md:p-8 border-white/20 border-[4px] md:border rounded-md w-full h-fit lg:w-9/12 backdrop-blur-md">
+      <div className="flex flex-col gap-4 p-4 md:p-8    border-[3px] border-[#484848]  rounded-lg w-full h-fit lg:w-9/12 backdrop-blur-md">
         <HeaderSection
           modelData={modelData}
           tokenDetail={tokenDetail}

@@ -88,7 +88,7 @@ export default function DeveloperPage({
   }
 
   return (
-    <div className="w-full max-w-screen-xl mx-auto px-4">
+    <div className="w-full  mx-auto px-4 mt-24">
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between mb-8">
         <div className="flex items-center gap-4">
           <img
