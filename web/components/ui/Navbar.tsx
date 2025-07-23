@@ -84,7 +84,7 @@ export default function Navbar() {
     <nav className={"fixed inset-x-0 top-0 z-50 shadow-sm text-white"}>
       <div className="w-full px-4 md:px-6 lg:px-8 py-2">
         <div
-          className="flex justify-between items-center rounded-[8px] py-[15px] px-[10px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[2px] border-t-[3px] border-[#FFF]"
+          className="flex justify-between items-center rounded-[8px] py-[15px] px-[10px] backdrop-blur-[12px] bg-[#151515] border-opacity-20 border-[3px]  border-[#FFF]"
           style={{ zIndex: 10, position: "relative" }}
         >
           {/* Logo */}

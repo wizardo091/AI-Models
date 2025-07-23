@@ -265,9 +265,13 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
       cell: ({ row }) => (
         <div className="text-[21px] text-right font-bold font-Ubuntu">
           {showUSDPrice ? (
-            <>$<Price value={Number(row.getValue("priceInUSD"))} /></>
+            <>
+              $<Price value={Number(row.getValue("priceInUSD"))} />
+            </>
           ) : (
-            <><Price value={Number(row.getValue("priceInPaca"))} /> PACA</>
+            <>
+              <Price value={Number(row.getValue("priceInPaca"))} /> PACA
+            </>
           )}
         </div>
       ),
@@ -591,10 +595,10 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   }
 
   return (
-    <div className="w-full">
+    <div className="w-full h-screen">
       <Toaster position="bottom-right" />
       <div className="rounded-md">
-        <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4">
+        <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4 mb-4">
           {/* Left Buttons */}
           <div className="flex flex-row flex-wrap gap-2">
             <GradientButton
@@ -622,7 +626,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                 >
                   {headerGroup.headers.map((header) => {
                     return (
-                      <TableHead key={header.id} className="py-5">
+                      <TableHead key={header.id} className="py-2">
                         {header.isPlaceholder
                           ? null
                           : flexRender(
@@ -644,7 +648,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                     className="backdrop-blur-[8px] bg-[#FFFFFF04]"
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id} className="py-4">
+                      <TableCell key={cell.id} className="py-2">
                         {flexRender(
                           cell.column.columnDef.cell,
                           cell.getContext()
@@ -672,7 +676,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           <Table>
             <TableHeader>
               <TableRow className="text-right text-base bg-[#151515]">
-                <TableHead className="text-left py-4 pl-3">Token</TableHead>
+                <TableHead className="text-left py-2 pl-3">Token</TableHead>
                 <TableHead className="whitespace-nowrap pr-2">
                   Price PACA
                 </TableHead>
@@ -688,7 +692,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                       data-state={row.getIsSelected() && "selected"}
                       className="backdrop-blur-[8px] bg-[#FFFFFF04] text-white text-base"
                     >
-                      <TableCell className="ml-2 py-4">
+                      <TableCell className="ml-2 py-2">
                         <Link
                           href={(() => {
                             const fullName = row.getValue("Token") as string;

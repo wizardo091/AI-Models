@@ -5,12 +5,14 @@ const DeveloperBox = ({ modelData, tokenAddress }: any) => {
   return (
     <div
       className={`flex flex-col w-full p-5 md:p-[30px] gap-3 justify-between items-center
-        bg-white/5 border border-[#484848] rounded-lg backdrop-blur-md`}
+        bg-white/5 border-[3px] border-[#484848] rounded-lg backdrop-blur-md`}
     >
       <span className="text-[#FFFFFF] font-bold text-base md:text-lg lg:text-xl text-center w-full block">
         Developer
       </span>
-      <div className="flex flex-col w-full bg-[#151515] border border-[#333] rounded-lg p-3 md:p-4">
+      <div
+        className={`flex flex-col  w-full md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-2 bg-[#151515] p-4 rounded-lg border-[3px] border-[#484848]`}
+      >
         <div className="flex flex-row items-center justify-start gap-2">
           <img
             src={modelData.authorData.avatarUrl}

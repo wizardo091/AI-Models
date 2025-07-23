@@ -153,7 +153,7 @@ const ConvertTokens: React.FC<ConvertTokensProps> = ({
   }, [getBalance, tokenAddress, agentTokenAddress, isGraduated]);
 
   return (
-    <div className="flex flex-col w-full bg-white/5 border-2 border-[#484848] rounded-lg p-5 lg:p-8 gap-5 backdrop-blur-xl">
+    <div className="flex flex-col w-full bg-white/5 border-[3px] border-[#484848] rounded-lg p-5 lg:p-8 gap-5 backdrop-blur-xl">
       {/* Header */}
       <div className="flex flex-row items-center justify-center gap-2">
         <span className="font-bold text-2xl">Current Holdings</span>

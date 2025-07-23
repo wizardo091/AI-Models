@@ -18,7 +18,7 @@ const TokenDataBox = ({ tokenDetail, holderCount }: any) => {
         Token Data
       </span>
       <div
-        className={`flex flex-row md:grid md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 bg-[#151515] p-4 rounded-lg border-[3px] border-[#484848]`}
+        className={`flex flex-row md:grid w-full md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6 bg-[#151515] p-4 rounded-lg border-[3px] border-[#484848]`}
       >
         <TokenMetric
           label="MCAP"
