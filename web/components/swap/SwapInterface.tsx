@@ -241,31 +241,26 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     [tokenDetail, tokens]
   );
 
-  // Update USD values when amounts change
   useEffect(() => {
+    // Calculate new values
+    let newUsdEquivalent = "0.00";
+    let newOutputUsdEquivalent = "0.00";
     if (fromAmount) {
-      const usdValue = calculateUsdValue(fromAmount, selectedToken);
-      setUsdEquivalent(usdValue);
-    } else {
-      setUsdEquivalent("0.00");
+      const targetToken = isBuyMode ? selectedToken : "MODEL";
+      newUsdEquivalent = calculateUsdValue(fromAmount, targetToken);
     }
-  }, [fromAmount, selectedToken, calculateUsdValue, setUsdEquivalent]);
-
-  useEffect(() => {
     if (toAmount) {
       const targetToken = isBuyMode ? "MODEL" : selectedToken;
-      const usdValue = calculateUsdValue(toAmount, targetToken);
-      setOutputUsdEquivalent(usdValue);
-    } else {
-      setOutputUsdEquivalent("0.00");
+      newOutputUsdEquivalent = calculateUsdValue(toAmount, targetToken);
     }
-  }, [
-    toAmount,
-    isBuyMode,
-    selectedToken,
-    calculateUsdValue,
-    setOutputUsdEquivalent,
-  ]);
+    // Only update state if value changed
+    setUsdEquivalent((prev) =>
+      prev !== newUsdEquivalent ? newUsdEquivalent : prev
+    );
+    setOutputUsdEquivalent((prev) =>
+      prev !== newOutputUsdEquivalent ? newOutputUsdEquivalent : prev
+    );
+  }, [fromAmount, toAmount, selectedToken, isBuyMode, calculateUsdValue]);
 
   // Helper to format to 2 decimals, rounding down
   const formatToTwoDecimals = (value: string | number) => {
