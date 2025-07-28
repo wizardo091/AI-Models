@@ -341,6 +341,67 @@ class PriceHistoryService {
         return cachedData;
       }
 
+      // If we have partial cache data, identify missing ranges and only generate those
+      if (cachedData && cachedData.t && cachedData.t.length > 0) {
+        logger.info(
+          `Partial cache found for ${tokenAddress}: ${cachedData.t.length}/${barCount} bars. Generating missing bars.`
+        );
+
+        const missingRanges = this.findMissingRanges(
+          cachedData.t,
+          fromTimestamp,
+          toTimestamp,
+          resolutionInSeconds
+        );
+
+        let allBars: Bar[] = [];
+        let allTimes: number[] = [];
+        let allOpens: number[] = [];
+        let allHighs: number[] = [];
+        let allLows: number[] = [];
+        let allCloses: number[] = [];
+        let allVolumes: number[] = [];
+
+        // Add existing cached data
+        allTimes.push(...(cachedData.t || []));
+        allOpens.push(...(cachedData.o || []));
+        allHighs.push(...(cachedData.h || []));
+        allLows.push(...(cachedData.l || []));
+        allCloses.push(...(cachedData.c || []));
+        allVolumes.push(...(cachedData.v || []));
+
+        // Generate missing bars for each missing range
+        for (const range of missingRanges) {
+          logger.info(
+            `Generating bars for missing range: ${range.from} to ${range.to}`
+          );
+          const missingBars = await this.generateVirtualTokenBars(
+            tokenAddress,
+            range.from,
+            range.to,
+            resolution
+          );
+
+          if (missingBars.length > 0) {
+            await this.saveBarsToDatabase(
+              tokenAddress,
+              resolution,
+              missingBars
+            );
+            allBars.push(...missingBars);
+          }
+        }
+
+        // Merge and sort all data
+        const allData = this.mergeAndSortData(cachedData, allBars);
+
+        return allData;
+      }
+
+      // No cache data available, generate entire range
+      logger.info(
+        `No cache data found for ${tokenAddress}. Generating entire range.`
+      );
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,
@@ -621,6 +682,99 @@ class PriceHistoryService {
 
       return null;
     }
+  }
+
+  /**
+   * Finds missing ranges in a timestamp array.
+   * @param timestamps - Array of existing timestamps.
+   * @param fromTimestamp - The start of the requested range.
+   * @param toTimestamp - The end of the requested range.
+   * @param resolutionInSeconds - The resolution in seconds.
+   * @returns Array of missing ranges.
+   */
+  private findMissingRanges(
+    timestamps: number[],
+    fromTimestamp: number,
+    toTimestamp: number,
+    resolutionInSeconds: number
+  ): { from: number; to: number }[] {
+    const missingRanges: { from: number; to: number }[] = [];
+    let currentFrom = fromTimestamp;
+
+    for (let i = 0; i < timestamps.length; i++) {
+      const currentTo = timestamps[i];
+
+      if (currentFrom < currentTo) {
+        missingRanges.push({ from: currentFrom, to: currentTo - 1 });
+      }
+      currentFrom = currentTo + resolutionInSeconds;
+    }
+
+    if (currentFrom < toTimestamp) {
+      missingRanges.push({ from: currentFrom, to: toTimestamp });
+    }
+
+    return missingRanges;
+  }
+
+  /**
+   * Merges cached data with newly generated data, ensuring correct ordering and no duplicates.
+   * @param cachedData - Data from cache.
+   * @param newBars - Data generated for missing ranges.
+   * @returns Merged and sorted data.
+   */
+  private mergeAndSortData(
+    cachedData: UdfHistoryResponse,
+    newBars: Bar[]
+  ): UdfHistoryResponse {
+    const allTimes = [...(cachedData.t || [])];
+    const allOpens = [...(cachedData.o || [])];
+    const allHighs = [...(cachedData.h || [])];
+    const allLows = [...(cachedData.l || [])];
+    const allCloses = [...(cachedData.c || [])];
+    const allVolumes = [...(cachedData.v || [])];
+
+    for (const bar of newBars) {
+      const index = allTimes.findIndex((t) => t === bar.time);
+      if (index === -1) {
+        allTimes.push(bar.time);
+        allOpens.push(bar.open);
+        allHighs.push(bar.high);
+        allLows.push(bar.low);
+        allCloses.push(bar.close);
+        allVolumes.push(bar.volume || 0);
+      } else {
+        // If bar already exists, update it with the new data
+        allOpens[index] = bar.open;
+        allHighs[index] = bar.high;
+        allLows[index] = bar.low;
+        allCloses[index] = bar.close;
+        allVolumes[index] = bar.volume || 0;
+      }
+    }
+
+    // Sort by timestamp
+    allTimes.sort((a, b) => a - b);
+
+    // Ensure all arrays have the same length and are consistent
+    const minLength = Math.min(
+      allTimes.length,
+      allOpens.length,
+      allHighs.length,
+      allLows.length,
+      allCloses.length,
+      allVolumes.length
+    );
+
+    return {
+      s: "ok",
+      t: allTimes.slice(0, minLength),
+      o: allOpens.slice(0, minLength),
+      h: allHighs.slice(0, minLength),
+      l: allLows.slice(0, minLength),
+      c: allCloses.slice(0, minLength),
+      v: allVolumes.slice(0, minLength),
+    };
   }
 }
 
