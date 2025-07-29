@@ -75,9 +75,9 @@ export default function RootLayout({
             >
               <Navbar />
               {children}
-              <Footer />
             </div>
           </main>
+          <Footer />
           <Analytics />
         </ClientLayout>
       </body>
