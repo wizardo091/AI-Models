@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 const BACKEND_URL = 'https://backend.alpacanetwork.ai';
 
 // Timeout for fetch requests in milliseconds (30 seconds)
-const FETCH_TIMEOUT = 30000;
+const FETCH_TIMEOUT = 3000;
 
 // Maximum number of retry attempts
 const MAX_RETRIES = 2;

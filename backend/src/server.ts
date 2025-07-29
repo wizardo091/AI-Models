@@ -169,7 +169,7 @@ const connectDB = async () => {
     memoryMonitoringInterval = startMemoryMonitoring(1 * 60 * 1000); // Check every minute
 
     // Start virtual token price tracking job
-    if (process.env.BONDING_CONTRACT_ADDRESS) {
+    /*if (process.env.BONDING_CONTRACT_ADDRESS) {
       // scheduleVirtualTokenPriceTracking();
       // logger.info("Started virtual token price tracking job");
 
@@ -189,7 +189,7 @@ const connectDB = async () => {
       logger.warn(
         "BONDING_CONTRACT_ADDRESS not set, skipping virtual token price tracking and price history scheduler"
       );
-    }
+    }*/
 
     // Preload all price history
     // await preloadAllPriceHistory();

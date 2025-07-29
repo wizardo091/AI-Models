@@ -79,144 +79,36 @@ class PriceHistoryService {
         return;
       }
 
-      // Convert bars to price points
-      const pricePoints = bars.map((bar) => ({
-        timestamp: bar.time,
-        open: bar.open,
-        high: bar.high,
-        low: bar.low,
-        close: bar.close,
-        volume: bar.volume || 0,
+      // Convert bars to individual documents and upsert them
+      const operations = bars.map((bar) => ({
+        updateOne: {
+          filter: {
+            tokenAddress,
+            resolution,
+            timestamp: bar.time,
+          },
+          update: {
+            $set: {
+              tokenAddress,
+              resolution,
+              timestamp: bar.time,
+              open: bar.open,
+              high: bar.high,
+              low: bar.low,
+              close: bar.close,
+              volume: bar.volume || 0,
+              updatedAt: new Date(),
+            },
+          },
+          upsert: true,
+        },
       }));
 
-      // Upsert price history document
-      // Instead of replacing, merge new bars with existing data
-      const existing = await PriceHistory.findOne({ tokenAddress, resolution });
-
-      let mergedPricePoints = pricePoints;
-      let mergedHistoryData = {
-        s: "ok",
-        t: bars.map((b) => b.time),
-        o: bars.map((b) => b.open),
-        h: bars.map((b) => b.high),
-        l: bars.map((b) => b.low),
-        c: bars.map((b) => b.close),
-        v: bars.map((b) => b.volume || 0),
-      };
-
-      if (existing) {
-        // Merge pricePoints by timestamp, always replacing with new data if timestamp matches
-        const mergedPointsMap = new Map();
-        // Add old points first
-        (existing.pricePoints || []).forEach((pt: any) => {
-          mergedPointsMap.set(pt.timestamp, pt);
-        });
-        // Add/replace with new points
-        pricePoints.forEach((pt) => {
-          mergedPointsMap.set(pt.timestamp, pt);
-        });
-        mergedPricePoints = Array.from(mergedPointsMap.values()).sort(
-          (a, b) => a.timestamp - b.timestamp
-        );
-
-        // Merge historyData arrays by timestamp, always replacing with new data if timestamp matches
-        const oldData = existing.historyData || {};
-        const oldT = Array.isArray(oldData.t) ? oldData.t : [];
-        const oldO = Array.isArray(oldData.o) ? oldData.o : [];
-        const oldH = Array.isArray(oldData.h) ? oldData.h : [];
-        const oldL = Array.isArray(oldData.l) ? oldData.l : [];
-        const oldC = Array.isArray(oldData.c) ? oldData.c : [];
-        const oldV = Array.isArray(oldData.v) ? oldData.v : [];
-
-        // Build a map of timestamp to old bar values
-        const oldBarMap = new Map<
-          number,
-          {
-            open: number;
-            high: number;
-            low: number;
-            close: number;
-            volume: number;
-          }
-        >();
-        oldT.forEach((t: number, idx: number) => {
-          oldBarMap.set(t, {
-            open: oldO[idx],
-            high: oldH[idx],
-            low: oldL[idx],
-            close: oldC[idx],
-            volume: oldV[idx],
-          });
-        });
-        // Build a map of timestamp to new bar values
-        const newBarMap = new Map<
-          number,
-          {
-            open: number;
-            high: number;
-            low: number;
-            close: number;
-            volume: number;
-          }
-        >();
-        bars.forEach((bar) => {
-          newBarMap.set(bar.time, {
-            open: bar.open,
-            high: bar.high,
-            low: bar.low,
-            close: bar.close,
-            volume: bar.volume || 0,
-          });
-        });
-        // Merge all timestamps
-        const allTimestampsSet = new Set<number>([
-          ...oldBarMap.keys(),
-          ...newBarMap.keys(),
-        ]);
-        const allTimestamps = Array.from(allTimestampsSet).sort(
-          (a, b) => a - b
-        );
-
-        mergedHistoryData = {
-          s: "ok",
-          t: allTimestamps,
-          o: allTimestamps.map((t) =>
-            newBarMap.has(t) ? newBarMap.get(t)!.open : oldBarMap.get(t)!.open
-          ),
-          h: allTimestamps.map((t) =>
-            newBarMap.has(t) ? newBarMap.get(t)!.high : oldBarMap.get(t)!.high
-          ),
-          l: allTimestamps.map((t) =>
-            newBarMap.has(t) ? newBarMap.get(t)!.low : oldBarMap.get(t)!.low
-          ),
-          c: allTimestamps.map((t) =>
-            newBarMap.has(t) ? newBarMap.get(t)!.close : oldBarMap.get(t)!.close
-          ),
-          v: allTimestamps.map((t) =>
-            newBarMap.has(t)
-              ? newBarMap.get(t)!.volume
-              : oldBarMap.get(t)!.volume
-          ),
-        };
-      }
-
-      await PriceHistory.findOneAndUpdate(
-        {
-          tokenAddress,
-          resolution,
-        },
-        {
-          tokenAddress,
-          resolution,
-          pricePoints: mergedPricePoints,
-          historyData: mergedHistoryData,
-          updatedAt: new Date(),
-        },
-        { upsert: true }
-      );
+      // Use bulkWrite for efficient batch operations
+      await PriceHistory.bulkWrite(operations);
 
       logger.info(
-        `Saved ${pricePoints.length} bars for ${tokenAddress} at resolution ${resolution}`
+        `Saved ${bars.length} bars for ${tokenAddress} at resolution ${resolution}`
       );
     } catch (error) {
       logger.error(`Error saving bars to database for ${tokenAddress}:`, error);
@@ -449,6 +341,52 @@ class PriceHistoryService {
         return cachedData;
       }
 
+      // If we have partial cache data, identify missing ranges and only generate those
+      if (cachedData && cachedData.t && cachedData.t.length > 0) {
+        logger.info(
+          `Partial cache found for ${tokenAddress}: ${cachedData.t.length}/${barCount} bars. Generating missing bars.`
+        );
+
+        const missingRanges = this.findMissingRanges(
+          cachedData.t,
+          fromTimestamp,
+          toTimestamp
+        );
+
+        let allBars: Bar[] = [];
+
+        // Generate missing bars for each missing range
+        for (const range of missingRanges) {
+          logger.info(
+            `Generating bars for missing range: ${range.from} to ${range.to}`
+          );
+          const missingBars = await this.generateVirtualTokenBars(
+            tokenAddress,
+            range.from,
+            range.to,
+            resolution
+          );
+
+          if (missingBars.length > 0) {
+            await this.saveBarsToDatabase(
+              tokenAddress,
+              resolution,
+              missingBars
+            );
+            allBars.push(...missingBars);
+          }
+        }
+
+        // Merge and sort all data
+        const allData = this.mergeAndSortData(cachedData, allBars);
+
+        return allData;
+      }
+
+      // No cache data available, generate entire range
+      logger.info(
+        `No cache data found for ${tokenAddress}. Generating entire range.`
+      );
       const bars = await this.generateVirtualTokenBars(
         tokenAddress,
         fromTimestamp,
@@ -690,41 +628,36 @@ class PriceHistoryService {
     resolution: string
   ): Promise<UdfHistoryResponse | null> {
     try {
-      const doc = await PriceHistory.findOne({
+      // Query individual bars within the timestamp range
+      const bars = await PriceHistory.find({
         tokenAddress,
         resolution,
-      });
+        timestamp: { $gte: fromTimestamp, $lte: toTimestamp },
+      })
+        .sort({ timestamp: 1 })
+        .select("timestamp open high low close volume")
+        .lean();
 
-      if (!doc?.historyData) {
+      if (!bars || bars.length === 0) {
         return null;
       }
 
-      const {
-        t = [],
-        o = [],
-        h = [],
-        l = [],
-        c = [],
-        v = [],
-      } = doc.historyData;
-      // Find indices where t is in range
-      const indices = t
-        .map((timestamp: number, idx: number) =>
-          timestamp >= fromTimestamp && timestamp <= toTimestamp ? idx : -1
-        )
-        .filter((idx: number) => idx !== -1);
-      // Filter all arrays by these indices
-      const filterByIndices = (arr: any[]) =>
-        indices.map((idx: number) => arr[idx]);
+      // Convert to TradingView format
+      const t = bars.map((bar) => bar.timestamp);
+      const o = bars.map((bar) => bar.open);
+      const h = bars.map((bar) => bar.high);
+      const l = bars.map((bar) => bar.low);
+      const c = bars.map((bar) => bar.close);
+      const v = bars.map((bar) => bar.volume);
 
       return {
         s: "ok",
-        t: filterByIndices(t),
-        o: filterByIndices(o),
-        h: filterByIndices(h),
-        l: filterByIndices(l),
-        c: filterByIndices(c),
-        v: filterByIndices(v),
+        t,
+        o,
+        h,
+        l,
+        c,
+        v,
       };
     } catch (error) {
       logger.error(
@@ -734,6 +667,92 @@ class PriceHistoryService {
 
       return null;
     }
+  }
+
+  /**
+   * Finds missing ranges in a timestamp array.
+   * @param timestamps - Array of existing timestamps.
+   * @param fromTimestamp - The start of the requested range.
+   * @param toTimestamp - The end of the requested range.
+   * @returns Array of missing ranges.
+   */
+  private findMissingRanges(
+    timestamps: number[],
+    fromTimestamp: number,
+    toTimestamp: number
+  ): { from: number; to: number }[] {
+    const missingRanges: { from: number; to: number }[] = [];
+    if (fromTimestamp < timestamps[0]) {
+      missingRanges.push({ from: fromTimestamp, to: timestamps[0] });
+    }
+    if (toTimestamp > timestamps[timestamps.length - 1]) {
+      missingRanges.push({
+        from: timestamps[timestamps.length - 1],
+        to: toTimestamp,
+      });
+    }
+
+    return missingRanges;
+  }
+
+  /**
+   * Merges cached data with newly generated data, ensuring correct ordering and no duplicates.
+   * @param cachedData - Data from cache.
+   * @param newBars - Data generated for missing ranges.
+   * @returns Merged and sorted data.
+   */
+  private mergeAndSortData(
+    cachedData: UdfHistoryResponse,
+    newBars: Bar[]
+  ): UdfHistoryResponse {
+    const allTimes = [...(cachedData.t || [])];
+    const allOpens = [...(cachedData.o || [])];
+    const allHighs = [...(cachedData.h || [])];
+    const allLows = [...(cachedData.l || [])];
+    const allCloses = [...(cachedData.c || [])];
+    const allVolumes = [...(cachedData.v || [])];
+
+    for (const bar of newBars) {
+      const index = allTimes.findIndex((t) => t === bar.time);
+      if (index === -1) {
+        allTimes.push(bar.time);
+        allOpens.push(bar.open);
+        allHighs.push(bar.high);
+        allLows.push(bar.low);
+        allCloses.push(bar.close);
+        allVolumes.push(bar.volume || 0);
+      } else {
+        // If bar already exists, update it with the new data
+        allOpens[index] = bar.open;
+        allHighs[index] = bar.high;
+        allLows[index] = bar.low;
+        allCloses[index] = bar.close;
+        allVolumes[index] = bar.volume || 0;
+      }
+    }
+
+    // Sort by timestamp
+    allTimes.sort((a, b) => a - b);
+
+    // Ensure all arrays have the same length and are consistent
+    const minLength = Math.min(
+      allTimes.length,
+      allOpens.length,
+      allHighs.length,
+      allLows.length,
+      allCloses.length,
+      allVolumes.length
+    );
+
+    return {
+      s: "ok",
+      t: allTimes.slice(0, minLength),
+      o: allOpens.slice(0, minLength),
+      h: allHighs.slice(0, minLength),
+      l: allLows.slice(0, minLength),
+      c: allCloses.slice(0, minLength),
+      v: allVolumes.slice(0, minLength),
+    };
   }
 }
 
