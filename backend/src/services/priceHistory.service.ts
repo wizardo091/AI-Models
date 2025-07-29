@@ -350,25 +350,10 @@ class PriceHistoryService {
         const missingRanges = this.findMissingRanges(
           cachedData.t,
           fromTimestamp,
-          toTimestamp,
-          resolutionInSeconds
+          toTimestamp
         );
 
         let allBars: Bar[] = [];
-        let allTimes: number[] = [];
-        let allOpens: number[] = [];
-        let allHighs: number[] = [];
-        let allLows: number[] = [];
-        let allCloses: number[] = [];
-        let allVolumes: number[] = [];
-
-        // Add existing cached data
-        allTimes.push(...(cachedData.t || []));
-        allOpens.push(...(cachedData.o || []));
-        allHighs.push(...(cachedData.h || []));
-        allLows.push(...(cachedData.l || []));
-        allCloses.push(...(cachedData.c || []));
-        allVolumes.push(...(cachedData.v || []));
 
         // Generate missing bars for each missing range
         for (const range of missingRanges) {
@@ -689,29 +674,22 @@ class PriceHistoryService {
    * @param timestamps - Array of existing timestamps.
    * @param fromTimestamp - The start of the requested range.
    * @param toTimestamp - The end of the requested range.
-   * @param resolutionInSeconds - The resolution in seconds.
    * @returns Array of missing ranges.
    */
   private findMissingRanges(
     timestamps: number[],
     fromTimestamp: number,
-    toTimestamp: number,
-    resolutionInSeconds: number
+    toTimestamp: number
   ): { from: number; to: number }[] {
     const missingRanges: { from: number; to: number }[] = [];
-    let currentFrom = fromTimestamp;
-
-    for (let i = 0; i < timestamps.length; i++) {
-      const currentTo = timestamps[i];
-
-      if (currentFrom < currentTo) {
-        missingRanges.push({ from: currentFrom, to: currentTo - 1 });
-      }
-      currentFrom = currentTo + resolutionInSeconds;
+    if (fromTimestamp < timestamps[0]) {
+      missingRanges.push({ from: fromTimestamp, to: timestamps[0] });
     }
-
-    if (currentFrom < toTimestamp) {
-      missingRanges.push({ from: currentFrom, to: toTimestamp });
+    if (toTimestamp > timestamps[timestamps.length - 1]) {
+      missingRanges.push({
+        from: timestamps[timestamps.length - 1],
+        to: toTimestamp,
+      });
     }
 
     return missingRanges;
