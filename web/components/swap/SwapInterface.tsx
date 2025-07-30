@@ -114,7 +114,6 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     [balances, wethPrice, pacaPrice]
   );
 
-  // Fetch ETH price from CoinGecko
   useEffect(() => {
     const fetchEthPrice = async () => {
       try {
@@ -122,16 +121,11 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           "https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd"
         );
         const data = await res.json();
-        setWethPrice(data.ethereum.usd);
+        setWethPrice(data["ethereum"].usd);
       } catch (err) {
         console.error("Error fetching ETH price:", err);
       }
     };
-    fetchEthPrice();
-  }, []);
-
-  // Fetch PACA price from CoinGecko
-  useEffect(() => {
     const fetchPacaPrice = async () => {
       try {
         const res = await fetch(
@@ -143,64 +137,95 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         console.error("Error fetching PACA price:", err);
       }
     };
+    fetchEthPrice();
     fetchPacaPrice();
   }, []);
 
   // Calculate output amount based on known prices
   const calculateOutputAmount = useCallback(
-    async (inputAmount: string) => {
-      if (!inputAmount || isNaN(Number(inputAmount)) || !tokenAddress) {
+    async (inputAmountString: string) => {
+      if (
+        !inputAmountString ||
+        isNaN(Number(inputAmountString)) ||
+        !tokenAddress
+      ) {
         setToAmount("0");
         return;
       }
+
+      let inputAmount = parseFloat(inputAmountString);
+      let outputAmount;
+
+      // Convert input amount to PACA if buying with USDC or WETH
+      if (isBuyMode && selectedToken !== "PACA") {
+        if (selectedToken === "USDC") {
+          inputAmount = (1 / pacaPrice) * inputAmount;
+        } else if (selectedToken === "WETH") {
+          inputAmount = (wethPrice / pacaPrice) * inputAmount;
+        }
+      }
+
       try {
         if (!isGraduated) {
-          // Calculate Swap fee for buy method
+          // Fetch buy tax fee from factory
           const fee = (await readContract(config, {
             address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
             abi: FFactory.abi as Abi,
             functionName: "buyTax",
           })) as bigint;
 
-          const txFee = (fee * parseEther(inputAmount)) / toBigInt(100);
+          const txFee =
+            (fee * parseEther(inputAmount.toString())) / toBigInt(100);
 
-          // Fetch the output amount from FRouter contract
+          // Prepare arguments for FRouter
           const args = isBuyMode
             ? [
                 tokenAddress,
                 ENVS.PACAAI_CONTRACT_ADDRESS,
-                parseEther(inputAmount) - txFee,
+                parseEther(inputAmount.toString()) - txFee,
               ]
-            : [tokenAddress, zeroAddress, parseEther(inputAmount)];
-          const outputAmount = (await readContract(config, {
+            : [tokenAddress, zeroAddress, parseEther(inputAmount.toString())];
+
+          outputAmount = (await readContract(config, {
             address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
             abi: FRouter.abi as Abi,
             functionName: "getAmountsOut",
             args: args,
           })) as bigint;
-
-          setToAmount(formatEther(outputAmount) || "0");
         } else {
           const path = isBuyMode
             ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
             : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
 
-          // Fetch the estimated output amount from UniswapV2 Router Contract
-          const outputAmount = (await readContract(config, {
+          // Fetch output amount from UniswapV2 router
+          const outputAmounts = (await readContract(config, {
             address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
             abi: uniswapRouter.abi as Abi,
             functionName: "getAmountsOut",
-            args: [parseEther(inputAmount), path],
+            args: [parseEther(inputAmount.toString()), path],
           })) as bigint[];
 
-          setToAmount(formatEther(outputAmount[1]) || "0");
+          outputAmount = outputAmounts[1];
         }
+
+        let outputAmountNumber = parseFloat(formatEther(outputAmount));
+
+        // Convert PACA to selected token if selling
+        if (!isBuyMode && selectedToken !== "PACA") {
+          if (selectedToken === "USDC") {
+            outputAmountNumber = pacaPrice * outputAmountNumber;
+          } else if (selectedToken === "WETH") {
+            outputAmountNumber = (pacaPrice / wethPrice) * outputAmountNumber;
+          }
+        }
+
+        setToAmount(outputAmountNumber.toString() || "0");
       } catch (error) {
         console.error("Error calculating output amount:", error);
         setToAmount("0");
       }
     },
-    [tokenAddress, isBuyMode, isGraduated, agentTokenAddress]
+    [tokenAddress, isBuyMode, isGraduated, agentTokenAddress, selectedToken]
   );
 
   const debouncedCalculate = useMemo(
