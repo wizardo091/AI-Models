@@ -154,19 +154,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       }
 
       let inputAmount = parseFloat(inputAmountString);
-      let outputAmount;
-
-      // Convert input amount to PACA if buying with USDC or WETH
-      if (isBuyMode && selectedToken !== "PACA") {
-        if (selectedToken === "USDC") {
-          inputAmount = (1 / pacaPrice) * inputAmount;
-        } else if (selectedToken === "WETH") {
-          inputAmount = (wethPrice / pacaPrice) * inputAmount;
-        }
-      }
 
       try {
         if (!isGraduated) {
+          // Convert input amount to PACA when buying with USDC or WETH
+          if (isBuyMode && selectedToken !== "PACA") {
+            inputAmount *= tokens[selectedToken].price / pacaPrice;
+          }
+
           // Fetch buy tax fee from factory
           const fee = (await readContract(config, {
             address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
@@ -192,16 +187,32 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
                 parseUnits(inputAmount.toString(), tokens.PACA.decimals),
               ];
 
-          outputAmount = (await readContract(config, {
+          const outputAmount = (await readContract(config, {
             address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
             abi: FRouter.abi as Abi,
             functionName: "getAmountsOut",
             args: args,
           })) as bigint;
+
+          let outputAmountNumber = parseFloat(formatUnits(outputAmount, 18));
+
+          // Convert PACA to selected token when selling
+          if (!isBuyMode && selectedToken !== "PACA") {
+            outputAmountNumber *= pacaPrice / tokens[selectedToken].price;
+          }
+
+          setToAmount(outputAmountNumber.toString());
         } else {
-          const path = isBuyMode
-            ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
-            : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+          let path = [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+          if (selectedToken === "WETH") {
+            path.push(tokens.WETH.address);
+          } else if (selectedToken === "USDC") {
+            path.push(tokens.WETH.address, tokens.USDC.address);
+          }
+
+          if (isBuyMode) {
+            path.reverse();
+          }
 
           // Fetch output amount from UniswapV2 router
           const outputAmounts = (await readContract(config, {
@@ -209,28 +220,24 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             abi: uniswapRouter.abi as Abi,
             functionName: "getAmountsOut",
             args: [
-              parseUnits(inputAmount.toString(), tokens.PACA.decimals),
+              isBuyMode
+                ? parseUnits(
+                    inputAmount.toString(),
+                    tokens[selectedToken].decimals
+                  )
+                : parseUnits(inputAmount.toString(), 18),
               path,
             ],
           })) as bigint[];
 
-          outputAmount = outputAmounts[1];
+          const outputAmount = outputAmounts[outputAmounts.length - 1];
+          setToAmount(
+            formatUnits(
+              outputAmount,
+              isBuyMode ? 18 : tokens[selectedToken].decimals
+            )
+          );
         }
-
-        let outputAmountNumber = parseFloat(
-          formatUnits(outputAmount, tokens.PACA.decimals)
-        );
-
-        // Convert PACA to selected token if selling
-        if (!isBuyMode && selectedToken !== "PACA") {
-          if (selectedToken === "USDC") {
-            outputAmountNumber = pacaPrice * outputAmountNumber;
-          } else if (selectedToken === "WETH") {
-            outputAmountNumber = (pacaPrice / wethPrice) * outputAmountNumber;
-          }
-        }
-
-        setToAmount(outputAmountNumber.toString() || "0");
       } catch (error) {
         console.error("Error calculating output amount:", error);
         setToAmount("0");
