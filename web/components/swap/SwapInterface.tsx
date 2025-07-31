@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount } from "wagmi";
 import { debounce } from "lodash";
-import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
+import { Abi, type Address, formatUnits, parseUnits, zeroAddress } from "viem";
 import { toBigInt } from "ethers";
 import { readContract, writeContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
@@ -175,16 +175,22 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           })) as bigint;
 
           const txFee =
-            (fee * parseEther(inputAmount.toString())) / toBigInt(100);
+            (fee * parseUnits(inputAmount.toString(), tokens.PACA.decimals)) /
+            toBigInt(100);
 
           // Prepare arguments for FRouter
           const args = isBuyMode
             ? [
                 tokenAddress,
                 ENVS.PACAAI_CONTRACT_ADDRESS,
-                parseEther(inputAmount.toString()) - txFee,
+                parseUnits(inputAmount.toString(), tokens.PACA.decimals) -
+                  txFee,
               ]
-            : [tokenAddress, zeroAddress, parseEther(inputAmount.toString())];
+            : [
+                tokenAddress,
+                zeroAddress,
+                parseUnits(inputAmount.toString(), tokens.PACA.decimals),
+              ];
 
           outputAmount = (await readContract(config, {
             address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
@@ -202,13 +208,18 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
             abi: uniswapRouter.abi as Abi,
             functionName: "getAmountsOut",
-            args: [parseEther(inputAmount.toString()), path],
+            args: [
+              parseUnits(inputAmount.toString(), tokens.PACA.decimals),
+              path,
+            ],
           })) as bigint[];
 
           outputAmount = outputAmounts[1];
         }
 
-        let outputAmountNumber = parseFloat(formatEther(outputAmount));
+        let outputAmountNumber = parseFloat(
+          formatUnits(outputAmount, tokens.PACA.decimals)
+        );
 
         // Convert PACA to selected token if selling
         if (!isBuyMode && selectedToken !== "PACA") {
@@ -437,7 +448,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const handleSwap = useCallback(async () => {
     if (!isConnected || !fromAmount || !tokenAddress) return;
 
-    const amountInBigInt = parseEther(fromAmount);
+    const amountInBigInt = parseUnits(fromAmount, tokens.PACA.decimals);
 
     const tokenToApprove = isBuyMode
       ? ENVS.PACAAI_CONTRACT_ADDRESS
@@ -458,7 +469,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
     try {
       const amountOutMin = isGraduated
-        ? percentOfBigInt(parseEther(toAmount), 95) // 5% slippage buffer
+        ? percentOfBigInt(parseUnits(toAmount, tokens.PACA.decimals), 95) // 5% slippage buffer
         : undefined;
 
       await performSwap({
