@@ -85,7 +85,7 @@ export type EnvConfig = typeof ENVS;
     pacaAIContract: ENVS.PACAAI_CONTRACT_ADDRESS,
     routerContract: ENVS.ROUTER_CONTRACT_ADDRESS,
     factoryContract: ENVS.FACTORY_CONTRACT_ADDRESS,
-    tokenswaprouterContract: ENVS.TOKEN_SWAP_ROUTER_CONTRACT_ADDRESS,
+    tokenSwapRouterContract: ENVS.TOKEN_SWAP_ROUTER_CONTRACT_ADDRESS,
     environment: ENVS.ENVIRONMENT,
   });
 })();
