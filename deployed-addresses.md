@@ -18,5 +18,9 @@ Proxy Admin Owner: 0xCd35fe5FC45cA3d82dD88EC892640725a4c3427A
   FFactory proxy deployed to: 0xCd9809f49a03da31feDf545Ae9a3e65cf1ddb355
   FRouter implementation deployed to: 0x4f7aF916af1c2D58d8f95906A5491e4b39F367d2
   FRouter proxy deployed to: 0x2ef4F86D97218f52e7e790A67aE7eFB14396ee29
-  Bonding implementation deployed to: 0x25B462F8E810266206A7b5f48f547F9b397F97b7
+  Bonding Implementation: 0xbA0F328176DDf7837cf9BBcb16c26b98a8FF02f1
   Bonding proxy deployed to: 0x1bc66e61b7Ce628Ffe7f1A8D285Ef6fB58F8699E
+
+
+  TokenSwapRouter implementation deployed to: 0x4294d17D2D726BFD767Aa3B256f97eC76ca4807f
+  TokenSwapRouter proxy deployed to: 0xb455343c9Dd0dFDa3D62d71f0Eb27D237C052606

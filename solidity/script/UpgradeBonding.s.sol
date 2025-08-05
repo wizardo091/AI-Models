@@ -19,7 +19,7 @@ contract UpgradeBonding is Script {
         address CHEATCODE_ADDRESS = 0x7109709ECfa91a80626fF3989D68f67F5b1DD12D;
         Vm vm = Vm(CHEATCODE_ADDRESS);
 
-        address bondingProxy = 0x9Bc047c25217a384E2DCA33B9036754b78e94E7C;
+        address bondingProxy = 0x1bc66e61b7Ce628Ffe7f1A8D285Ef6fB58F8699E;
 
         bytes32 adminSlot = vm.load(bondingProxy, ERC1967Utils.ADMIN_SLOT);
         address proxyAdminAddress = address(uint160(uint256(adminSlot)));
@@ -37,11 +37,6 @@ contract UpgradeBonding is Script {
             address(bondingImplementation),
             ""
         );
-        uint256 securityFee = 0.1 ether; // TODO: change this amount
-        assert(securityFee > 0);
-        Bonding(bondingProxy).setSecurityFee(securityFee);
-        Bonding(bondingProxy).setInitialRequiredPurchaseAmount(0);
-
         vm.stopBroadcast();
     }
 }
