@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAccount } from "wagmi";
 import { debounce } from "lodash";
-import { Abi, type Address, formatEther, parseEther, zeroAddress } from "viem";
+import { Abi, type Address, formatUnits, parseUnits, zeroAddress } from "viem";
 import { toBigInt } from "ethers";
 import { readContract, writeContract } from "@wagmi/core";
 import { config, publicClient } from "@/app/client-layout";
-import FERC20 from "@/abi/FERC20.json";
 import FRouter from "@/abi/FRouter.json";
 import FFactory from "@/abi/FFactory.json";
 import Bonding from "@/abi/Bonding.json";
-import PacaAI from "@/abi/PacaAI.json";
+import TokenSwapRouter from "@/abi/TokenSwapRouter.json";
 import uniswapRouter from "@uniswap/v2-periphery/build/IUniswapV2Router02.json";
+import ERC20 from "@uniswap/v2-periphery/build/ERC20.json";
 import { ENVS } from "@/configuration";
 import { TokenInput } from "@/components/swap/TokenInput";
 import { GradientButton } from "@/components/ui/button";
@@ -114,7 +114,6 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     [balances, wethPrice, pacaPrice]
   );
 
-  // Fetch ETH price from CoinGecko
   useEffect(() => {
     const fetchEthPrice = async () => {
       try {
@@ -122,16 +121,11 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           "https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd"
         );
         const data = await res.json();
-        setWethPrice(data.ethereum.usd);
+        setWethPrice(data["ethereum"].usd);
       } catch (err) {
         console.error("Error fetching ETH price:", err);
       }
     };
-    fetchEthPrice();
-  }, []);
-
-  // Fetch PACA price from CoinGecko
-  useEffect(() => {
     const fetchPacaPrice = async () => {
       try {
         const res = await fetch(
@@ -143,35 +137,56 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
         console.error("Error fetching PACA price:", err);
       }
     };
+    fetchEthPrice();
     fetchPacaPrice();
   }, []);
 
   // Calculate output amount based on known prices
   const calculateOutputAmount = useCallback(
-    async (inputAmount: string) => {
-      if (!inputAmount || isNaN(Number(inputAmount)) || !tokenAddress) {
+    async (inputAmountString: string) => {
+      if (
+        !inputAmountString ||
+        isNaN(Number(inputAmountString)) ||
+        !tokenAddress
+      ) {
         setToAmount("0");
         return;
       }
+
+      let inputAmount = parseFloat(inputAmountString);
+
       try {
         if (!isGraduated) {
-          // Calculate Swap fee for buy method
+          // Convert input amount to PACA when buying with USDC or WETH
+          if (isBuyMode && selectedToken !== "PACA") {
+            inputAmount *= tokens[selectedToken].price / pacaPrice;
+          }
+
+          // Fetch buy tax fee from factory
           const fee = (await readContract(config, {
             address: ENVS.FACTORY_CONTRACT_ADDRESS as Address,
             abi: FFactory.abi as Abi,
             functionName: "buyTax",
           })) as bigint;
 
-          const txFee = (fee * parseEther(inputAmount)) / toBigInt(100);
+          const txFee =
+            (fee * parseUnits(inputAmount.toString(), tokens.PACA.decimals)) /
+            toBigInt(100);
 
-          // Fetch the output amount from FRouter contract
+          // Prepare arguments for FRouter
           const args = isBuyMode
             ? [
                 tokenAddress,
                 ENVS.PACAAI_CONTRACT_ADDRESS,
-                parseEther(inputAmount) - txFee,
+                parseUnits(inputAmount.toString(), tokens.PACA.decimals) -
+                  txFee,
               ]
-            : [tokenAddress, zeroAddress, parseEther(inputAmount)];
+            : [
+                tokenAddress,
+                zeroAddress,
+                parseUnits(inputAmount.toString(), tokens.PACA.decimals),
+              ];
+
           const outputAmount = (await readContract(config, {
             address: ENVS.ROUTER_CONTRACT_ADDRESS as Address,
             abi: FRouter.abi as Abi,
@@ -179,28 +194,56 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             args: args,
           })) as bigint;
 
-          setToAmount(formatEther(outputAmount) || "0");
-        } else {
-          const path = isBuyMode
-            ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
-            : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+          let outputAmountNumber = parseFloat(formatUnits(outputAmount, 18));
 
-          // Fetch the estimated output amount from UniswapV2 Router Contract
-          const outputAmount = (await readContract(config, {
+          // Convert PACA to selected token when selling
+          if (!isBuyMode && selectedToken !== "PACA") {
+            outputAmountNumber *= pacaPrice / tokens[selectedToken].price;
+          }
+
+          setToAmount(outputAmountNumber.toString());
+        } else {
+          let path = [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+          if (selectedToken === "WETH") {
+            path.push(tokens.WETH.address);
+          } else if (selectedToken === "USDC") {
+            path.push(tokens.WETH.address, tokens.USDC.address);
+          }
+
+          if (isBuyMode) {
+            path.reverse();
+          }
+
+          // Fetch output amount from UniswapV2 router
+          const outputAmounts = (await readContract(config, {
             address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
             abi: uniswapRouter.abi as Abi,
             functionName: "getAmountsOut",
-            args: [parseEther(inputAmount), path],
+            args: [
+              isBuyMode
+                ? parseUnits(
+                    inputAmount.toString(),
+                    tokens[selectedToken].decimals
+                  )
+                : parseUnits(inputAmount.toString(), 18),
+              path,
+            ],
           })) as bigint[];
 
-          setToAmount(formatEther(outputAmount[1]) || "0");
+          const outputAmount = outputAmounts[outputAmounts.length - 1];
+          setToAmount(
+            formatUnits(
+              outputAmount,
+              isBuyMode ? 18 : tokens[selectedToken].decimals
+            )
+          );
         }
       } catch (error) {
         console.error("Error calculating output amount:", error);
         setToAmount("0");
       }
     },
-    [tokenAddress, isBuyMode, isGraduated, agentTokenAddress]
+    [tokenAddress, isBuyMode, isGraduated, agentTokenAddress, selectedToken]
   );
 
   const debouncedCalculate = useMemo(
@@ -307,18 +350,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     token,
     spender,
     amount,
-    isBuy,
   }: {
     token: string;
     spender: string;
     amount: bigint;
-    isBuy: boolean;
   }): Promise<boolean> => {
-    const abi = isBuy ? PacaAI.abi : FERC20.abi;
-
     const currentAllowance = (await readContract(config, {
       address: token as Address,
-      abi: abi as Abi,
+      abi: ERC20.abi as Abi,
       functionName: "allowance",
       args: [userAddress as Address, spender],
     })) as bigint;
@@ -331,7 +370,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     try {
       const approveTx = await writeContract(config, {
         address: token as Address,
-        abi: abi as Abi,
+        abi: ERC20.abi as Abi,
         functionName: "approve",
         args: [spender, amount],
       });
@@ -366,6 +405,17 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     );
 
     try {
+      let path = [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
+      if (selectedToken === "WETH") {
+        path.push(tokens.WETH.address);
+      } else if (selectedToken === "USDC") {
+        path.push(tokens.WETH.address, tokens.USDC.address);
+      }
+
+      if (isBuyMode) {
+        path.reverse();
+      }
+
       const tx = isGraduated
         ? await writeContract(config, {
             address: ENVS.UNISWAP_ROUTER_ADDRESS as Address,
@@ -375,19 +425,40 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             args: [
               amountIn,
               amountOutMin ?? BigInt(0),
-              isBuyMode
-                ? [ENVS.PACAAI_CONTRACT_ADDRESS, agentTokenAddress]
-                : [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS],
+              path,
               userAddress,
               Math.floor(Date.now() / 1000) + 60 * 20,
             ],
           })
-        : await writeContract(config, {
-            address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
-            abi: Bonding.abi as Abi,
-            functionName: isBuyMode ? "buy" : "sell",
-            args: [amountIn, tokenAddress as Address],
-          });
+        : selectedToken === "PACA"
+          ? await writeContract(config, {
+              address: ENVS.BONDING_CONTRACT_ADDRESS as Address,
+              abi: Bonding.abi as Abi,
+              functionName: isBuyMode ? "buy" : "sell",
+              args: [amountIn, tokenAddress as Address],
+            })
+          : await writeContract(config, {
+              address: ENVS.TOKEN_SWAP_ROUTER_CONTRACT_ADDRESS as Address,
+              abi: TokenSwapRouter.abi as Abi,
+              functionName: isBuyMode
+                ? "buyBondingTokenWithERC20Token"
+                : "sellBondingTokenForERC20Token",
+              args: isBuyMode
+                ? [
+                    tokenAddress as Address,
+                    tokens[selectedToken].address,
+                    amountIn,
+                    0,
+                    userAddress,
+                  ]
+                : [
+                    tokenAddress as Address,
+                    amountIn,
+                    tokens[selectedToken].address,
+                    0,
+                    userAddress,
+                  ],
+            });
 
       await publicClient.waitForTransactionReceipt({
         hash: tx,
@@ -412,28 +483,38 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const handleSwap = useCallback(async () => {
     if (!isConnected || !fromAmount || !tokenAddress) return;
 
-    const amountInBigInt = parseEther(fromAmount);
+    const amountInBigInt = parseUnits(
+      fromAmount,
+      isBuyMode ? tokens[selectedToken].decimals : 18
+    );
 
     const tokenToApprove = isBuyMode
-      ? ENVS.PACAAI_CONTRACT_ADDRESS
+      ? tokens[selectedToken].address
       : (isGraduated ? agentTokenAddress : tokenAddress)!;
 
     const spender = isGraduated
       ? ENVS.UNISWAP_ROUTER_ADDRESS
-      : ENVS.ROUTER_CONTRACT_ADDRESS;
+      : selectedToken === "PACA"
+        ? ENVS.ROUTER_CONTRACT_ADDRESS
+        : ENVS.TOKEN_SWAP_ROUTER_CONTRACT_ADDRESS;
 
     const approvalSuccess = await ensureAllowance({
       token: tokenToApprove,
       spender,
       amount: amountInBigInt,
-      isBuy: isBuyMode,
     });
 
     if (!approvalSuccess) return;
 
     try {
       const amountOutMin = isGraduated
-        ? percentOfBigInt(parseEther(toAmount), 95) // 5% slippage buffer
+        ? percentOfBigInt(
+            parseUnits(
+              toAmount,
+              isBuyMode ? 18 : tokens[selectedToken].decimals
+            ),
+            95
+          ) // 5% slippage buffer
         : undefined;
 
       await performSwap({

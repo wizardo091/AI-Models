@@ -20,14 +20,14 @@ export const config = getDefaultConfig({
   projectId,
   chains: [base],
   transports: {
-    [base.id]: http(),
+    [base.id]: http(process.env.NEXT_PUBLIC_RPC_URL),
   },
 });
 
 // Create and export publicClient for other components to use
 export const publicClient = createPublicClient({
   chain: base,
-  transport: http(),
+  transport: http(process.env.NEXT_PUBLIC_RPC_URL),
 });
 
 // Email opt-in handler component
