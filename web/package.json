@@ -42,6 +42,8 @@
     "lucide-react": "^0.460.0",
     "next": "14.2.16",
     "openai": "^4.73.0",
+    "posthog-js": "^1.258.3",
+    "posthog-node": "^5.6.0",
     "quepasa-ai": "^1.0.14",
     "react": "^18",
     "react-dom": "^18",
