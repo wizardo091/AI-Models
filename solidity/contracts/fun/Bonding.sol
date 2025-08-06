@@ -454,8 +454,9 @@ contract Bonding is
     function claimStakingRewards(address tokenAddress, address account) external {
         require(stakingRewards[tokenAddress][account] > 0, "No rewards");
         FERC20 token = FERC20(tokenAddress);
+        uint256 amount = stakingRewards[tokenAddress][account];
         stakingRewards[tokenAddress][account] = 0;
-        token.transfer(account, stakingRewards[tokenAddress][account]);
+        token.transfer(account, amount);
     }
 
     function unwrapToken(

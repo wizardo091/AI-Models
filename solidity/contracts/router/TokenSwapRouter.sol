@@ -80,7 +80,7 @@ contract TokenSwapRouter is
         address inputToken,
         uint256 inputAmount,
         uint256 minPacaAmount
-    ) public nonReentrant returns (uint256 pacaAmountReceived) {
+    ) internal returns (uint256 pacaAmountReceived) {
         require(inputAmount > 0, "Amount must be greater than 0");
         
         uint256 inputTokenBalanceBefore = IERC20(inputToken).balanceOf(address(this));
@@ -132,7 +132,7 @@ contract TokenSwapRouter is
         uint256 pacaAmount,
         address outputToken,
         uint256 minOutputAmount
-    ) public nonReentrant returns (uint256 outputAmountReceived) {
+    ) internal nonReentrant returns (uint256 outputAmountReceived) {
         require(pacaAmount > 0, "Amount must be greater than 0");
         
         uint256 pacaTokenBalanceBefore = IERC20(pacaToken).balanceOf(address(this));
