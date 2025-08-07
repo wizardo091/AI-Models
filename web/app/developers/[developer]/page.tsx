@@ -94,7 +94,7 @@ export default function DeveloperPage({
           <img
             src={orgInfo?.avatar || "/default-avatar.png"}
             alt={orgInfo?.name}
-            className="w-20 h-20 rounded-full border border-white/10"
+            className="w-20 h-20 rounded-full border border-white/10 bg-white"
           />
           <div>
             <h1 className="text-2xl font-bold text-white">{orgInfo?.name}</h1>

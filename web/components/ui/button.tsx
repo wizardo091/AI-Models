@@ -47,6 +47,63 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   }
 );
 Button.displayName = "Button";
+const GradientDiv = React.forwardRef<
+  HTMLDivElement,
+  {
+    children: React.ReactNode;
+    className?: string;
+    outerClass?: string;
+    innerClass?: string;
+    borderRadius?: string;
+    borderWidth?: string;
+    isActive?: boolean;
+    customGradient?: string;
+    onClick?: () => void;
+    style?: React.CSSProperties;
+  } & React.HTMLAttributes<HTMLDivElement>
+>(
+  (
+    {
+      children,
+      className,
+      outerClass,
+      innerClass,
+      borderRadius = "8px",
+      borderWidth = "2.5px",
+      isActive = false,
+      customGradient,
+      onClick,
+      style,
+      ...props
+    },
+    ref
+  ) => {
+    const baseClass = `relative inline-block rounded-[8px] overflow-hidden h-fit p-[2.5px] box-border  ${outerClass || ""}`;
+
+    return (
+      <div
+        ref={ref}
+        onClick={onClick}
+        style={{
+          background:
+            "linear-gradient(135deg, #F69C29 0%, #F55376 32%, #7B61FF 64%, #6FCFB2 100%)",
+          ...style,
+        }}
+        className={baseClass}
+        {...props}
+      >
+        <div
+          className={`bg-[#151515] text-lg md:text-xl px-3 py-2 rounded-[6px] whitespace-nowrap w-full flex items-center justify-center ${className}`}
+        >
+          {children}
+        </div>
+      </div>
+    );
+  }
+);
+
+GradientDiv.displayName = "GradientDiv";
+
 const GradientButton = ({
   name,
   onClick,
@@ -113,4 +170,4 @@ const GradientButton = ({
   );
 };
 
-export { Button, buttonVariants, GradientButton };
+export { Button, buttonVariants, GradientButton, GradientDiv };
