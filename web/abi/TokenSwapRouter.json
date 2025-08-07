@@ -225,48 +225,6 @@
     },
     {
       "inputs": [
-        { "internalType": "uint256", "name": "pacaAmount", "type": "uint256" },
-        { "internalType": "address", "name": "outputToken", "type": "address" },
-        {
-          "internalType": "uint256",
-          "name": "minOutputAmount",
-          "type": "uint256"
-        }
-      ],
-      "name": "swapFromPaca",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "outputAmountReceived",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        { "internalType": "address", "name": "inputToken", "type": "address" },
-        { "internalType": "uint256", "name": "inputAmount", "type": "uint256" },
-        {
-          "internalType": "uint256",
-          "name": "minPacaAmount",
-          "type": "uint256"
-        }
-      ],
-      "name": "swapToPaca",
-      "outputs": [
-        {
-          "internalType": "uint256",
-          "name": "pacaAmountReceived",
-          "type": "uint256"
-        }
-      ],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
         { "internalType": "address", "name": "newOwner", "type": "address" }
       ],
       "name": "transferOwnership",
