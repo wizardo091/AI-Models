@@ -63,8 +63,8 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 }) => {
   const { address: userAddress, isConnected } = useAccount();
   const [selectedToken, setSelectedToken] = useState<Token>("PACA");
-  const [fromAmount, setFromAmount] = useState("");
-  const [toAmount, setToAmount] = useState("");
+  const [fromAmount, setFromAmount] = useState<string>("");
+  const [toAmount, setToAmount] = useState<string>("");
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [isApproving, setIsApproving] = useState(false);
   const [isSwapping, setIsSwapping] = useState(false);
@@ -74,6 +74,9 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const [wethPrice, setWethPrice] = useState(0);
   const [pacaPrice, setPacaPrice] = useState(0);
   const { balances, getBalance, refresh } = useBalances();
+  const [isCalculatingOutput, setIsCalculatingOutput] = useState(false);
+  const [lastValidOutput, setLastValidOutput] = useState<string>("");
+  const [retryTimeout, setRetryTimeout] = useState<NodeJS.Timeout | null>(null);
 
   const getModelBalance = useCallback(async () => {
     if (isGraduated && agentTokenAddress) {
@@ -143,15 +146,19 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
   // Calculate output amount based on known prices
   const calculateOutputAmount = useCallback(
-    async (inputAmountString: string) => {
+    async (inputAmountString: string, retryCount = 0) => {
       if (
         !inputAmountString ||
         isNaN(Number(inputAmountString)) ||
         !tokenAddress
       ) {
         setToAmount("0");
+        setIsCalculatingOutput(false);
         return;
       }
+
+      // Set loading state
+      setIsCalculatingOutput(true);
 
       let inputAmount = parseFloat(inputAmountString);
 
@@ -201,7 +208,10 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             outputAmountNumber *= pacaPrice / tokens[selectedToken].price;
           }
 
-          setToAmount(outputAmountNumber.toString());
+          const outputString = outputAmountNumber.toString();
+          setToAmount(outputString);
+          setLastValidOutput(outputString);
+          setIsCalculatingOutput(false);
         } else {
           let path = [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
           if (selectedToken === "WETH") {
@@ -231,19 +241,36 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           })) as bigint[];
 
           const outputAmount = outputAmounts[outputAmounts.length - 1];
-          setToAmount(
-            formatUnits(
-              outputAmount,
-              isBuyMode ? 18 : tokens[selectedToken].decimals
-            )
+          const outputString = formatUnits(
+            outputAmount,
+            isBuyMode ? 18 : tokens[selectedToken].decimals
           );
+          setToAmount(outputString);
+          setLastValidOutput(outputString);
+          setIsCalculatingOutput(false);
         }
       } catch (error) {
         console.error("Error calculating output amount:", error);
-        setToAmount("0");
+        
+        // Retry logic with exponential backoff
+        if (retryCount < 3) {
+          const delay = Math.pow(2, retryCount) * 1000; // 1s, 2s, 4s
+          console.log(`Retrying calculation in ${delay}ms (attempt ${retryCount + 1}/3)`);
+          
+          const timeout = setTimeout(() => {
+            calculateOutputAmount(inputAmountString, retryCount + 1);
+          }, delay);
+          
+          setRetryTimeout(timeout);
+        } else {
+          // All retries failed, fallback to last valid output
+          console.log("All retries failed, using last valid output");
+          setToAmount(lastValidOutput || "0");
+          setIsCalculatingOutput(false);
+        }
       }
     },
-    [tokenAddress, isBuyMode, isGraduated, agentTokenAddress, selectedToken]
+    [tokenAddress, isBuyMode, isGraduated, agentTokenAddress, selectedToken, lastValidOutput]
   );
 
   const debouncedCalculate = useMemo(
@@ -259,6 +286,15 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       setToAmount("0");
     }
   }, [fromAmount, debouncedCalculate]);
+
+  // Cleanup retry timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (retryTimeout) {
+        clearTimeout(retryTimeout);
+      }
+    };
+  }, [retryTimeout]);
 
   useEffect(() => {
     return () => {
@@ -605,6 +641,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             inputDisabled={true}
             usdEquivalent={outputUsdEquivalent}
             onTokenSelect={setSelectedToken}
+            isLoading={isCalculatingOutput}
           />
 
           {/* Swap Button */}

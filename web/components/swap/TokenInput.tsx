@@ -33,6 +33,7 @@ interface TokenInputProps {
   usdEquivalent?: string;
   handlePercentageClick?: (percentage: number) => void;
   onTokenSelect?: (token: Token) => void;
+  isLoading?: boolean;
 }
 
 export const TokenInput: React.FC<TokenInputProps> = ({
@@ -49,6 +50,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
   usdEquivalent,
   handlePercentageClick,
   onTokenSelect,
+  isLoading = false,
 }) => {
   // Internal dropdown state
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -188,7 +190,7 @@ export const TokenInput: React.FC<TokenInputProps> = ({
           <input
             type="text"
             placeholder={placeholder}
-            className="bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-fit focus:outline-none"
+            className={`bg-transparent text-white text-xl md:text-2xl text-right min-w-0 w-fit focus:outline-none ${isLoading ? 'opacity-50 blur-[0.5px]' : ''}`}
             value={inputValue}
             onChange={(e) => onInputChange && onInputChange(e.target.value)}
             disabled={inputDisabled}
@@ -199,6 +201,13 @@ export const TokenInput: React.FC<TokenInputProps> = ({
             Balance: {parseFloat(balance).toFixed(2)}
           </span>
           <div className="flex items-center gap-2">
+            {isLoading && (
+              <div className="flex items-center gap-1">
+                <div className="w-1.5 h-1.5 bg-[#666666] rounded-full animate-pulse"></div>
+                <div className="w-1.5 h-1.5 bg-[#666666] rounded-full animate-pulse" style={{ animationDelay: '0.2s' }}></div>
+                <div className="w-1.5 h-1.5 bg-[#666666] rounded-full animate-pulse" style={{ animationDelay: '0.4s' }}></div>
+              </div>
+            )}
             <span className="text-[#666666] text-xs md:text-sm">
               ≈ ${usdEquivalent}
             </span>
