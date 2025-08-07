@@ -2,7 +2,7 @@ function Footer() {
   const contractAddress = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS;
 
   return (
-    <footer className="mt-60  -z-10 pb-5 flex flex-col items-center justify-center">
+    <footer className="py-8 flex flex-col items-center justify-center relative z-10">
       <img src="/alpaca-faded-icon.svg" alt="Alpaca Icon" />
 
       {/* Social Media Links */}

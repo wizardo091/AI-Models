@@ -62,7 +62,7 @@ export default function RootLayout({
       >
         <PostHogProvider>
           <ClientLayout>
-            <main className="flex min-h-screen flex-col items-center justify-center">
+            <div className="relative z-10">
               {/* 3D Background */}
               <div
                 className="fixed inset-0 z-0"
@@ -71,15 +71,17 @@ export default function RootLayout({
                 <Spline scene="https://prod.spline.design/lNb0tvYWsjwHIllK/scene.splinecode" />
               </div>
               {/* Main content container */}
-              <div
-                style={{ zoom: 0.8 }}
-                className="text-[#fff] font-Ubuntu items-center justify-items-center min-h-screen p-4 md:p-6 lg:p-8 mx-auto w-full"
-              >
-                <Navbar />
-                {children}
+              <div className="relative z-10">
+                <div
+                  style={{ zoom: 0.8 }}
+                  className="text-[#fff] font-Ubuntu p-4 md:p-6 lg:p-8 mx-auto w-full"
+                >
+                  <Navbar />
+                  {children}
+                </div>
+                <Footer />
               </div>
-            </main>
-            <Footer />
+            </div>
             <Analytics />
           </ClientLayout>
         </PostHogProvider>

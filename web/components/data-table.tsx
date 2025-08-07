@@ -595,7 +595,7 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
   }
 
   return (
-    <div className="w-full h-screen">
+    <div className="w-full">
       <Toaster position="bottom-right" />
       <div className="rounded-md">
         <div className="flex flex-row md:flex-row justify-between w-full gap-2 md:gap-4 mb-4">
