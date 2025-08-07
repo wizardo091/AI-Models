@@ -141,13 +141,15 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
             if (urlModel) {
               return (
                 <div className="flex items-center text-left gap-4">
-                  <Link href={`/${creator}/${urlModel}`}>
-                    <img
-                      src={row.getValue("imgurl")}
-                      alt={fullName}
-                      className="w-[64px] h-[64px] rounded-full"
-                    />
-                  </Link>
+                                     <Link href={`/${creator}/${urlModel}`}>
+                     <div className="w-[64px] h-[64px] rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center">
+                       <img
+                         src={row.getValue("imgurl")}
+                         alt={fullName}
+                         className="w-[48px] h-[48px] rounded-full"
+                       />
+                     </div>
+                   </Link>
                   <div className="flex flex-col">
                     <Link
                       href={`/${creator}/${urlModel}`}
@@ -221,23 +223,25 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
           }
         }
 
-        // Fallback to default formatting if website URL parsing fails
-        return (
-          <Link
-            href={`/${creator}/${model}`}
-            className="flex items-center gap-4"
-          >
-            <img
-              src={row.getValue("imgurl")}
-              alt={fullName}
-              className="w-[64px] h-[64px] rounded-full"
-              crossOrigin="anonymous"
-              onError={(e) => {
-                // If image fails to load, replace with default image
-                e.currentTarget.src =
-                  "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
-              }}
-            />
+                 // Fallback to default formatting if website URL parsing fails
+         return (
+           <Link
+             href={`/${creator}/${model}`}
+             className="flex items-center gap-4"
+           >
+             <div className="w-[64px] h-[64px] rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center">
+               <img
+                 src={row.getValue("imgurl")}
+                 alt={fullName}
+                 className="w-[48px] h-[48px] rounded-full"
+                 crossOrigin="anonymous"
+                 onError={(e) => {
+                   // If image fails to load, replace with default image
+                   e.currentTarget.src =
+                     "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
+                 }}
+               />
+             </div>
             <div className="flex flex-col">
               <div className="text-[21px] font-bold font-Ubuntu">{model}</div>
               <div className="text-[14px] font-regular font-Ubuntu text-[#fff] rounded-[8px] backdrop-blur-[12px] bg-[#FFFFFF04] p-[2px] border-[#fff] border-opacity-20 border-[1px] px-2 mt-1 w-fit">
@@ -718,16 +722,18 @@ export function DataTable({ filterAuthor }: { filterAuthor?: string }) {
                           })()}
                           className="flex items-center gap-2"
                         >
-                          <img
-                            src={row.getValue("imgurl")}
-                            alt={row.getValue("Token") as string}
-                            className="w-[50px] h-[50px] rounded-full"
-                            crossOrigin="anonymous"
-                            onError={(e) => {
-                              e.currentTarget.src =
-                                "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
-                            }}
-                          />
+                                                     <div className="w-[50px] h-[50px] rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center">
+                             <img
+                               src={row.getValue("imgurl")}
+                               alt={row.getValue("Token") as string}
+                               className="w-[40px] h-[40px] rounded-full"
+                               crossOrigin="anonymous"
+                               onError={(e) => {
+                                 e.currentTarget.src =
+                                   "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
+                               }}
+                             />
+                           </div>
                           <div className="flex flex-col text-left max-w-[150px]">
                             <span className="truncate">
                               {(row.getValue("Token") as string).replace(
