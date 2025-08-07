@@ -19,6 +19,7 @@ import { IModel } from "@/lib/interface";
 import { usePriceHistoryUpdate } from "@/hooks/usePriceHistoryUpdate";
 import { useBalances } from "@/contexts/BalanceContext";
 import { ConnectWalletButton } from "../ConnectWalletButton";
+import { formatCurrency, formatSmallNumber } from "@/lib/numbers";
 
 type Token = "PACA" | "USDC" | "WETH";
 
@@ -64,6 +65,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   const { address: userAddress, isConnected } = useAccount();
   const [selectedToken, setSelectedToken] = useState<Token>("PACA");
   const [fromAmount, setFromAmount] = useState<string>("");
+  const [fromAmountDisplay, setFromAmountDisplay] = useState<string>("");
   const [toAmount, setToAmount] = useState<string>("");
   const [isBuyMode, setIsBuyMode] = useState(true);
   const [isApproving, setIsApproving] = useState(false);
@@ -149,7 +151,6 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     async (inputAmountString: string, retryCount = 0) => {
       if (
         !inputAmountString ||
-        isNaN(Number(inputAmountString)) ||
         !tokenAddress
       ) {
         setToAmount("0");
@@ -160,7 +161,38 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
       // Set loading state
       setIsCalculatingOutput(true);
 
-      let inputAmount = parseFloat(inputAmountString);
+      // Parse the input amount, handling formatted values
+      let inputAmount: number;
+      if (inputAmountString.includes('K') || inputAmountString.includes('M') || inputAmountString.includes('B')) {
+        // Handle formatted currency values (e.g., "1.23K", "2.5M")
+        const cleanStr = inputAmountString.replace(/[KMB]/g, '');
+        const num = parseFloat(cleanStr);
+        if (inputAmountString.includes('K')) inputAmount = num * 1000;
+        else if (inputAmountString.includes('M')) inputAmount = num * 1000000;
+        else if (inputAmountString.includes('B')) inputAmount = num * 1000000000;
+        else inputAmount = num;
+      } else if (inputAmountString.includes('₀') || inputAmountString.includes('₁') || inputAmountString.includes('₂') || 
+                 inputAmountString.includes('₃') || inputAmountString.includes('₄') || inputAmountString.includes('₅') || 
+                 inputAmountString.includes('₆') || inputAmountString.includes('₇') || inputAmountString.includes('₈') || 
+                 inputAmountString.includes('₉')) {
+        // Handle small number format (e.g., "0.0₄123")
+        const match = inputAmountString.match(/^0\.0(₀|₁|₂|₃|₄|₅|₆|₇|₈|₉)(\d+)$/);
+        if (match) {
+          const zeros = parseInt(match[1].replace('₀', '0').replace('₁', '1').replace('₂', '2').replace('₃', '3').replace('₄', '4').replace('₅', '5').replace('₆', '6').replace('₇', '7').replace('₈', '8').replace('₉', '9'));
+          const digits = match[2];
+          inputAmount = parseFloat(`0.${'0'.repeat(zeros)}${digits}`);
+        } else {
+          inputAmount = parseFloat(inputAmountString);
+        }
+      } else {
+        inputAmount = parseFloat(inputAmountString);
+      }
+
+      if (isNaN(inputAmount)) {
+        setToAmount("0");
+        setIsCalculatingOutput(false);
+        return;
+      }
 
       try {
         if (!isGraduated) {
@@ -208,10 +240,25 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             outputAmountNumber *= pacaPrice / tokens[selectedToken].price;
           }
 
-          const outputString = outputAmountNumber.toString();
-          setToAmount(outputString);
-          setLastValidOutput(outputString);
-          setIsCalculatingOutput(false);
+                     // Format the output amount appropriately
+           let outputString: string;
+           if (outputAmountNumber < 0.000001) {
+             // Use small number formatter for very small values
+             const formatted = formatSmallNumber(outputAmountNumber);
+             outputString = formatted.subscript 
+               ? `${formatted.prefix}${formatted.subscript}${formatted.suffix || ''}`
+               : formatted.prefix;
+           } else if (outputAmountNumber >= 1000) {
+             // Use currency formatter for large values
+             outputString = formatCurrency(outputAmountNumber, 4);
+           } else {
+             // Use standard formatting for normal values
+             outputString = outputAmountNumber.toFixed(6).replace(/\.?0+$/, '');
+           }
+           
+           setToAmount(outputString);
+           setLastValidOutput(outputString);
+           setIsCalculatingOutput(false);
         } else {
           let path = [agentTokenAddress, ENVS.PACAAI_CONTRACT_ADDRESS];
           if (selectedToken === "WETH") {
@@ -240,14 +287,32 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             ],
           })) as bigint[];
 
-          const outputAmount = outputAmounts[outputAmounts.length - 1];
-          const outputString = formatUnits(
-            outputAmount,
-            isBuyMode ? 18 : tokens[selectedToken].decimals
-          );
-          setToAmount(outputString);
-          setLastValidOutput(outputString);
-          setIsCalculatingOutput(false);
+                     const outputAmount = outputAmounts[outputAmounts.length - 1];
+           const rawOutputString = formatUnits(
+             outputAmount,
+             isBuyMode ? 18 : tokens[selectedToken].decimals
+           );
+           
+           // Format the output amount appropriately
+           const outputAmountNumber = parseFloat(rawOutputString);
+           let outputString: string;
+           if (outputAmountNumber < 0.000001) {
+             // Use small number formatter for very small values
+             const formatted = formatSmallNumber(outputAmountNumber);
+             outputString = formatted.subscript 
+               ? `${formatted.prefix}${formatted.subscript}${formatted.suffix || ''}`
+               : formatted.prefix;
+           } else if (outputAmountNumber >= 1000) {
+             // Use currency formatter for large values
+             outputString = formatCurrency(outputAmountNumber, 4);
+           } else {
+             // Use standard formatting for normal values
+             outputString = outputAmountNumber.toFixed(6).replace(/\.?0+$/, '');
+           }
+           
+           setToAmount(outputString);
+           setLastValidOutput(outputString);
+           setIsCalculatingOutput(false);
         }
       } catch (error) {
         console.error("Error calculating output amount:", error);
@@ -305,11 +370,41 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
   // Calculate USD values
   const calculateUsdValue = useCallback(
     (amount: string, tokenType: Token | "MODEL") => {
-      if (!amount || isNaN(Number(amount))) {
+      if (!amount) {
         return "0.00";
       }
 
-      const amountNum = Number(amount);
+      // Parse the amount, handling formatted values
+      let amountNum: number;
+      if (amount.includes('K') || amount.includes('M') || amount.includes('B')) {
+        // Handle formatted currency values (e.g., "1.23K", "2.5M")
+        const cleanStr = amount.replace(/[KMB]/g, '');
+        const num = parseFloat(cleanStr);
+        if (amount.includes('K')) amountNum = num * 1000;
+        else if (amount.includes('M')) amountNum = num * 1000000;
+        else if (amount.includes('B')) amountNum = num * 1000000000;
+        else amountNum = num;
+      } else if (amount.includes('₀') || amount.includes('₁') || amount.includes('₂') || 
+                 amount.includes('₃') || amount.includes('₄') || amount.includes('₅') || 
+                 amount.includes('₆') || amount.includes('₇') || amount.includes('₈') || 
+                 amount.includes('₉')) {
+        // Handle small number format (e.g., "0.0₄123")
+        const match = amount.match(/^0\.0(₀|₁|₂|₃|₄|₅|₆|₇|₈|₉)(\d+)$/);
+        if (match) {
+          const zeros = parseInt(match[1].replace('₀', '0').replace('₁', '1').replace('₂', '2').replace('₃', '3').replace('₄', '4').replace('₅', '5').replace('₆', '6').replace('₇', '7').replace('₈', '8').replace('₉', '9'));
+          const digits = match[2];
+          amountNum = parseFloat(`0.${'0'.repeat(zeros)}${digits}`);
+        } else {
+          amountNum = parseFloat(amount);
+        }
+      } else {
+        amountNum = parseFloat(amount);
+      }
+
+      if (isNaN(amountNum)) {
+        return "0.00";
+      }
+
       const price =
         tokenType === "MODEL"
           ? tokenDetail?.Price || 0
@@ -341,39 +436,79 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
     );
   }, [fromAmount, toAmount, selectedToken, isBuyMode, calculateUsdValue]);
 
-  // Helper to format to 2 decimals, rounding down
-  const formatToTwoDecimals = (value: string | number) => {
-    const num = Math.floor(Number(value) * 100) / 100;
-    return num.toFixed(2);
-  };
+
 
   const handlePercentageClick = (percentage: number) => {
     const maxAmount = isBuyMode ? tokens[selectedToken].balance : modelBalance;
     const rawAmount = Number(maxAmount) * percentage;
-    // Always round down to 2 decimals for all percentages
-    const amount = formatToTwoDecimals(rawAmount);
-    setFromAmount(amount);
-    calculateOutputAmount(amount);
+    
+    // Format the amount appropriately for display
+    let formattedAmount: string;
+    if (rawAmount < 0.000001) {
+      // Use small number formatter for very small values
+      const formatted = formatSmallNumber(rawAmount);
+      formattedAmount = formatted.subscript 
+        ? `${formatted.prefix}${formatted.subscript}${formatted.suffix || ''}`
+        : formatted.prefix;
+    } else if (rawAmount >= 1000) {
+      // Use currency formatter for large values
+      formattedAmount = formatCurrency(rawAmount, 4);
+    } else {
+      // Use standard formatting for normal values
+      formattedAmount = rawAmount.toFixed(6).replace(/\.?0+$/, '');
+    }
+    
+    // Store both raw and formatted values
+    setFromAmount(rawAmount.toString());
+    setFromAmountDisplay(formattedAmount);
+    calculateOutputAmount(rawAmount.toString());
   };
 
-  // Allow user to type freely, but always round/truncate to 2 decimals when updating state
+  // Helper function to format numbers with commas
+  const formatWithCommas = (value: string): string => {
+    if (!value) return "";
+    
+    // Remove existing commas and parse
+    const cleanValue = value.replace(/,/g, '');
+    const parts = cleanValue.split('.');
+    
+    // Add commas to the whole number part
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    
+    // Rejoin with decimal part if it exists
+    return parts.join('.');
+  };
+
+  // Allow user to type freely with commas, format for display
   const handleInputChange = (value: string) => {
     // Allow empty string for clearing
     if (value === "") {
       setFromAmount("");
+      setFromAmountDisplay("");
       calculateOutputAmount("");
       return;
     }
-    // Only allow numbers
-    if (!/^\d*(\.\d*)?$/.test(value)) return;
-    // Truncate to 2 decimals for state and output
-    const [whole, decimals] = value.split(".");
-    let truncated = value;
-    if (decimals && decimals.length > 2) {
-      truncated = `${whole}.${decimals.slice(0, 2)}`;
+    
+    // Allow numbers, commas, and decimal points
+    if (!/^[\d,]*\.?\d*$/.test(value)) return;
+    
+    // Remove commas for parsing
+    const cleanValue = value.replace(/,/g, '');
+    const inputNumber = parseFloat(cleanValue);
+    
+    // Store the raw input for calculations
+    setFromAmount(cleanValue);
+    
+    // Format with commas for display
+    const formattedValue = formatWithCommas(cleanValue);
+    setFromAmountDisplay(formattedValue);
+    
+    // Only calculate if we have a valid number
+    if (!isNaN(inputNumber)) {
+      calculateOutputAmount(cleanValue);
+    } else {
+      setToAmount("0");
     }
-    setFromAmount(truncated);
-    calculateOutputAmount(truncated);
   };
 
   const { updatePriceHistory } = usePriceHistoryUpdate(tokenAddress);
@@ -503,10 +638,11 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
 
       toast.success("Swap confirmed!", { id: "swap" });
 
-      setFromAmount("");
-      setToAmount("");
-      setUsdEquivalent("0.00");
-      setOutputUsdEquivalent("0.00");
+             setFromAmount("");
+       setFromAmountDisplay("");
+       setToAmount("");
+       setUsdEquivalent("0.00");
+       setOutputUsdEquivalent("0.00");
     } catch (err) {
       console.error("Swap failed:", err);
       toast.error("Swap transaction failed", { id: "swap" });
@@ -599,7 +735,7 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
             ticker={ticker}
             modelBalance={modelBalance}
             tokenBalances={balances}
-            inputValue={fromAmount}
+                         inputValue={fromAmountDisplay}
             onInputChange={handleInputChange}
             inputDisabled={isApproving || isSwapping}
             usdEquivalent={usdEquivalent}
@@ -610,13 +746,14 @@ const SwapInterface: React.FC<SwapInterfaceProps> = ({
           {/* Swap Icon */}
           <div
             className="relative h-8 md:h-10 -my-6 w-full flex items-center justify-center cursor-pointer"
-            onClick={() => {
-              setIsBuyMode(!isBuyMode);
-              setFromAmount("");
-              setToAmount("");
-              setUsdEquivalent("0.00");
-              setOutputUsdEquivalent("0.00");
-            }}
+                         onClick={() => {
+               setIsBuyMode(!isBuyMode);
+               setFromAmount("");
+               setFromAmountDisplay("");
+               setToAmount("");
+               setUsdEquivalent("0.00");
+               setOutputUsdEquivalent("0.00");
+             }}
           >
             <img
               src="/swap.svg"
