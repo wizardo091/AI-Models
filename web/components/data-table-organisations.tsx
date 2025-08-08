@@ -1,10 +1,19 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, GradientDiv } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { ENVS } from "@/configuration";
+import { formatCurrency } from "@/lib/numbers";
+import { ChevronDown } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import ProjectCard from "./project-card";
+import { Price } from "./Price";
 
 type Item = {
   Token: string;
@@ -18,6 +27,8 @@ type Item = {
   Singularity?: string;
   isGraduated?: boolean;
   creator?: string;
+  Models?: number; // Count of models for this creator
+  volume24h: string;
 };
 
 export function DataTableOrganisations({
@@ -32,12 +43,27 @@ export function DataTableOrganisations({
   const [currentPage, setCurrentPage] = useState(0);
   const itemsPerPage = 20;
 
+  // Sorting state
+  type SortOption = "models" | "tvl" | "volume";
+  const [sortBy, setSortBy] = useState<SortOption>("models");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+
   function extractCreator(token: Item): string {
     const website = token.website || "";
     const match = website.match(/huggingface\.co\/([^/]+)\/([^/]+)/);
     if (match) return match[1];
     const name = token.Token || "";
     return name.replace("model ", "").split("-")[0];
+  }
+
+  function formatCurrencyWithDollar(value: number): string {
+    if (value === 0) return "$0";
+    if (value >= 1_000_000_000)
+      return `$${(value / 1_000_000_000).toFixed(1)}B`;
+    if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+    if (value >= 1_000) return `$${(value / 1_000).toFixed(1)}K`;
+    if (value < 100) return `$${value.toFixed(2)}`;
+    return `$${Math.round(value)}`;
   }
 
   function processTokens(tokens: Item[]): Item[] {
@@ -54,29 +80,68 @@ export function DataTableOrganisations({
 
       if (!seen.has(token.creator)) {
         // First time seeing this creator - initialize with current values
+        const initialTVL =
+          parseFloat((token.TVL || "0").replace(/[,$]/g, "")) || 0;
+        const initialMarketCap =
+          parseFloat((token.MarketCap || "0").replace(/[,$]/g, "")) || 0;
+        const initialVolume =
+          parseFloat((token.volume24h || "0").replace(/[,$]/g, "")) || 0;
+
         seen.set(token.creator, {
           creator: token.creator,
           Token: token.creator,
-          MarketCap: token.MarketCap || "0",
+          MarketCap: formatCurrencyWithDollar(initialMarketCap),
           hrChg24: token.hrChg24 || "0%",
           imgurl: token.imgurl || "",
-          TVL: token.TVL || "0",
+          TVL: formatCurrencyWithDollar(initialTVL),
           Holders: token.Holders || "0",
           contractAddress: token.contractAddress || "",
           website: token.website || "",
+          Models: 1, // First model for this creator
+          volume24h: formatCurrencyWithDollar(initialVolume),
         });
       } else {
-        // Creator already exists - sum the TVL values
+        // Creator already exists - sum the values
         const existing = seen.get(token.creator)!;
+
+        // Parse and sum TVL
         const existingTVL = parseFloat(existing.TVL.replace(/[,$]/g, "")) || 0;
         const currentTVL =
           parseFloat((token.TVL || "0").replace(/[,$]/g, "")) || 0;
         const totalTVL = existingTVL + currentTVL;
 
-        // Update the existing entry with summed TVL
+        // Parse and sum MarketCap
+        const existingMarketCap =
+          parseFloat(existing.MarketCap.replace(/[,$]/g, "")) || 0;
+        const currentMarketCap =
+          parseFloat((token.MarketCap || "0").replace(/[,$]/g, "")) || 0;
+        const totalMarketCap = existingMarketCap + currentMarketCap;
+
+        // Parse and sum Holders
+        const existingHolders =
+          parseFloat(existing.Holders.replace(/[,$]/g, "")) || 0;
+        const currentHolders =
+          parseFloat((token.Holders || "0").replace(/[,$]/g, "")) || 0;
+        const totalHolders = existingHolders + currentHolders;
+
+        // Parse and sum Volume24h
+        const existingVolume =
+          parseFloat(existing.volume24h.replace(/[,$]/g, "")) || 0;
+        const currentVolume =
+          parseFloat((token.volume24h || "0").replace(/[,$]/g, "")) || 0;
+        const totalVolume = existingVolume + currentVolume;
+
+        // Increment model count
+        const modelCount = (existing.Models || 0) + 1;
+
+        // Update the existing entry with summed values
         seen.set(token.creator, {
           ...existing,
-          TVL: totalTVL.toString(),
+          TVL: formatCurrencyWithDollar(totalTVL),
+          MarketCap: formatCurrencyWithDollar(totalMarketCap),
+          Holders: totalHolders.toString(),
+          Models: modelCount,
+          volume24h: formatCurrencyWithDollar(totalVolume),
         });
       }
     }
@@ -145,12 +210,40 @@ export function DataTableOrganisations({
     fetchTokenList();
   }, []);
 
+  // Sorting logic
+  const sortedTokens = useMemo(() => {
+    const sorted = [...tokenList].sort((a, b) => {
+      let valueA: number;
+      let valueB: number;
+
+      switch (sortBy) {
+        case "models":
+          valueA = a.Models || 0;
+          valueB = b.Models || 0;
+          break;
+        case "tvl":
+          valueA = parseFloat((a.TVL || "0").replace(/[$,]/g, "")) || 0;
+          valueB = parseFloat((b.TVL || "0").replace(/[$,]/g, "")) || 0;
+          break;
+        case "volume":
+          valueA = parseFloat((a.volume24h || "0").replace(/[$,]/g, "")) || 0;
+          valueB = parseFloat((b.volume24h || "0").replace(/[$,]/g, "")) || 0;
+          break;
+        default:
+          return 0;
+      }
+
+      return sortOrder === "desc" ? valueB - valueA : valueA - valueB;
+    });
+    return sorted;
+  }, [tokenList, sortBy, sortOrder]);
+
   // Pagination logic
   const paginatedTokens = useMemo(() => {
     const startIndex = currentPage * itemsPerPage;
-    return tokenList.slice(startIndex, startIndex + itemsPerPage);
-  }, [tokenList, currentPage, itemsPerPage]);
-  const totalPages = Math.ceil(tokenList.length / itemsPerPage);
+    return sortedTokens.slice(startIndex, startIndex + itemsPerPage);
+  }, [sortedTokens, currentPage, itemsPerPage]);
+  const totalPages = Math.ceil(sortedTokens.length / itemsPerPage);
 
   const nextPage = () => {
     if (currentPage < totalPages - 1) {
@@ -193,33 +286,175 @@ export function DataTableOrganisations({
     );
   }
 
+  const getSortLabel = (option: SortOption): string => {
+    switch (option) {
+      case "models":
+        return "Models";
+      case "tvl":
+        return "TVL";
+      case "volume":
+        return "Volume";
+      default:
+        return "Models";
+    }
+  };
+
+  const handleSortChange = (option: SortOption) => {
+    if (sortBy === option) {
+      // Toggle sort order if same option selected
+      setSortOrder(sortOrder === "desc" ? "asc" : "desc");
+    } else {
+      // Set new sort option with desc as default
+      setSortBy(option);
+      setSortOrder("desc");
+    }
+    setCurrentPage(0); // Reset to first page when sorting changes
+  };
+
   return (
     <div className="w-full px-2">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
-        {paginatedTokens.length > 0 ? (
-          paginatedTokens.map((token, index) => (
-            <div
-              className="cursor-pointer"
-              onClick={() => {
-                const match = token.website.match(/huggingface\.co\/([^/]+)/);
-                const developer = match?.[1];
-                if (developer) {
-                  navigate.push(`/developers/${developer}`);
-                }
-              }}
-              key={token.creator}
+      {/* Sort Dropdown */}
+      <div className="mb-6 flex justify-start">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <GradientDiv
+              className="flex items-center gap-2 px-5 py-2 text-white font-semibold cursor-pointer   transition-all duration-300"
+              innerClass="rounded-[6px]"
+              borderWidth="1px"
             >
-              <ProjectCard
-                img={token.imgurl}
-                title={token.Token}
-                type={token?.creator || ""}
-                TVL={token.TVL}
-              />
-            </div>
-          ))
+              <span className="text-white text-[16px] font-Ubuntu">
+                Sort By: {getSortLabel(sortBy)}
+              </span>
+              <ChevronDown className="w-4 h-4 text-white" />
+            </GradientDiv>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            className="w-48 bg-[#1A1A1A] border border-[#3B3B3B] rounded-lg p-1"
+          >
+            <DropdownMenuItem
+              onClick={() => handleSortChange("models")}
+              className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-[#FFFFFF12] cursor-pointer text-white"
+            >
+              <span>Models</span>
+              {sortBy === "models" && (
+                <span className="text-xs text-gray-400">
+                  {sortOrder === "desc" ? "↓" : "↑"}
+                </span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => handleSortChange("tvl")}
+              className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-[#FFFFFF12] cursor-pointer text-white"
+            >
+              <span>TVL</span>
+              {sortBy === "tvl" && (
+                <span className="text-xs text-gray-400">
+                  {sortOrder === "desc" ? "↓" : "↑"}
+                </span>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => handleSortChange("volume")}
+              className="flex items-center justify-between px-3 py-2 rounded-md hover:bg-[#FFFFFF12] cursor-pointer text-white"
+            >
+              <span>Volume</span>
+              {sortBy === "volume" && (
+                <span className="text-xs text-gray-400">
+                  {sortOrder === "desc" ? "↓" : "↑"}
+                </span>
+              )}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Developer Cards Grid */}
+      <div className="flex flex-row flex-wrap gap-4 w-full overflow-x-auto justify-center md:justify-start">
+        {paginatedTokens.length > 0 ? (
+          paginatedTokens.map((token, index) => {
+            const change = token.hrChg24 || "+0.00%";
+            const isPositive = parseFloat(change.replace("%", "")) > 0;
+
+            return (
+              <div
+                key={token.creator}
+                className="bg-[#FFFFFF04]  w-[273px] border border-[#3B3B3B] rounded-[8px] p-4 pb-0 px-0 backdrop-blur-[12px] hover:border-[#FFFFFF40] transition-all duration-300"
+              >
+                <div className="px-4">
+                  {/* Developer Avatar and Info */}
+                  <div className="flex flex-col items-center justify-center mb-6">
+                    <img
+                      src={token.imgurl}
+                      alt={token.creator}
+                      className="w-20 h-20 rounded-full mb-3 bg-white items-center"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          "https://huggingface.co/front/assets/huggingface_logo-noborder.svg";
+                      }}
+                    />
+                    <h3 className="text-white text-[16px] font-bold font-Ubuntu text-center leading-tight">
+                      {token.Token}
+                    </h3>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="text-[#FFFFFF50] text-[12px]">
+                        Developer: {token.creator}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="">
+                  {/* Stats */}
+                  <div className="">
+                    <div className="flex justify-between items-center px-4 border-b border-t pt-2 border-[#3B3B3B] pb-2">
+                      <span className="text-[#fff] text-[14px]">Models</span>
+                      <span className="text-white text-[14px] font-medium">
+                        {token?.Models}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center px-4 border-b pt-2 border-[#3B3B3B] pb-2">
+                      <span className="text-[#fff] text-[14px]">TVL</span>
+                      <span className="text-white text-[14px] font-medium">
+                        {token.TVL}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center px-4 border-b border-[#3B3B3B] pb-2 pt-2">
+                      <span className="text-[#fff] text-[14px]">Volume</span>
+                      <span className="text-white text-[14px] font-medium">
+                        {token.volume24h}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div
+                    className="cursor-pointer"
+                    onClick={() => {
+                      const match = token.website.match(
+                        /huggingface\.co\/([^/]+)/
+                      );
+                      const developer = match?.[1];
+                      if (developer) {
+                        navigate.push(`/developers/${developer}`);
+                      }
+                    }}
+                  >
+                    <Button
+                      variant="outline"
+                      className="w-full border-[#FFFFFF20] border-0 border-r-[1px] rounded-none text-white bg-transparent hover:bg-[#FFFFFF10] hover:text-white text-[12px] font-medium h-8"
+                    >
+                      More Info
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            );
+          })
         ) : (
-          <div className="col-span-3 text-center py-8 text-[#FFFFFF50]">
-            No organizations found
+          <div className="text-center py-12 w-full">
+            <div className="text-white/75 text-2xl font-medium">
+              No organizations found
+            </div>
           </div>
         )}
       </div>
